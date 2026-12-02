@@ -1041,6 +1041,33 @@ describe('dataController', () => {
         });
       });
 
+      it('counts a legacy event-dated metric with no award_date in weekly', async () => {
+        // The NOT VALID CHECK still rejects this insert, so lift it just for the
+        // seed. Prod rows look like this until the Studio backfill.
+        await db.transaction(async (tx) => {
+          await tx.execute(sql`ALTER TABLE "MFLScoringMetrics" DROP CONSTRAINT mfl_metrics_dated_requires_award_date`);
+          await tx.insert(mflScoringMetrics).values({
+            metricId: 8003,
+            metricName: 'Legacy',
+            pointValue: 7,
+            isEventDated: true,
+            awardDate: null,
+          });
+          await tx.execute(sql`ALTER TABLE "MFLScoringMetrics" ADD CONSTRAINT mfl_metrics_dated_requires_award_date
+            CHECK (is_event_dated = false OR award_date IS NOT NULL) NOT VALID`);
+        });
+        await db.insert(mflScoringTally).values({ filmSlug: 'lb-worth-0', metricId: 8003, pointsAwarded: 7 });
+        try {
+          const result = await dc.dbGetMFLLeaderboard(CUTOFF);
+          const delta = result.data!.find((r) => r.lbusername === DELTA)!;
+          expect(delta.weekly_points).toBe(7);
+          expect(delta.total_points).toBe(7);
+        } finally {
+          await db.delete(mflScoringTally).where(eq(mflScoringTally.metricId, 8003));
+          await db.delete(mflScoringMetrics).where(eq(mflScoringMetrics.metricId, 8003));
+        }
+      });
+
       it('weekly equals current once the cutoff passes every award date', async () => {
         const result = await dc.dbGetMFLLeaderboard('2027-03-01');
 
