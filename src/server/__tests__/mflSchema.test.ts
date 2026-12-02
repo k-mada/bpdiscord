@@ -53,8 +53,6 @@ beforeEach(async () => {
     { filmSlug: OTHER_SLUG, title: "Sentimental Value", price: 25 },
   ]);
   // fk_metric_id means a tally row cannot name a metric that does not exist.
-  // awardDate satisfies the mfl_metrics_dated_requires_award_date CHECK;
-  // the actual date only matters to the weekly/current filter in PR 2.
   await db.insert(mflScoringMetrics).values([
     {
       metricId: METRIC_GOTHAM,

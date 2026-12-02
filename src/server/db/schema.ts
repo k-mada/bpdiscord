@@ -115,9 +115,8 @@ export const mflScoringMetrics = pgTable(
     category: text('category'),
     scoringCondition: text('scoring_condition'),
     pointValue: bigint('point_value', { mode: 'number' }),
-    // Date the award was announced (noms, wins, ceremonies). NULL only when
-    // is_event_dated = false — box-office metrics have no single date and
-    // always count in both weekly and current totals.
+    // NULL only when is_event_dated = false: box-office metrics have no
+    // single announcement date and count in every total.
     awardDate: date('award_date'),
     isEventDated: boolean('is_event_dated').notNull().default(true),
   },
