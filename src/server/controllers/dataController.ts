@@ -1584,7 +1584,19 @@ export async function dbGetMFLMovies(): Promise<{
   });
 }
 
-export async function dbGetMFLLeaderboard(): Promise<{
+/**
+ * Tally points awarded before `cutoffDate`, for the weekly MFL view. Undated
+ * metrics (box office, and legacy rows not yet backfilled) count in every week.
+ * The caller must LEFT JOIN MFLScoringMetrics onto MFLScoringTally.
+ */
+function weeklyPointsSum(cutoffDate: string) {
+  return sql<number>`COALESCE(SUM(${mflScoringTally.pointsAwarded}) FILTER (WHERE
+    ${mflScoringMetrics.isEventDated} = false
+    OR ${mflScoringMetrics.awardDate} IS NULL
+    OR ${mflScoringMetrics.awardDate} < ${cutoffDate}::date), 0)::int`;
+}
+
+export async function dbGetMFLLeaderboard(cutoffDate: string): Promise<{
   success: boolean;
   data?: Array<{
     roster_id: number;
@@ -1593,6 +1605,8 @@ export async function dbGetMFLLeaderboard(): Promise<{
     display_name: string | null;
     is_official: boolean;
     total_points: number;
+    weekly_points: number;
+    name_order: number;
   }>;
   error?: string;
 }> {
@@ -1610,12 +1624,20 @@ export async function dbGetMFLLeaderboard(): Promise<{
         // ::int per the house convention — SUM widens to numeric, which
         // postgres.js returns as a string.
         total_points: sql<number>`SUM(COALESCE(${mflScoringTally.pointsAwarded}, 0))::int`,
+        weekly_points: weeklyPointsSum(cutoffDate),
+        // Lets the caller re-sort by weekly points and still break ties in the
+        // database's collation, matching the ORDER BY below.
+        name_order: sql<number>`(ROW_NUMBER() OVER (ORDER BY ${mflRosters.name}, ${mflRosters.lbusername}))::int`,
       })
       .from(mflUserPicks)
       .innerJoin(mflRosters, eq(mflRosters.rosterId, mflUserPicks.rosterId))
       .leftJoin(
         mflScoringTally,
         eq(mflScoringTally.filmSlug, mflUserPicks.filmSlug),
+      )
+      .leftJoin(
+        mflScoringMetrics,
+        eq(mflScoringMetrics.metricId, mflScoringTally.metricId),
       )
       .leftJoin(users, eq(users.lbusername, mflRosters.lbusername))
       .groupBy(
@@ -1776,6 +1798,7 @@ export async function dbGetRosterPicks(rosterId: number): Promise<{
  */
 export async function dbGetRosterView(
   rosterId: number,
+  cutoffDate: string,
 ): Promise<DbResult<RosterView | null>> {
   return dbOperation(async () => {
     // Meta separately from picks so an existing-but-empty roster is a 200 with
@@ -1802,10 +1825,15 @@ export async function dbGetRosterView(
         // ::int per the house convention — SUM widens to numeric, returned as a
         // string by postgres.js. The picks PK stops a tally row counting twice.
         total_points: sql<number>`SUM(COALESCE(${mflScoringTally.pointsAwarded}, 0))::int`,
+        weekly_points: weeklyPointsSum(cutoffDate),
       })
       .from(mflUserPicks)
       .innerJoin(mflFilms, eq(mflFilms.filmSlug, mflUserPicks.filmSlug))
       .leftJoin(mflScoringTally, eq(mflScoringTally.filmSlug, mflUserPicks.filmSlug))
+      .leftJoin(
+        mflScoringMetrics,
+        eq(mflScoringMetrics.metricId, mflScoringTally.metricId),
+      )
       .where(eq(mflUserPicks.rosterId, rosterId))
       // Group by the films PK alone; title/release_date/price are functionally
       // dependent on it, so Postgres allows selecting them ungrouped.
@@ -1813,7 +1841,8 @@ export async function dbGetRosterView(
       .orderBy(asc(mflFilms.title), asc(mflFilms.filmSlug));
 
     const total_points = picks.reduce((sum, p) => sum + p.total_points, 0);
-    return { ...meta, picks, total_points };
+    const weekly_points = picks.reduce((sum, p) => sum + p.weekly_points, 0);
+    return { ...meta, picks, total_points, weekly_points };
   });
 }
 

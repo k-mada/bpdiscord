@@ -39,6 +39,9 @@ afterAll(async () => {
   await closeDatabase();
 });
 
+// Falls between the MFL fixtures' award dates, so weekly and current differ.
+const CUTOFF = '2027-02-01';
+
 describe('dataController', () => {
   describe('User Ratings', () => {
     it('dbGetAllUsernames returns every user, ratings imported or not', async () => {
@@ -667,7 +670,7 @@ describe('dataController', () => {
       });
 
       it('dbGetRosterView returns films with points and the roster total', async () => {
-        const view = await dc.dbGetRosterView(pickerRoster);
+        const view = await dc.dbGetRosterView(pickerRoster, CUTOFF);
 
         expect(view.success).toBe(true);
         expect(view.data!.name).toBe('My Picks');
@@ -679,14 +682,30 @@ describe('dataController', () => {
             release_date: null,
             price: 30,
             total_points: 43,
+            weekly_points: 18,
           },
         ]);
         // Matches the same film's total in dbGetMFLMovies.
         expect(view.data!.total_points).toBe(43);
       });
 
+      it('dbGetRosterView counts only awards dated before the cutoff toward weekly', async () => {
+        const view = await dc.dbGetRosterView(pickerRoster, CUTOFF);
+
+        // Globes (Jan 10) plus the undated Box Office and Mystery; Oscars (Mar 7) waits.
+        expect(view.data!.picks[0]!.weekly_points).toBe(18);
+        expect(view.data!.weekly_points).toBe(18);
+        expect(view.data!.total_points).toBe(43);
+      });
+
+      it('dbGetRosterView leaves an award dated on the cutoff day out of weekly', async () => {
+        const view = await dc.dbGetRosterView(pickerRoster, '2027-01-10');
+
+        expect(view.data!.weekly_points).toBe(13);
+      });
+
       it('dbGetRosterView returns null (not an error) for a missing roster', async () => {
-        const view = await dc.dbGetRosterView(999999);
+        const view = await dc.dbGetRosterView(999999, CUTOFF);
 
         expect(view.success).toBe(true);
         expect(view.data).toBeNull();
@@ -695,9 +714,10 @@ describe('dataController', () => {
       it('dbGetRosterView returns an existing empty roster with no picks at zero', async () => {
         const { data: id } = await dc.dbCreateRoster(OTHER, 'Empty View', [], 10, false);
 
-        const view = await dc.dbGetRosterView(id!);
+        const view = await dc.dbGetRosterView(id!, CUTOFF);
         expect(view.data!.picks).toEqual([]);
         expect(view.data!.total_points).toBe(0);
+        expect(view.data!.weekly_points).toBe(0);
 
         await dc.dbDeleteRoster(id!);
       });
@@ -865,7 +885,7 @@ describe('dataController', () => {
 
   describe('MFL Leaderboard', () => {
     it('dbGetMFLLeaderboard returns empty when nobody has picks', async () => {
-      const result = await dc.dbGetMFLLeaderboard();
+      const result = await dc.dbGetMFLLeaderboard(CUTOFF);
 
       expect(result.success).toBe(true);
       expect(result.data).toEqual([]);
@@ -942,20 +962,20 @@ describe('dataController', () => {
       });
 
       it('omits a member who submitted no picks', async () => {
-        const result = await dc.dbGetMFLLeaderboard();
+        const result = await dc.dbGetMFLLeaderboard(CUTOFF);
 
         expect(result.data!.map((r) => r.lbusername)).not.toContain(ECHO);
       });
 
       it('keeps a member whose picks are all unscored at zero', async () => {
-        const result = await dc.dbGetMFLLeaderboard();
+        const result = await dc.dbGetMFLLeaderboard(CUTOFF);
         const delta = result.data!.find((r) => r.lbusername === DELTA)!;
 
         expect(delta.total_points).toBe(0);
       });
 
       it('returns totals as numbers, not numeric strings', async () => {
-        const result = await dc.dbGetMFLLeaderboard();
+        const result = await dc.dbGetMFLLeaderboard(CUTOFF);
 
         for (const row of result.data!) {
           expect(typeof row.total_points).toBe('number');
@@ -963,7 +983,7 @@ describe('dataController', () => {
       });
 
       it('orders by total desc, breaking ties on roster name then lbusername', async () => {
-        const result = await dc.dbGetMFLLeaderboard();
+        const result = await dc.dbGetMFLLeaderboard(CUTOFF);
 
         expect(result.data!.map((r) => [r.lbusername, r.total_points])).toEqual([
           [ALPHA, 50],
@@ -976,7 +996,7 @@ describe('dataController', () => {
       it('ranks each of a user\'s rosters as its own row', async () => {
         const { data: extra } = await dc.dbCreateRoster(BRAVO, 'Bravo Backup', ['lb-worth-20'], 10, false);
         try {
-          const result = await dc.dbGetMFLLeaderboard();
+          const result = await dc.dbGetMFLLeaderboard(CUTOFF);
           const bravoRows = result.data!.filter((r) => r.lbusername === BRAVO);
           expect(bravoRows.map((r) => r.total_points).sort((a, b) => b - a)).toEqual([30, 20]);
           const backup = bravoRows.find((r) => r.name === 'Bravo Backup');
@@ -996,7 +1016,7 @@ describe('dataController', () => {
           .set({ isOfficial: true })
           .where(eq(mflRosters.rosterId, alpha!.id));
         try {
-          const result = await dc.dbGetMFLLeaderboard();
+          const result = await dc.dbGetMFLLeaderboard(CUTOFF);
           const byUser = new Map(result.data!.map((r) => [r.lbusername, r]));
           expect(byUser.get(ALPHA)!.is_official).toBe(true);
           expect(byUser.get(BRAVO)!.is_official).toBe(false);
@@ -1008,8 +1028,36 @@ describe('dataController', () => {
         }
       });
 
+      it('sums weekly points from undated metrics and awards before the cutoff', async () => {
+        const result = await dc.dbGetMFLLeaderboard(CUTOFF);
+        const weekly = new Map(result.data!.map((r) => [r.lbusername, r.weekly_points]));
+
+        // Metric A (30) is dated Feb 15, after the cutoff; B (20) is undated.
+        expect(Object.fromEntries(weekly)).toEqual({
+          [ALPHA]: 20,
+          [BRAVO]: 0,
+          [CHARLIE]: 0,
+          [DELTA]: 0,
+        });
+      });
+
+      it('weekly equals current once the cutoff passes every award date', async () => {
+        const result = await dc.dbGetMFLLeaderboard('2027-03-01');
+
+        for (const row of result.data!) {
+          expect(row.weekly_points).toBe(row.total_points);
+        }
+      });
+
+      it('numbers rosters by name then lbusername for tie-breaking', async () => {
+        const result = await dc.dbGetMFLLeaderboard(CUTOFF);
+        const byOrder = [...result.data!].sort((a, b) => a.name_order - b.name_order);
+
+        expect(byOrder.map((r) => r.lbusername)).toEqual([ALPHA, BRAVO, CHARLIE, DELTA]);
+      });
+
       it('carries the display name through, null when unset', async () => {
-        const result = await dc.dbGetMFLLeaderboard();
+        const result = await dc.dbGetMFLLeaderboard(CUTOFF);
         const byUser = new Map(result.data!.map((r) => [r.lbusername, r]));
 
         expect(byUser.get(ALPHA)!.display_name).toBe('Alpha');
@@ -1019,7 +1067,7 @@ describe('dataController', () => {
       // The build-together invariant: a member's total is exactly the sum of
       // their picked films' totals in the catalogue read.
       it('totals match summing the same films in dbGetMFLMovies', async () => {
-        const leaderboard = await dc.dbGetMFLLeaderboard();
+        const leaderboard = await dc.dbGetMFLLeaderboard(CUTOFF);
         const catalogue = await dc.dbGetMFLMovies();
         const filmTotal = new Map(
           catalogue.data!.map((f) => [f.film_slug, f.total_points]),
