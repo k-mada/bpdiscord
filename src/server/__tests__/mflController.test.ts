@@ -10,7 +10,7 @@
  * Run with: yarn test
  */
 
-import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mockReqRes } from "./helpers/mockReqRes";
 
 // Hoisted so the controller picks up the stub at import time. Covers the
@@ -175,20 +175,105 @@ describe('getMFLMovies', () => {
 });
 
 describe('getMFLLeaderboard', () => {
-  type LbTuple = [string, string | null, number, boolean?];
+  type LbTuple = [string, string | null, number, boolean?, number?];
   const rows = (entries: Array<LbTuple>) =>
-    entries.map(([lbusername, display_name, total_points, is_official], i) => ({
+    entries.map(([lbusername, display_name, total_points, is_official, weekly_points], i) => ({
       roster_id: i + 1,
       name: `${lbusername}'s roster`,
       lbusername,
       display_name,
       is_official: is_official ?? false,
       total_points,
+      weekly_points: weekly_points ?? total_points,
+      name_order: i + 1,
     }));
 
   type Entry = Record<string, unknown>;
-  const lists = (jsonCalls: unknown[]) =>
-    (jsonCalls[0] as { data: { official: Entry[]; all: Entry[] } }).data;
+  type Lists = { official: Entry[]; all: Entry[] };
+  type Body = Lists & { cutoffDate: string; weekly: Lists; current: Lists };
+  const lists = (jsonCalls: unknown[]) => (jsonCalls[0] as { data: Body }).data;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-12T15:00:00Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('cuts the weekly view off at the last Tuesday refresh and returns that date', async () => {
+    vi.mocked(dbGetMFLLeaderboard).mockResolvedValue({ success: true, data: [] } as never);
+
+    const { req, res, jsonCalls } = mockReqRes();
+    await getMFLLeaderboard(req, res);
+
+    expect(dbGetMFLLeaderboard).toHaveBeenCalledWith('2026-11-10');
+    expect(lists(jsonCalls).cutoffDate).toBe('2026-11-10');
+  });
+
+  it('ranks the weekly lists by weekly points, independently of current', async () => {
+    vi.mocked(dbGetMFLLeaderboard).mockResolvedValue({
+      success: true,
+      data: rows([
+        ['alpha', 'Alpha', 50, true, 10],
+        ['bravo', 'Bravo', 30, false, 20],
+        ['charlie', null, 20, true, 20],
+      ]),
+    } as never);
+
+    const { req, res, jsonCalls } = mockReqRes();
+    await getMFLLeaderboard(req, res);
+
+    const { weekly, current } = lists(jsonCalls);
+    // bravo and charlie tie on 20; name_order keeps bravo first.
+    expect(weekly.all.map((r) => [r.lbusername, r.rank, r.totalPoints])).toEqual([
+      ['bravo', 1, 20],
+      ['charlie', 1, 20],
+      ['alpha', 3, 10],
+    ]);
+    expect(weekly.official.map((r) => [r.lbusername, r.rank])).toEqual([
+      ['charlie', 1],
+      ['alpha', 2],
+    ]);
+    expect(current.all.map((r) => [r.lbusername, r.totalPoints])).toEqual([
+      ['alpha', 50],
+      ['bravo', 30],
+      ['charlie', 20],
+    ]);
+  });
+
+  it('breaks ties on name_order, not the order rows arrive in', async () => {
+    const [first, second] = rows([
+      ['alpha', 'Alpha', 30],
+      ['bravo', 'Bravo', 30],
+    ]);
+    vi.mocked(dbGetMFLLeaderboard).mockResolvedValue({
+      success: true,
+      data: [second, first],
+    } as never);
+
+    const { req, res, jsonCalls } = mockReqRes();
+    await getMFLLeaderboard(req, res);
+
+    expect(lists(jsonCalls).current.all.map((r) => r.lbusername)).toEqual(['alpha', 'bravo']);
+  });
+
+  it('keeps the top-level official/all lists equal to current', async () => {
+    vi.mocked(dbGetMFLLeaderboard).mockResolvedValue({
+      success: true,
+      data: rows([
+        ['alpha', 'Alpha', 50, true, 0],
+        ['bravo', 'Bravo', 30, false, 30],
+      ]),
+    } as never);
+
+    const { req, res, jsonCalls } = mockReqRes();
+    await getMFLLeaderboard(req, res);
+
+    const body = lists(jsonCalls);
+    expect(body.official).toEqual(body.current.official);
+    expect(body.all).toEqual(body.current.all);
+  });
 
   it('assigns competition rank in the all list: ties share a rank, the next skips', async () => {
     vi.mocked(dbGetMFLLeaderboard).mockResolvedValue({
@@ -444,11 +529,20 @@ describe('getRosterView (public)', () => {
     lbusername: 'rooney',
     display_name: 'Rooney',
     total_points: 55,
+    weekly_points: 40,
     picks: [
-      { film_slug: 'anora', title: 'Anora', release_date: '2026-10-18', price: 40, total_points: 30 },
-      { film_slug: 'hamnet', title: 'Hamnet', release_date: null, price: 25, total_points: 25 },
+      { film_slug: 'anora', title: 'Anora', release_date: '2026-10-18', price: 40, total_points: 30, weekly_points: 15 },
+      { film_slug: 'hamnet', title: 'Hamnet', release_date: null, price: 25, total_points: 25, weekly_points: 25 },
     ],
   };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-12T15:00:00Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('returns the roster with camelCase picks and no auth required', async () => {
     vi.mocked(dbGetRosterView).mockResolvedValue({ success: true, data: view } as never);
@@ -457,17 +551,19 @@ describe('getRosterView (public)', () => {
     await getRosterView(req, res);
 
     expect(statusCalls).toEqual([]);
-    expect(dbGetRosterView).toHaveBeenCalledWith(7);
+    expect(dbGetRosterView).toHaveBeenCalledWith(7, '2026-11-10');
     expect(jsonCalls[0]).toMatchObject({
       data: {
         rosterId: 7,
         name: 'My Movie Picks',
         lbusername: 'rooney',
         displayName: 'Rooney',
+        cutoffDate: '2026-11-10',
         totalPoints: 55,
+        weeklyPoints: 40,
         picks: [
-          { filmSlug: 'anora', title: 'Anora', releaseDate: '2026-10-18', price: 40, totalPoints: 30 },
-          { filmSlug: 'hamnet', title: 'Hamnet', releaseDate: null, price: 25, totalPoints: 25 },
+          { filmSlug: 'anora', title: 'Anora', releaseDate: '2026-10-18', price: 40, totalPoints: 30, weeklyPoints: 15 },
+          { filmSlug: 'hamnet', title: 'Hamnet', releaseDate: null, price: 25, totalPoints: 25, weeklyPoints: 25 },
         ],
       },
     });
@@ -486,6 +582,7 @@ describe('getRosterView (public)', () => {
       'releaseDate',
       'title',
       'totalPoints',
+      'weeklyPoints',
     ]);
   });
 

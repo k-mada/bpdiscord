@@ -51,6 +51,7 @@ export interface RosterViewFilm {
   release_date: string | null;
   price: number | null;
   total_points: number;
+  weekly_points: number;
 }
 
 /** The public roster view: MFLRosters meta plus its films and running total. */
@@ -61,6 +62,7 @@ export interface RosterView {
   display_name: string | null;
   picks: RosterViewFilm[];
   total_points: number;
+  weekly_points: number;
 }
 
 /**

@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { ApiResponse } from "../../shared/types";
 import { NO_LBUSERNAME_MESSAGE } from "../../shared/utilities";
 import { normalizeLbusername } from "../lib/lbusername";
+import { lastVultureRefreshDate } from "../lib/mflCutoff";
 import {
   dbGetMFLScoringMetrics,
   dbGetMFLUserScores,
@@ -79,20 +80,28 @@ type LeaderboardRow = {
   name: string;
   lbusername: string;
   display_name: string | null;
+  is_official: boolean;
   total_points: number;
+  weekly_points: number;
+  name_order: number;
 };
 
+type PointsKey = "total_points" | "weekly_points";
+
 /**
- * Ranks rosters already ordered by total descending. Competition rank: equal
- * totals share a rank and the next distinct total jumps to its position. Called
- * once per list so each list ranks 1..n within itself.
+ * Orders rosters by `key` desc (ties by name, then lbusername) and assigns
+ * competition rank: equal totals share a rank and the next distinct total jumps
+ * to its position. Called once per list so each list ranks 1..n within itself.
  */
-function rankLeaderboard(rows: LeaderboardRow[]) {
+function rankLeaderboard(rows: LeaderboardRow[], key: PointsKey) {
+  const sorted = [...rows].sort(
+    (a, b) => b[key] - a[key] || a.name_order - b.name_order,
+  );
   let previousTotal: number | null = null;
   let previousRank = 0;
-  return rows.map((row, index) => {
-    const rank = row.total_points === previousTotal ? previousRank : index + 1;
-    previousTotal = row.total_points;
+  return sorted.map((row, index) => {
+    const rank = row[key] === previousTotal ? previousRank : index + 1;
+    previousTotal = row[key];
     previousRank = rank;
     return {
       rank,
@@ -100,25 +109,35 @@ function rankLeaderboard(rows: LeaderboardRow[]) {
       name: row.name,
       lbusername: row.lbusername,
       displayName: row.display_name,
-      totalPoints: row.total_points,
+      totalPoints: row[key],
     };
   });
+}
+
+function rankLists(rows: LeaderboardRow[], key: PointsKey) {
+  return {
+    official: rankLeaderboard(rows.filter((row) => row.is_official), key),
+    all: rankLeaderboard(rows, key),
+  };
 }
 
 export async function getMFLLeaderboard(
   req: Request,
   res: Response
 ): Promise<void> {
-  const dbResult = await dbGetMFLLeaderboard();
+  const cutoffDate = lastVultureRefreshDate();
+  const dbResult = await dbGetMFLLeaderboard(cutoffDate);
 
   if (dbResult.success && dbResult.data) {
-    // The DB rows are already sorted by total desc; filtering to official rosters
-    // keeps that order, so each list ranks correctly on its own.
+    const current = rankLists(dbResult.data, "total_points");
     const response: ApiResponse = {
       message: "MFL leaderboard retrieved successfully",
       data: {
-        official: rankLeaderboard(dbResult.data.filter((row) => row.is_official)),
-        all: rankLeaderboard(dbResult.data),
+        cutoffDate,
+        weekly: rankLists(dbResult.data, "weekly_points"),
+        current,
+        // Deprecated aliases of `current` until the client reads the new keys.
+        ...current,
       },
     };
 
@@ -389,7 +408,8 @@ export async function getRosterPicks(req: Request, res: Response): Promise<void>
 // Public, read-only. Anyone can view any roster's films, points and total — the
 // same data the /mfl standings and catalogue already expose. No ownership gate.
 export async function getRosterView(req: Request, res: Response): Promise<void> {
-  const dbResult = await dbGetRosterView(Number(req.params.rosterId));
+  const cutoffDate = lastVultureRefreshDate();
+  const dbResult = await dbGetRosterView(Number(req.params.rosterId), cutoffDate);
   if (!dbResult.success) {
     res.status(500).json({ error: dbResult.error || "Failed to get roster" });
     return;
@@ -407,13 +427,16 @@ export async function getRosterView(req: Request, res: Response): Promise<void> 
       name: view.name,
       lbusername: view.lbusername,
       displayName: view.display_name,
+      cutoffDate,
       totalPoints: view.total_points,
+      weeklyPoints: view.weekly_points,
       picks: view.picks.map((pick) => ({
         filmSlug: pick.film_slug,
         title: pick.title,
         releaseDate: pick.release_date,
         price: pick.price,
         totalPoints: pick.total_points,
+        weeklyPoints: pick.weekly_points,
       })),
     },
   };
