@@ -54,8 +54,18 @@ beforeEach(async () => {
   ]);
   // fk_metric_id means a tally row cannot name a metric that does not exist.
   await db.insert(mflScoringMetrics).values([
-    { metricId: METRIC_GOTHAM, metricName: "Gotham Awards", pointValue: 15 },
-    { metricId: METRIC_ZERO, metricName: "Nominated, did not win", pointValue: 0 },
+    {
+      metricId: METRIC_GOTHAM,
+      metricName: "Gotham Awards",
+      pointValue: 15,
+      awardDate: "2026-11-30",
+    },
+    {
+      metricId: METRIC_ZERO,
+      metricName: "Nominated, did not win",
+      pointValue: 0,
+      awardDate: "2026-11-30",
+    },
   ]);
 });
 
@@ -103,6 +113,53 @@ describe("MFLScoringTally uniqueness", () => {
       .where(eq(mflScoringTally.metricId, METRIC_ZERO));
 
     expect(row.pointsAwarded).toBe(0);
+  });
+});
+
+describe("MFLScoringMetrics award_date gating", () => {
+  it("rejects a dated metric without an award_date", async () => {
+    const constraint = await violatedConstraint(
+      db
+        .insert(mflScoringMetrics)
+        .values({ metricId: 101, metricName: "Oscars", pointValue: 25 }),
+    );
+
+    expect(constraint).toBe("mfl_metrics_dated_requires_award_date");
+  });
+
+  it("accepts an undated metric (box office) without an award_date", async () => {
+    await db.insert(mflScoringMetrics).values({
+      metricId: 102,
+      metricName: "Box office over $50M domestic",
+      pointValue: 10,
+      isEventDated: false,
+    });
+
+    const [row] = await db
+      .select()
+      .from(mflScoringMetrics)
+      .where(eq(mflScoringMetrics.metricId, 102));
+
+    expect(row.isEventDated).toBe(false);
+    expect(row.awardDate).toBeNull();
+  });
+
+  it("rejects flipping a dated metric to NULL award_date", async () => {
+    await db.insert(mflScoringMetrics).values({
+      metricId: 103,
+      metricName: "Globes",
+      pointValue: 10,
+      awardDate: "2027-01-10",
+    });
+
+    const constraint = await violatedConstraint(
+      db
+        .update(mflScoringMetrics)
+        .set({ awardDate: null })
+        .where(eq(mflScoringMetrics.metricId, 103)),
+    );
+
+    expect(constraint).toBe("mfl_metrics_dated_requires_award_date");
   });
 });
 

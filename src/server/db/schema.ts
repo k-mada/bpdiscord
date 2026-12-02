@@ -106,14 +106,27 @@ export const films = pgTable('Films', {
   releaseYear: integer('release_year'),
 });
 
-export const mflScoringMetrics = pgTable('MFLScoringMetrics', {
-  metricId: bigint('metric_id', { mode: 'number' }).primaryKey(),
-  metric: text('metric'),
-  metricName: text('metric_name'),
-  category: text('category'),
-  scoringCondition: text('scoring_condition'),
-  pointValue: bigint('point_value', { mode: 'number' }),
-});
+export const mflScoringMetrics = pgTable(
+  'MFLScoringMetrics',
+  {
+    metricId: bigint('metric_id', { mode: 'number' }).primaryKey(),
+    metric: text('metric'),
+    metricName: text('metric_name'),
+    category: text('category'),
+    scoringCondition: text('scoring_condition'),
+    pointValue: bigint('point_value', { mode: 'number' }),
+    // NULL only when is_event_dated = false: box-office metrics have no
+    // single announcement date and count in every total.
+    awardDate: date('award_date'),
+    isEventDated: boolean('is_event_dated').notNull().default(true),
+  },
+  (table) => [
+    check(
+      'mfl_metrics_dated_requires_award_date',
+      sql`${table.isEventDated} = false OR ${table.awardDate} IS NOT NULL`,
+    ),
+  ],
+);
 
 export const mflScoringTally = pgTable(
   'MFLScoringTally',
