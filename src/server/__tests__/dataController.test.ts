@@ -490,10 +490,34 @@ describe('dataController', () => {
           { filmSlug: 'nobody-picked-me', title: 'Nobody Picked Me', price: 5 },
         ]);
         await db.insert(mflScoringMetrics).values([
-          { metricId: 9001, metricName: 'Oscars', category: 'awards', pointValue: 25 },
-          { metricId: 9002, metricName: 'Box Office', category: 'box_office', pointValue: 10 },
-          { metricId: 9003, metricName: 'Globes', category: 'awards', pointValue: 5 },
-          { metricId: 9004, metricName: 'Mystery', category: null, pointValue: 3 },
+          {
+            metricId: 9001,
+            metricName: 'Oscars',
+            category: 'awards',
+            pointValue: 25,
+            awardDate: '2027-03-07',
+          },
+          {
+            metricId: 9002,
+            metricName: 'Box Office',
+            category: 'box_office',
+            pointValue: 10,
+            isEventDated: false,
+          },
+          {
+            metricId: 9003,
+            metricName: 'Globes',
+            category: 'awards',
+            pointValue: 5,
+            awardDate: '2027-01-10',
+          },
+          {
+            metricId: 9004,
+            metricName: 'Mystery',
+            category: null,
+            pointValue: 3,
+            isEventDated: false,
+          },
         ]);
         await db.insert(mflScoringTally).values([
           { filmSlug: 'anatomy-of-a-fall', metricId: 9001, pointsAwarded: 25 },
@@ -869,8 +893,20 @@ describe('dataController', () => {
           { filmSlug: 'lb-worth-0', title: 'Worth Nothing', price: 10 },
         ]);
         await db.insert(mflScoringMetrics).values([
-          { metricId: 8001, metricName: 'A', category: 'awards', pointValue: 30 },
-          { metricId: 8002, metricName: 'B', category: 'box_office', pointValue: 20 },
+          {
+            metricId: 8001,
+            metricName: 'A',
+            category: 'awards',
+            pointValue: 30,
+            awardDate: '2027-02-15',
+          },
+          {
+            metricId: 8002,
+            metricName: 'B',
+            category: 'box_office',
+            pointValue: 20,
+            isEventDated: false,
+          },
         ]);
         await db.insert(mflScoringTally).values([
           { filmSlug: 'lb-worth-30', metricId: 8001, pointsAwarded: 30 },
