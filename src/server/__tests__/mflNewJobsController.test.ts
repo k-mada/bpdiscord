@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "../db";
 import { mflvJobs } from "../db/schema";
 import {
+  MFLV_STALE_RUNNING_MS,
   cancelMflvJob,
   dbLatestMflvJobs,
   getMflvJob,
@@ -15,6 +16,8 @@ import { mockReqRes } from "./helpers/mockReqRes";
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
 
 const ADMIN = "11111111-1111-1111-1111-111111111111";
+
+const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000);
 
 const okFetch = () =>
   vi.fn().mockResolvedValue(
@@ -95,6 +98,62 @@ describe("mflNewJobsController", () => {
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it("fails a stale running row and starts a new job", async () => {
+      expect(MFLV_STALE_RUNNING_MS).toBe(30 * 60_000);
+      const [stale] = await db
+        .insert(mflvJobs)
+        .values({
+          kind: "vulture_snapshot",
+          trigger: "schedule",
+          status: "running",
+          updatedAt: minutesAgo(31),
+        })
+        .returning({ id: mflvJobs.id });
+      const fetchMock = okFetch();
+      vi.stubGlobal("fetch", fetchMock);
+
+      const result = await startMflvJob("vulture_snapshot", "schedule", null);
+
+      expect(result.status).toBe(202);
+      const jobId = (result.body as { data: { job_id: string } }).data.job_id;
+      expect(jobId).not.toBe(stale!.id);
+      const [old] = await db.select().from(mflvJobs).where(eq(mflvJobs.id, stale!.id));
+      expect(old?.status).toBe("failed");
+      expect(old?.errors).toEqual([
+        expect.objectContaining({ error: "stale: worker stopped reporting" }),
+      ]);
+      const [fresh] = await db.select().from(mflvJobs).where(eq(mflvJobs.id, jobId));
+      expect(fresh?.status).toBe("running");
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("answers 409 and leaves a recently updated running row alone", async () => {
+      const [running] = await db
+        .insert(mflvJobs)
+        .values({
+          kind: "vulture_snapshot",
+          trigger: "schedule",
+          status: "running",
+          updatedAt: minutesAgo(5),
+        })
+        .returning({ id: mflvJobs.id });
+      const fetchMock = okFetch();
+      vi.stubGlobal("fetch", fetchMock);
+
+      const result = await startMflvJob("vulture_snapshot", "admin", ADMIN);
+
+      expect(result).toEqual({
+        status: 409,
+        body: {
+          error: "Another snapshot job is already running",
+          data: { existing_job_id: running!.id },
+        },
+      });
+      const [row] = await db.select().from(mflvJobs).where(eq(mflvJobs.id, running!.id));
+      expect(row?.status).toBe("running");
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it("answers 500 before inserting when the worker is not configured", async () => {
       delete process.env.WORKER_URL;
 
@@ -149,6 +208,22 @@ describe("mflNewJobsController", () => {
       const again = mockReqRes({ params: { id }, user: { id: ADMIN } });
       await cancelMflvJob(again.req, again.res);
       expect(again.statusCalls).toEqual([409]);
+    });
+
+    it("answers 500 when the database rejects the read or the cancel", async () => {
+      const params = { id: "not-a-uuid" };
+      const read = mockReqRes({ params, user: { id: ADMIN } });
+      const cancel = mockReqRes({ params, user: { id: ADMIN } });
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      await getMflvJob(read.req, read.res);
+      await cancelMflvJob(cancel.req, cancel.res);
+
+      expect(read.statusCalls).toEqual([500]);
+      expect(read.jsonCalls).toEqual([{ error: "Failed to load snapshot job" }]);
+      expect(cancel.statusCalls).toEqual([500]);
+      expect(cancel.jsonCalls).toEqual([{ error: "Failed to cancel snapshot job" }]);
+      error.mockRestore();
     });
 
     it("answers 404 for an unknown job", async () => {

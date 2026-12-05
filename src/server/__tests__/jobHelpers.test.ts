@@ -132,4 +132,16 @@ describe("job tables", () => {
       "not_found",
     );
   });
+
+  it("cancelJob with an empty startedBy keeps the owner scope", async () => {
+    const inserted = await insertRunningJob("refresh_jobs", {
+      startedBy: ALICE,
+    });
+    if (!inserted.ok) throw new Error("insert should succeed");
+
+    // started_by is a uuid column, so the scoped query rejects "" instead of matching nothing.
+    await expect(cancelJob("refresh_jobs", inserted.jobId, "")).rejects.toThrow();
+    const row = await getJob("refresh_jobs", inserted.jobId);
+    expect(row?.status).toBe("running");
+  });
 });

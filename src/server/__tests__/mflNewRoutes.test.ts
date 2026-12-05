@@ -67,9 +67,12 @@ describe("schedule handler", () => {
   afterAll(closeDatabase);
 
   it("answers 200 skipped when a vulture_snapshot job is already running", async () => {
-    await db
-      .insert(mflvJobs)
-      .values({ kind: "vulture_snapshot", trigger: "admin", status: "running" });
+    await db.insert(mflvJobs).values({
+      kind: "vulture_snapshot",
+      trigger: "admin",
+      status: "running",
+      updatedAt: new Date(Date.now() - 5 * 60_000),
+    });
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 

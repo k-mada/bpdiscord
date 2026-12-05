@@ -119,7 +119,7 @@ export async function getJob(
 ) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const t = TABLE_BY_NAME[table] as any;
-  const where = startedBy
+  const where = startedBy !== undefined
     ? and(eq(t.id, jobId), eq(t.startedBy, startedBy))
     : eq(t.id, jobId);
   const rows = await db.select().from(t).where(where).limit(1);
@@ -147,7 +147,7 @@ export async function cancelJob(
       and(
         eq(t.id, jobId),
         eq(t.status, "running"),
-        startedBy ? eq(t.startedBy, startedBy) : undefined,
+        startedBy !== undefined ? eq(t.startedBy, startedBy) : undefined,
       ),
     )
     .returning({ id: t.id });
