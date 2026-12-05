@@ -59,8 +59,11 @@ const RunningJob = ({
   cancelling: boolean;
   onCancel: () => void;
 }) => {
-  const progress = job.progress as Record<string, unknown>;
-  const counters = COUNTERS.filter((key) => typeof progress[key] === "number");
+  const store = job.progress.store ?? {};
+  const counters = COUNTERS.flatMap((key) => {
+    const value = store[key];
+    return typeof value === "number" ? [{ key, value }] : [];
+  });
   const label = KINDS.find((k) => k.kind === job.kind)?.label ?? job.kind;
   return (
     <div className="border-t border-letterboxd-border pt-4 space-y-2">
@@ -80,12 +83,10 @@ const RunningJob = ({
         <dd className="tabular-nums">
           <Elapsed startedAt={job.startedAt} />
         </dd>
-        {counters.map((key) => (
+        {counters.map(({ key, value }) => (
           <Fragment key={key}>
             <dt className="text-letterboxd-text-secondary">{key}</dt>
-            <dd className="tabular-nums">
-              {(progress[key] as number).toLocaleString()}
-            </dd>
+            <dd className="tabular-nums">{value.toLocaleString()}</dd>
           </Fragment>
         ))}
       </dl>

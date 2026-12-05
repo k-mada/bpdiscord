@@ -47,7 +47,7 @@ function mockHook(state: HookState) {
 function mockLatest(latest: Partial<Record<MflvJobKind, MflvJob | null>> = {}) {
   vi.mocked(apiService.getLatestMflvJobs).mockResolvedValue({
     data: { vulture_snapshot: null, vulture_wayback: null, ...latest },
-  } as never);
+  });
 }
 
 const asRole = (role: string | null) =>
@@ -98,7 +98,7 @@ describe("MflNewAdminPanel", () => {
         finishedAt: "2026-12-04T12:05:00.000Z",
         errors: [
           {
-            phase: "fetch" as never,
+            phase: "fetch",
             item: "x",
             error: "boom",
             at: "2026-12-04T12:01:00Z",
@@ -169,7 +169,7 @@ describe("MflNewAdminPanel", () => {
     const adopt = vi.fn().mockResolvedValue(undefined);
     const scheduled = makeJob({
       trigger: "schedule",
-      startedBy: null as never,
+      startedBy: null,
     });
     mockHook(hookState({ adopt }));
     mockLatest({ vulture_snapshot: scheduled });
@@ -209,16 +209,18 @@ describe("MflNewAdminPanel", () => {
       hookState({
         cancel,
         job: makeJob({
-          phase: "fetch" as never,
-          progress: { stored: 4, players: 19 } as never,
+          phase: "store",
+          progress: { store: { stored: 4, duplicates: 0, players: 19 } },
         }),
       }),
     );
     render(<MflNewAdminPanel onCompleted={vi.fn()} />);
     await screen.findByText("Last run: never");
-    expect(screen.getByText("stored")).toBeInTheDocument();
-    expect(screen.getByText("19")).toBeInTheDocument();
-    expect(screen.getByText("fetch")).toBeInTheDocument();
+    expect(screen.getByText("stored").nextElementSibling).toHaveTextContent("4");
+    expect(screen.getByText("players").nextElementSibling).toHaveTextContent("19");
+    expect(screen.getByText("duplicates").nextElementSibling).toHaveTextContent("0");
+    expect(screen.queryByText("skipped")).not.toBeInTheDocument();
+    expect(screen.getByText("store")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Cancel job" }));
     expect(cancel).toHaveBeenCalledTimes(1);
   });

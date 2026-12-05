@@ -53,7 +53,7 @@ export const useMflvJob = () => {
         status: "running",
         startedAt: now,
         finishedAt: null,
-        startedBy: "",
+        startedBy: null,
         phase: null,
         progress: {},
         errors: [],

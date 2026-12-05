@@ -318,10 +318,25 @@ export interface UserScrapeJob extends RefreshJob {
 
 export type MflvJobKind = "vulture_snapshot" | "vulture_wayback";
 
-// startedBy is null on schedule-triggered rows; RefreshJob types it string, which useJob's BaseJob requires.
-export interface MflvJob extends RefreshJob {
+export interface MflvStoreProgress {
+  stored?: number;
+  duplicates?: number;
+  players?: number;
+  skipped?: number;
+}
+
+// moviemaestro's JobState keys progress by phase; snapshot jobs have one phase, "store".
+export interface MflvJobProgress {
+  store?: MflvStoreProgress;
+}
+
+export interface MflvJob
+  extends Omit<RefreshJob, "startedBy" | "phase" | "progress"> {
   kind: MflvJobKind;
   trigger: "schedule" | "admin";
+  startedBy: string | null;
+  phase: "store" | null;
+  progress: MflvJobProgress;
 }
 
 export type AccountRole = "member" | "editor" | "admin";

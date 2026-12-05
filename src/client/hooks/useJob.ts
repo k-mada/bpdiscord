@@ -8,11 +8,11 @@ const POLL_INTERVAL_MS = 2000;
 const POLL_FAILURE_THRESHOLD = 5;
 
 /**
- * The minimum job shape this hook polls. Both the bulk refresh_jobs row
- * and the per-user user_scrape_jobs row satisfy this — the latter just
- * carries extra columns (e.g. lbusername) which flow through opaquely.
+ * The minimum job shape this hook polls: an id and a status. Every job row
+ * (refresh_jobs, user_scrape_jobs, mflv_jobs) satisfies it; the rest of the
+ * row flows through opaquely.
  */
-export type BaseJob = RefreshJob;
+export type BaseJob = Pick<RefreshJob, "id" | "status">;
 
 export interface UseJobConfig<TJob extends BaseJob, TTriggerArg = void> {
   /** Start a fresh job and return its id. Throws on auth/network failure. */
