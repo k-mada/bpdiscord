@@ -1,0 +1,56 @@
+import Spinner from "../Spinner";
+import { DataTable } from "../DataTable/DataTable";
+import { mflNewStandingsColumns } from "../DataTable/columns";
+import { useMflNewStandings } from "../../hooks/useMflNewStandings";
+import { formatPlainDate } from "../../utilities";
+import type { MFLNewSnapshot } from "../../types";
+
+const MONTH_DAY = { month: "short", day: "numeric" } as const;
+
+const snapshotSubline = (snapshot: MFLNewSnapshot) =>
+  snapshot.vultureUpdatedOn
+    ? `Vulture update ${formatPlainDate(snapshot.vultureUpdatedOn, MONTH_DAY)}`
+    : `Captured ${new Date(snapshot.capturedAt).toLocaleDateString("en-US", MONTH_DAY)}`;
+
+const MflNewPage = () => {
+  const { data, loading, error } = useMflNewStandings();
+
+  return (
+    <div>
+      <h1 className="type-h1 text-letterboxd-text-primary mb-4">
+        MFL · bigpicdiscord
+      </h1>
+
+      {loading && <Spinner />}
+
+      {!loading && error && (
+        <p className="text-letterboxd-text-secondary">{error}</p>
+      )}
+
+      {!loading && !error && !data?.snapshot && (
+        <p className="text-letterboxd-text-secondary">
+          No Vulture snapshot captured yet.
+        </p>
+      )}
+
+      {!loading && !error && data?.snapshot && (
+        <>
+          <p className="text-letterboxd-text-secondary mb-4">
+            {snapshotSubline(data.snapshot)}
+          </p>
+          <div className="overflow-x-auto max-h-[50vh]">
+            <DataTable
+              data={data.rows}
+              columns={mflNewStandingsColumns}
+              enableSort
+              initialSort={{ key: "rank", direction: "asc" }}
+              stickyHeader
+            />
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+export default MflNewPage;

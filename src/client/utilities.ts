@@ -44,14 +44,23 @@ export function compareNullable<T extends number | string>(
 }
 
 /** Renders a Postgres date (YYYY-MM-DD) without letting a timezone shift it. */
-export function formatReleaseDate(isoDate: string): string {
+export function formatPlainDate(
+  isoDate: string,
+  options: Intl.DateTimeFormatOptions,
+): string {
   const [year, month, day] = isoDate.split("-").map(Number);
   if (!year || !month || !day) return isoDate;
   return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-US", {
+    ...options,
+    timeZone: "UTC",
+  });
+}
+
+export function formatReleaseDate(isoDate: string): string {
+  return formatPlainDate(isoDate, {
     year: "numeric",
     month: "short",
     day: "numeric",
-    timeZone: "UTC",
   });
 }
 
