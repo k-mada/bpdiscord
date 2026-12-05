@@ -10,6 +10,12 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-03-mfl-new-design.md` (milestone 1). Issue: `bpdiscord-uytw.1`.
 
+## Revisions after execution (2026-12-05)
+
+- **Wayback import moved to milestone 5.** The three captures check the rebuild; they are not M1 data. M1 code keeps no Wayback path: no `vulture_wayback` job kind in the routes or panel, no `source` choice at the worker. The schema keeps `source IN ('live','wayback')` and the `vulture_wayback` kind value for M5.
+- Single-flight spans all snapshot jobs (`mflv_jobs_one_running_snapshot`), the worker deletes every `loading` snapshot before a load, matched-player updates are ordered by `captured_at`, cancel stops the worker, and a running job silent for 30 min is failed as stale.
+- PRs were split for size: bpdiscord #322 ← #323 ← #324 ← #325, moviemaestro #11 ← #12.
+
 ## Global Constraints
 
 - League: players whose `btrim(league_name) = 'bigpicdiscord'`. Exact case — Vulture tells players casing matters.
