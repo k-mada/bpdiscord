@@ -503,3 +503,107 @@ export type NewRefreshJob = typeof refreshJobs.$inferInsert;
 
 export type UserScrapeJob = typeof userScrapeJobs.$inferSelect;
 export type NewUserScrapeJob = typeof userScrapeJobs.$inferInsert;
+
+export const mflvJobs = pgTable(
+  'mflv_jobs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    kind: text('kind').notNull(),
+    trigger: text('trigger').notNull(),
+    startedBy: uuid('started_by'),
+    status: text('status').notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true }).defaultNow().notNull(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+    phase: text('phase'),
+    progress: jsonb('progress').notNull().default({}),
+    errors: jsonb('errors').notNull().default([]),
+    logTail: text('log_tail').notNull().default(''),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('mflv_jobs_one_running_per_kind')
+      .on(table.kind)
+      .where(sql`${table.status} = 'running'`),
+  ]
+);
+
+export const mflvSnapshots = pgTable(
+  'mflv_snapshots',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    source: text('source').notNull(),
+    sourceUrl: text('source_url').notNull(),
+    capturedAt: timestamp('captured_at', { withTimezone: true }).notNull(),
+    vultureUpdatedOn: date('vulture_updated_on'),
+    contentHash: text('content_hash').notNull().unique(),
+    rawPath: text('raw_path').notNull(),
+    playerCount: integer('player_count').notNull(),
+    loadStatus: text('load_status').notNull(),
+    jobId: uuid('job_id').references(() => mflvJobs.id, { onDelete: 'set null' }),
+  },
+  (table) => [
+    index('mflv_snapshots_complete_captured')
+      .on(table.capturedAt.desc())
+      .where(sql`${table.loadStatus} = 'complete'`),
+  ]
+);
+
+export const mflvPlayers = pgTable('mflv_players', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  displayName: text('display_name').notNull(),
+  leagueName: text('league_name'),
+  films: text('films').array().notNull(),
+  firstSeenSnapshotId: bigint('first_seen_snapshot_id', { mode: 'number' })
+    .notNull()
+    .references(() => mflvSnapshots.id),
+  lastSeenSnapshotId: bigint('last_seen_snapshot_id', { mode: 'number' })
+    .notNull()
+    .references(() => mflvSnapshots.id),
+});
+
+export const mflvPlayerAliases = pgTable(
+  'mflv_player_aliases',
+  {
+    playerId: bigint('player_id', { mode: 'number' })
+      .notNull()
+      .references(() => mflvPlayers.id, { onDelete: 'cascade' }),
+    displayName: text('display_name').notNull(),
+    leagueName: text('league_name'),
+    firstSeenSnapshotId: bigint('first_seen_snapshot_id', { mode: 'number' })
+      .notNull()
+      .references(() => mflvSnapshots.id),
+  },
+  (table) => [
+    unique('mflv_player_aliases_player_id_display_name_league_name_key')
+      .on(table.playerId, table.displayName, table.leagueName)
+      .nullsNotDistinct(),
+  ]
+);
+
+export const mflvSnapshotPlayers = pgTable(
+  'mflv_snapshot_players',
+  {
+    snapshotId: bigint('snapshot_id', { mode: 'number' })
+      .notNull()
+      .references(() => mflvSnapshots.id, { onDelete: 'cascade' }),
+    playerId: bigint('player_id', { mode: 'number' })
+      .notNull()
+      .references(() => mflvPlayers.id),
+    displayName: text('display_name').notNull(),
+    leagueName: text('league_name'),
+    score: integer('score').notNull(),
+    ranking: integer('ranking'),
+    isVultureStaff: boolean('is_vulture_staff').notNull().default(false),
+    isPodcaster: boolean('is_podcaster').notNull().default(false),
+  },
+  (table) => [
+    primaryKey({ columns: [table.snapshotId, table.playerId] }),
+    index('mflv_snapshot_players_league').on(table.snapshotId, table.leagueName),
+  ]
+);
+
+export type MflvJob = typeof mflvJobs.$inferSelect;
+export type MflvSnapshot = typeof mflvSnapshots.$inferSelect;
+export type MflvPlayer = typeof mflvPlayers.$inferSelect;
+export type MflvPlayerAlias = typeof mflvPlayerAliases.$inferSelect;
+export type MflvSnapshotPlayer = typeof mflvSnapshotPlayers.$inferSelect;
