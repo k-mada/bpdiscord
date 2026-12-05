@@ -316,6 +316,14 @@ export interface UserScrapeJob extends RefreshJob {
   lbusername: string;
 }
 
+export type MflvJobKind = "vulture_snapshot" | "vulture_wayback";
+
+// startedBy is null on schedule-triggered rows; RefreshJob types it string, which useJob's BaseJob requires.
+export interface MflvJob extends RefreshJob {
+  kind: MflvJobKind;
+  trigger: "schedule" | "admin";
+}
+
 export type AccountRole = "member" | "editor" | "admin";
 
 // GET /api/admin/users — auth.users joined with app_users by id. Canonical

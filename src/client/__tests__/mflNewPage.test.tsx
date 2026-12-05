@@ -5,6 +5,9 @@ import { useMflNewStandings } from "../hooks/useMflNewStandings";
 import type { MflNewStandings } from "../types";
 
 vi.mock("../hooks/useMflNewStandings");
+vi.mock("../contexts/AuthContext", () => ({
+  useAuth: () => ({ token: null, user: null }),
+}));
 
 function standings(over: Partial<MflNewStandings> = {}): MflNewStandings {
   return {
@@ -99,5 +102,24 @@ describe("MflNewPage", () => {
       </MemoryRouter>,
     );
     expect(screen.getByText("Failed to load standings")).toBeInTheDocument();
+  });
+
+  it("keeps the previous rows visible while a refetch is loading", () => {
+    vi.mocked(useMflNewStandings).mockReturnValue({
+      data: standings({
+        rows: [
+          { rank: 1, playerId: 1, displayName: "Rooney", officialTotal: 1500 },
+        ],
+      }),
+      loading: true,
+      error: null,
+      refetch: vi.fn(),
+    });
+    render(
+      <MemoryRouter>
+        <MflNewPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Rooney")).toBeInTheDocument();
   });
 });
