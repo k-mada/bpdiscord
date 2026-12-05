@@ -1,11 +1,13 @@
 /**
- * Shared DB + worker-handoff helpers for refresh_jobs and user_scrape_jobs.
+ * Shared DB + worker-handoff helpers for refresh_jobs, user_scrape_jobs and
+ * mflv_jobs.
  *
- * The two tables drive structurally identical orchestrator pipelines (bulk
- * Hater Rankings refresh vs. per-user /fetcher refresh). Keeping the helpers
- * in one place means single-flight detection, conflict resolution, cancel
- * semantics, and worker-handoff retry behavior live exactly once — any bug
- * fix to (say) the 23505 classification automatically applies to both flows.
+ * The three tables drive structurally identical orchestrator pipelines (bulk
+ * Hater Rankings refresh, per-user /fetcher refresh, MFL vulture snapshots).
+ * Keeping the helpers in one place means single-flight detection, conflict
+ * resolution, cancel semantics, and worker-handoff retry behavior live
+ * exactly once — any bug fix to (say) the 23505 classification automatically
+ * applies to every flow.
  *
  * The exported functions take a JobTable discriminator and dispatch to the
  * right Drizzle table at runtime. The `any` casts inside are unavoidable —
@@ -18,14 +20,15 @@
 import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "../db";
-import { refreshJobs, userScrapeJobs } from "../db/schema";
+import { mflvJobs, refreshJobs, userScrapeJobs } from "../db/schema";
 import { isUniqueViolation } from "../db/utils";
 
-export type JobTable = "refresh_jobs" | "user_scrape_jobs";
+export type JobTable = "refresh_jobs" | "user_scrape_jobs" | "mflv_jobs";
 
 const TABLE_BY_NAME = {
   refresh_jobs: refreshJobs,
   user_scrape_jobs: userScrapeJobs,
+  mflv_jobs: mflvJobs,
 } as const;
 
 // Constraint names from the migrations — must match exactly for the 23505
@@ -33,13 +36,15 @@ const TABLE_BY_NAME = {
 const RUNNING_CONSTRAINT: Record<JobTable, string> = {
   refresh_jobs: "refresh_jobs_one_running",
   user_scrape_jobs: "user_scrape_jobs_one_running_per_user",
+  mflv_jobs: "mflv_jobs_one_running_snapshot",
 };
 
-// Scopes the conflicting-row lookup: refresh_jobs is globally single-flight,
-// user_scrape_jobs is per-username.
+// Scopes the conflicting-row lookup: refresh_jobs and mflv_jobs are globally
+// single-flight, user_scrape_jobs is per-username.
 const CONFLICT_FILTER_COLUMNS: Record<JobTable, readonly string[]> = {
   refresh_jobs: [],
   user_scrape_jobs: ["lbusername"],
+  mflv_jobs: [],
 };
 
 export type InsertResult =
@@ -122,15 +127,16 @@ export async function getJob(
 }
 
 /**
- * Cancel a running job started by `startedBy`. The WHERE clause guards on
- * status so completed/failed jobs aren't reopened, and on started_by so
- * one user can't cancel another's job. Distinguishes 'no such job for you'
+ * Cancel a running job. The WHERE clause guards on status so completed/failed
+ * jobs aren't reopened, and, when `startedBy` is given, on started_by so one
+ * user can't cancel another's job. Omit `startedBy` only for admin cancels of
+ * rows with no owner (scheduled runs). Distinguishes 'no such job for you'
  * from 'exists but not running' so the API can return clear status codes.
  */
 export async function cancelJob(
   table: JobTable,
   jobId: string,
-  startedBy: string,
+  startedBy?: string,
 ): Promise<CancelOutcome> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const t = TABLE_BY_NAME[table] as any;
@@ -140,8 +146,8 @@ export async function cancelJob(
     .where(
       and(
         eq(t.id, jobId),
-        eq(t.startedBy, startedBy),
         eq(t.status, "running"),
+        startedBy ? eq(t.startedBy, startedBy) : undefined,
       ),
     )
     .returning({ id: t.id });
@@ -192,7 +198,11 @@ export function getWorkerConfig(): WorkerConfig | null {
   return { url, sharedSecret };
 }
 
-export type WorkerEndpoint = "/start" | "/scrape-user" | "/refresh-user";
+export type WorkerEndpoint =
+  | "/start"
+  | "/scrape-user"
+  | "/refresh-user"
+  | "/mfl/vulture-snapshot";
 
 /**
  * POST to the moviemaestro worker and return its parsed JSON body. Times out

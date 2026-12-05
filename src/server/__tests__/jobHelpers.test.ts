@@ -1,11 +1,18 @@
 /**
- * Unit tests for callWorkerJson — the JSON-returning worker POST used by the
- * synchronous /refresh-user proxy. fetch is stubbed; no DB or network.
+ * Tests for the shared job helpers. callWorkerJson tests stub fetch (no DB or
+ * network); the job-table tests run against the test database.
  */
 
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeAll, beforeEach, afterAll } from "vitest";
 
-import { callWorkerJson } from "../controllers/jobHelpers";
+import {
+  callWorkerJson,
+  cancelJob,
+  getJob,
+  insertRunningJob,
+} from "../controllers/jobHelpers";
+
+import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
 
 const config = { url: "http://worker.test", sharedSecret: "secret" };
 
@@ -60,5 +67,69 @@ describe("callWorkerJson", () => {
     await expect(
       callWorkerJson(config, "/refresh-user", {}, 10),
     ).rejects.toThrow();
+  });
+});
+
+describe("job tables", () => {
+  const ALICE = "11111111-1111-1111-1111-111111111111";
+  const BOB = "22222222-2222-2222-2222-222222222222";
+
+  beforeAll(() => {
+    assertTestEnvironment();
+  });
+
+  beforeEach(async () => {
+    await cleanDatabase();
+  });
+
+  afterAll(async () => {
+    await closeDatabase();
+  });
+
+  it("mflv_jobs single-flight spans both snapshot kinds", async () => {
+    const first = await insertRunningJob("mflv_jobs", {
+      kind: "vulture_snapshot",
+      trigger: "admin",
+      startedBy: ALICE,
+    });
+    if (!first.ok) throw new Error("first insert should succeed");
+
+    const second = await insertRunningJob("mflv_jobs", {
+      kind: "vulture_wayback",
+      trigger: "admin",
+      startedBy: ALICE,
+    });
+    expect(second).toEqual({ ok: false, conflictWithJobId: first.jobId });
+  });
+
+  it("mflv_jobs accepts a null started_by for scheduled runs", async () => {
+    const result = await insertRunningJob("mflv_jobs", {
+      kind: "vulture_snapshot",
+      trigger: "schedule",
+    });
+    expect(result.ok).toBe(true);
+  });
+
+  it("cancelJob without startedBy cancels a scheduled mflv job", async () => {
+    const inserted = await insertRunningJob("mflv_jobs", {
+      kind: "vulture_snapshot",
+      trigger: "schedule",
+    });
+    if (!inserted.ok) throw new Error("insert should succeed");
+
+    expect(await cancelJob("mflv_jobs", inserted.jobId)).toBe("cancelled");
+    const row = await getJob("mflv_jobs", inserted.jobId);
+    expect(row?.status).toBe("cancelled");
+  });
+
+  it("cancelJob with a wrong startedBy still returns not_found", async () => {
+    const inserted = await insertRunningJob("refresh_jobs", {
+      startedBy: ALICE,
+    });
+    if (!inserted.ok) throw new Error("insert should succeed");
+
+    expect(await cancelJob("refresh_jobs", inserted.jobId, BOB)).toBe(
+      "not_found",
+    );
   });
 });
