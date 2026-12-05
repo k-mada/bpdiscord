@@ -4,9 +4,9 @@
 
 **Goal:** Capture Vulture's leaderboard feed automatically (live hourly, plus the three Wayback copies), and show the `bigpicdiscord` standings — rank, name, official total — at `/mfl-new`.
 
-**Architecture:** Three PRs. **PR A** (bpdiscord) adds the `mflv_*` tables, a public standings endpoint and the `/mfl-new` page, which shows an empty state until data exists. **PR B** (moviemaestro) adds `POST /mfl/vulture-snapshot`, which fetches, parses, stores raw + rows and matches players; it ships inert. **PR C** (bpdiscord) wires the Vercel Cron and an admin panel that trigger the worker through the existing job handoff; standings fill with real data. PR A and PR C are stopping points.
+**Architecture:** Three PRs. **PR A** (bpdiscord) adds the `mflv_*` tables, a public standings endpoint and the `/mfl-new` page, which shows an empty state until data exists. **PR B** (moviemaestro) adds `POST /mfl/vulture-snapshot`, which fetches, parses, stores raw + rows and matches players; it ships inert. **PR C** (bpdiscord) wires a Vercel Schedule and an admin panel that trigger the worker through the existing job handoff; standings fill with real data. PR A and PR C are stopping points.
 
-**Tech Stack:** Express 4 + Drizzle + Vitest (server), React 19 + Vite + Vitest (client), FastAPI + supabase-py + httpx + pytest (worker), Supabase Postgres + Storage, Vercel Cron.
+**Tech Stack:** Express 4 + Drizzle + Vitest (server), React 19 + Vite + Vitest (client), FastAPI + supabase-py + httpx + pytest (worker), Supabase Postgres + Storage, Vercel Schedules (not legacy Cron Jobs).
 
 **Spec:** `docs/superpowers/specs/2026-12-03-mfl-new-design.md` (milestone 1). Issue: `bpdiscord-uytw.1`.
 
@@ -28,7 +28,7 @@
 
 1. **Titles containing commas** (`"Your Mother, Your Mother, Your Mother"`) must parse as one film, never three. → Task B1 test.
 2. **Feed returns non-JSON or an error page** (Vulture moves or blocks the file) → the job fails with a readable error and writes no snapshot row. → Task B3 test.
-3. **The hourly cron fetches unchanged content** → no new snapshot; the job completes with outcome `duplicate`. → Task B3 test.
+3. **The hourly schedule fetches unchanged content** → no new snapshot; the job completes with outcome `duplicate`. → Task B3 test.
 4. **A run dies mid-load** → the half-loaded snapshot is never shown, and the next run with the same content replaces it. → Task A1 test (reads ignore `loading`), Task B3 test (cleanup).
 5. **A player renames or fixes their league between snapshots** → same `mflv_players.id`; `"bigpicdiscord "` counts, `"BigPicDiscord"` does not. → Task B2 test, Task A1 test.
 
@@ -62,7 +62,7 @@ Migration DDL (the decisions; builder may add indexes):
 CREATE TABLE public.mflv_jobs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   kind text NOT NULL CHECK (kind IN ('vulture_snapshot','vulture_wayback')),
-  trigger text NOT NULL CHECK (trigger IN ('cron','admin')),
+  trigger text NOT NULL CHECK (trigger IN ('schedule','admin')),
   started_by uuid,
   status text NOT NULL,
   started_at timestamptz NOT NULL DEFAULT now(),
@@ -278,7 +278,7 @@ HTTP: `POST /mfl/vulture-snapshot`, body `{ "job_id": UUID, "source": "live" | "
 
 ---
 
-## PR C — cron + admin trigger + job status (bpdiscord)
+## PR C — schedule + admin trigger + job status (bpdiscord)
 
 Requires PR B deployed.
 
@@ -291,18 +291,18 @@ Requires PR B deployed.
 **Interfaces:**
 - Produces: `JobTable` gains `"mflv_jobs"` (constraint `mflv_jobs_one_running_per_kind`, conflict filter `["kind"]`); `WorkerEndpoint` gains `"/mfl/vulture-snapshot"`.
 
-- [ ] **Step 1: Write the failing tests:** `mflv_jobs single-flight is per kind` (two `vulture_snapshot` inserts → second returns `conflictWithJobId`; a `vulture_wayback` insert alongside succeeds); `mflv_jobs accepts a null started_by for cron runs`.
+- [ ] **Step 1: Write the failing tests:** `mflv_jobs single-flight is per kind` (two `vulture_snapshot` inserts → second returns `conflictWithJobId`; a `vulture_wayback` insert alongside succeeds); `mflv_jobs accepts a null started_by for scheduled runs`.
 - [ ] **Step 2: Run** `yarn test:lite jobHelpers` — Expected: FAIL.
 - [ ] **Step 3: Implement** the map entries.
 - [ ] **Step 4: Run** — Expected: PASS.
 - [ ] **Step 5: Commit** `feat(mfl-new): mflv_jobs in shared job helpers (bpdiscord-uytw.1)`.
 
-### Task C2: cron and admin endpoints
+### Task C2: schedule and admin endpoints
 
 **Files:**
 - Create: `src/server/controllers/mflNewJobsController.ts`
 - Create: `src/server/middleware/cronAuth.ts` (`verifyCronSecret`: 401 unless `Authorization === \`Bearer ${process.env.CRON_SECRET}\`` and the env var is non-empty)
-- Modify: `src/server/routes/mflNewRoutes.ts`, `vercel.json` (`"crons": [{ "path": "/api/mfl-new/internal/cron/vulture-snapshot", "schedule": "0 * * * *" }]`), `src/server/.env.example` (`CRON_SECRET=`), `AGENTS.md`
+- Modify: `src/server/routes/mflNewRoutes.ts`, `vercel.json` (top-level `schedules` entry below; no `crons` key), `src/server/.env.example` (`CRON_SECRET=`), `AGENTS.md`
 - Test: `src/server/__tests__/mflNewJobsController.test.ts`, extend `mflNewRoutes.test.ts`
 
 **Interfaces:**
@@ -311,27 +311,44 @@ Requires PR B deployed.
 
 ```ts
 export type MflvJobKind = "vulture_snapshot" | "vulture_wayback";
-export async function startMflvJob(kind: MflvJobKind, trigger: "cron" | "admin", startedBy: string | null):
+export async function startMflvJob(kind: MflvJobKind, trigger: "schedule" | "admin", startedBy: string | null):
   Promise<{ status: 202 | 409 | 500 | 502; body: unknown }>;
 export type MflvJobRow = typeof mflvJobs.$inferSelect;
 export async function dbLatestMflvJobs(): Promise<Record<MflvJobKind, MflvJobRow | null>>;
 ```
 
 Routes added:
-- `GET /internal/cron/vulture-snapshot` — `verifyCronSecret`; Vercel Cron sends GET. Calls `startMflvJob("vulture_snapshot", "cron", null)`. A 409 (already running) answers 200 `{ data: { skipped: "already_running" } }` so cron does not log a failure.
+- `POST /internal/schedule/vulture-snapshot` — `verifyCronSecret`, no JWT. Calls `startMflvJob("vulture_snapshot", "schedule", null)`. A 409 (already running) answers 200 `{ data: { skipped: "already_running" } }` so the run does not show as failed.
 - `POST /admin/jobs/:kind` — `authenticateToken`, `authorizeAdmin`; 400 on unknown kind; `startMflvJob(kind, "admin", req.user.id)`.
 - `GET /admin/jobs` — latest row per kind. `GET /admin/jobs/:id`, `POST /admin/jobs/:id/cancel` — same auth + `validateUUIDParam`; cancel uses `cancelJob("mflv_jobs", id, req.user.id)`.
 
 Worker body: `{ job_id, source: kind === "vulture_wayback" ? "wayback" : "live" }`. Handoff failure → `markJobFailed` → 502 (same as `triggerRefresh`).
 
-Cron cadence is hourly every day, not only Mon–Thu: an unchanged feed costs one 1 MB fetch and a hash compare, and an off-schedule Vulture update is caught within the hour.
+`vercel.json` entry (Vercel Schedules, path target; `requestMethod` defaults to `POST`, so it is left out):
 
-- [ ] **Step 1: Write the failing tests:** DB: `dbLatestMflvJobs returns the newest row per kind and null for a kind never run`. Routes: exact route list now `["GET /admin/jobs","GET /admin/jobs/:id","GET /internal/cron/vulture-snapshot","GET /standings","POST /admin/jobs/:id/cancel","POST /admin/jobs/:kind"]`; admin routes carry `authenticateToken` before `authorizeAdmin`; cron route carries `verifyCronSecret` and no JWT middleware. Middleware unit: `verifyCronSecret rejects when CRON_SECRET is unset even if the header is "Bearer "`; `accepts the exact bearer`.
+```json
+"schedules": {
+  "vulture-snapshot": {
+    "schedule": "0 * * * *",
+    "path": "/api/mfl-new/internal/schedule/vulture-snapshot"
+  }
+}
+```
+
+Why Schedules and why this shape:
+- Vercel documents Cron Jobs as legacy, to be migrated to Schedules. New code starts on Schedules, so there is no later migration.
+- Path target, not function target. A function target is private (no auth header needed) but must be a separate function file with `experimentalTriggers`, outside the Express app. A path target goes through the existing `/api/(.*)` route to Express, and Vercel sends `Authorization: Bearer <CRON_SECRET>` to it. Keep the `verifyCronSecret` check: Vercel does not verify path targets.
+- `POST`, not `GET`: the request starts a job, and `POST` is the Schedules default.
+- Vercel does not retry a failed run, and two runs can overlap. Both are safe here: the job is single-flight per kind (409 → `skipped`), and the worker deduplicates by content hash.
+- Cadence is hourly every day, not only Mon–Thu: an unchanged feed costs one 1 MB fetch and a hash compare, and an off-schedule Vulture update is caught within the hour. Default jitter (1 min on Pro) and default timezone (UTC) are correct for an hourly run.
+- Vercel stores `CRON_SECRET` with the schedule when a deployment becomes current. A change to the secret takes effect only after a redeploy. A secret with a trailing newline fails the build with `INVALID_CRON_SECRET`. Use ≥ 16 characters.
+
+- [ ] **Step 1: Write the failing tests:** DB: `dbLatestMflvJobs returns the newest row per kind and null for a kind never run`. Routes: exact route list now `["GET /admin/jobs","GET /admin/jobs/:id","GET /standings","POST /admin/jobs/:id/cancel","POST /admin/jobs/:kind","POST /internal/schedule/vulture-snapshot"]`; admin routes carry `authenticateToken` before `authorizeAdmin`; schedule route carries `verifyCronSecret` and no JWT middleware. Route test: `schedule route answers 200 skipped when a vulture_snapshot job is already running`. Middleware unit: `verifyCronSecret rejects when CRON_SECRET is unset even if the header is "Bearer "`; `accepts the exact bearer`.
 - [ ] **Step 2: Run** `yarn test:lite mflNew` — Expected: FAIL.
 - [ ] **Step 3: Implement** controller, middleware, routes, `vercel.json`, `.env.example`.
-- [ ] **Step 4: Run** — Expected: PASS. `yarn lint` — clean.
-- [ ] **Step 5: Update `AGENTS.md`**: new routes, `CRON_SECRET` as a required prod env var, the cron entry, `mflv_jobs` single-flight per kind.
-- [ ] **Step 6: Commit** `feat(mfl-new): cron and admin triggers for vulture snapshots (bpdiscord-uytw.1)`.
+- [ ] **Step 4: Run** — Expected: PASS. `yarn lint` — clean. `npx vercel build` — Expected: build succeeds with the `schedules` key beside the legacy `builds`/`routes` keys (Vercel docs show `schedules` only with `functions`; confirm the combination before the PR).
+- [ ] **Step 5: Update `AGENTS.md`**: new routes, `CRON_SECRET` as a required prod env var (≥ 16 chars, redeploy after a change), the `vulture-snapshot` schedule, `mflv_jobs` single-flight per kind.
+- [ ] **Step 6: Commit** `feat(mfl-new): scheduled and admin triggers for vulture snapshots (bpdiscord-uytw.1)`.
 
 ### Task C3: admin panel on `/mfl-new`
 
@@ -351,4 +368,4 @@ Panel copy (exact): heading `Ingest`; buttons `Capture Vulture snapshot` and `Im
 - [ ] **Step 2: Run** `cd src/client && yarn test:lite mflNewAdminPanel` — Expected: FAIL.
 - [ ] **Step 3: Implement.** Invoke the `fixing-accessibility` skill first if installed (buttons + live status region).
 - [ ] **Step 4: Run** — Expected: PASS. `yarn lint` — no errors.
-- [ ] **Step 5: Commit** `feat(mfl-new): admin ingest panel on /mfl-new (bpdiscord-uytw.1)`, push, open PR C. **Stopping point:** as admin on the preview, click *Import Wayback snapshots*, then *Capture Vulture snapshot*; `/mfl-new` shows 19 `bigpicdiscord` players whose totals match Vulture's leaderboard. After merge, set `CRON_SECRET` in Vercel production and confirm an hourly `cron` row in `mflv_jobs`.
+- [ ] **Step 5: Commit** `feat(mfl-new): admin ingest panel on /mfl-new (bpdiscord-uytw.1)`, push, open PR C. **Stopping point:** as admin on the preview, click *Import Wayback snapshots*, then *Capture Vulture snapshot*; `/mfl-new` shows 19 `bigpicdiscord` players whose totals match Vulture's leaderboard. Preview deployments create schedules inactive, so the schedule is not tested on the preview. Before merge, set `CRON_SECRET` in Vercel production. After the production deploy: open the project's **Schedules** page, confirm `vulture-snapshot` is listed, click **Run Schedule** (or `vercel schedules invoke vulture-snapshot`), and confirm a `schedule` row in `mflv_jobs`; then confirm the next hourly row.
