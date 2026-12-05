@@ -47,5 +47,11 @@
   ],
   "env": {
     "NODE_ENV": "production"
+  },
+  "schedules": {
+    "vulture-snapshot": {
+      "schedule": "0 * * * *",
+      "path": "/api/mfl-new/internal/schedule/vulture-snapshot"
+    }
   }
 }
