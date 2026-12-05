@@ -39,11 +39,11 @@ The page deliberately shows **less** than a full analytics view would: a dense p
 ## Constraints
 
 - **Architecture:** scraping and parsing live in **moviemaestro** (Python, Railway), not the Node server. AGENTS.md rule; also where the parsing tooling is strongest.
-- **Scheduling:** moviemaestro has no scheduler. A **Vercel Cron** (Pro plan) calls a bpdiscord endpoint, which uses the existing job-handoff pattern (insert job row → POST worker with `WORKER_SHARED_SECRET` → worker updates the row).
+- **Scheduling:** moviemaestro has no scheduler. A **Vercel Schedule** (Pro plan; Schedules replace the legacy Cron Jobs) calls a bpdiscord endpoint, which uses the existing job-handoff pattern (insert job row → POST worker with `WORKER_SHARED_SECRET` → worker updates the row).
 - **Vulture feed** (unofficial, may change without notice): `https://www.vulture.com/static/leaderboard/production/cmuec30my000h3b7egrtm2p6h.json`, gzip, ~1.1 MB / 8 MB raw. The URL stayed fixed from Oct 23 to Dec 3; the content changes. Fallback: discover the URL from `https://www.vulture.com/movies-league` page HTML. Each row: `displayName`, `leagueName`, `score`, `movies` (one comma-joined string, titles containing commas are double-quoted — needs a CSV-aware parser), `ranking`, `isVultureStaff`, `isPodcaster`. Three rows have no `movies`.
 - **Our league** is every player whose `leagueName` (trimmed) is `bigpicdiscord` — 19 players on 2026-12-03.
-- **Film pool and prices** are exactly Vulture's. `MFLFilms` already holds them.
-- **History before our first capture** must be rebuilt (see below). The Wayback Machine holds the feed for 2026-10-23, 11-18 and 11-25.
+- **Film pool and prices** are exactly Vulture's. `MFLFilms` already holds them. Prices are not a scoring input; they power points-per-price stats and the $100 budget for user-built (Sicko Mode) rosters.
+- **History before our first capture** must be rebuilt (see below). The Wayback Machine holds the feed for 2026-10-23, 11-18 and 11-25; those three captures are reconciliation checks for the rebuild (milestone 5), not its source.
 - PRs ≤ ~10 files / ~400 added lines; each stopping point may be a moviemaestro PR plus a bpdiscord PR.
 
 ## Key findings this design rests on
@@ -53,13 +53,14 @@ The page deliberately shows **less** than a full analytics view would: a dense p
 3. **Rosters never change.** Comparing the 2026-10-23 Wayback feed with 2026-12-03: 30,117 players present in both under the same name and league, **0** roster changes. Finding 2 therefore holds with each player's single roster.
 4. **Names and leagues do change.** 107 name+league keys from Oct 23 are gone by Dec 3; 100 of them reappear with the identical film set under a new league (mostly people fixing their league via Vulture's form) or a new display name. Film sets are not globally unique (29,516 unique among 30,955 players; 17 of 19 in our league), so neither name nor film set alone is a stable key.
 5. **Vulture update dates so far:** 2026-10-02, 10-06, 10-13, 10-20, 10-28, 11-03, 11-10, 11-17, 11-24, 12-03. Only one cutoff is known: the 12-03 update scored through 11-29 (the preceding Sunday).
+6. **Rebuild inputs.** Any player's total at any date follows from: score cutoffs (a "scored through" date per update; an update may come more than once a week), rosters, the rules in force on that date, daily domestic box office plus the weekend No. 1 chart, award nominations and wins with announcement dates, the Metacritic score on 2027-01-04 and the Letterboxd rating on 2027-03-01, release dates (eligibility), the roster-title ↔ film mapping, and Vulture's manual corrections. Box office must be the figure known at the cutoff (Sunday estimates are later replaced by actuals), so a rebuild from today's figures can differ by a few points; only snapshots reveal which figure Vulture used.
 
 ## Approaches considered
 
 | | Approach | Trade-off |
 |---|---|---|
-| **1 (chosen)** | moviemaestro does all ingest; Vercel Cron triggers it through the existing job handoff | Fits the architecture rule and Python's parsing strengths; a stopping point is often two PRs across two repos (worker deploys first, inert until bpdiscord calls it) |
-| 2 | Everything in Node on a Vercel Cron | One repo per stopping point; reverses the "no scraping in Node" decision and puts HTML parsing in the API tier |
+| **1 (chosen)** | moviemaestro does all ingest; a Vercel Schedule triggers it through the existing job handoff | Fits the architecture rule and Python's parsing strengths; a stopping point is often two PRs across two repos (worker deploys first, inert until bpdiscord calls it) |
+| 2 | Everything in Node on a Vercel Schedule | One repo per stopping point; reverses the "no scraping in Node" decision and puts HTML parsing in the API tier |
 | 3 | Hybrid: Node fetches the Vulture JSON, worker scrapes BOM/Wikipedia | First milestone ships in one repo; two ingest homes, two failure modes |
 
 The owner chose 1. On member identity the owner chose **league membership from Vulture** (everyone in `bigpicdiscord`, shown by Vulture display name; site users may optionally claim their name) over requiring site accounts.
@@ -97,7 +98,8 @@ Rules
 - `mflv_award_category_points` — `(event_id, category)` → points, separate for nomination and win. Parsed from the same hub-page calendar ("Nomination in the following categories: 15 points" + category list), so rules are ingested once per season, not entered per event; admin overrides cover parse misses.
 
 Overrides
-- `mflv_overrides` — typed corrections: a box-office value for `(film, date)`, an added/suppressed award result, a manual film↔title mapping. Each carries who, when and why. Derivation applies overrides over facts by precedence; facts stay as parsed.
+- `mflv_overrides` — typed corrections: a box-office value for `(film, date)`, an added/suppressed award result, a manual film↔title mapping, and a per-film points adjustment for the box-office or awards category at an update. Each carries who, when and why. Derivation applies overrides over facts by precedence; facts stay as parsed.
+- **Disagreement policy:** Vulture's official number is what the page shows. When a film's rebuilt box-office or awards points disagree with Vulture's solved per-film points, the reconciliation report flags it, and an admin resolves it with a per-film points adjustment in that category. The flag stays visible until resolved.
 
 Updates
 - `mflv_updates` — Vulture's official update calendar: `as_of`, `score_cutoff`, `cutoff_source` (`assumed` / `confirmed` / `manual`), `snapshot_id` (null when rebuilt). Past dates are seeded once from finding 5. `as_of` for a live snapshot is the "Updated <date>" text on the hub page, falling back to the fetch date in ET.
@@ -121,9 +123,9 @@ Derived (recomputed by the worker after each ingest)
 
 | Job | Trigger | Does |
 |---|---|---|
-| `vulture_snapshot` | Cron, hourly Mon–Thu ET, daily otherwise | Fetch feed; if hash is new, store raw + players, register/attach `mflv_updates`, solve, recompute derived |
-| `box_office` | Cron, daily | BOM daily/cumulative grosses for every in-pool film released since 2026-10-02; weekend chart on Mon. Recompute derived |
-| `awards` | Cron, daily; manual trigger | Parse Wikipedia pages for events announced in the last N days; map nominees to films; recompute derived |
+| `vulture_snapshot` | Schedule, hourly every day (an unchanged feed costs one fetch and a hash compare) | Fetch feed; if hash is new, store raw + players, register/attach `mflv_updates`, solve, recompute derived |
+| `box_office` | Schedule, daily | BOM daily/cumulative grosses for every in-pool film released since 2026-10-02; weekend chart on Mon. Recompute derived |
+| `awards` | Schedule, daily; manual trigger | Parse Wikipedia pages for events announced in the last N days; map nominees to films; recompute derived |
 | `backfill` | Manual, once | Wayback snapshots; BOM history from 2026-10-02; Wikipedia results for past events; rebuild all update dates |
 | `recompute` | After any job or override | Rebuild derived tables only |
 
@@ -137,7 +139,7 @@ Each job writes a row to a new `mflv_jobs` table (status/phase/errors), reusing 
 - `GET /members/:playerId` — roster with per-film points and split (keyed by `mflv_players.id`, not the mutable display name).
 - `GET /sicko?rankBy=…` — same row shape as standings, for non-official `MFLRosters`, scored the same way. A site user's `is_official` roster is ignored by `/mfl-new` (their Vulture entry is official); it keeps working on the old `/mfl`. Every `MFLFilms` row must carry a `vulture_title`; an unmapped slug is an admin-report error, not a silent 0.
 - Admin (`authorizeAdmin`): override CRUD, title mapping, manual job triggers, job status, reconciliation report.
-- `POST /internal/cron/:job` — Vercel Cron target, authenticated by `CRON_SECRET`.
+- `POST /internal/schedule/:job` — Vercel Schedules path target, authenticated by the `Authorization: Bearer <CRON_SECRET>` header that Vercel sends. Vercel does not retry and runs can overlap, so every scheduled job is single-flight and idempotent.
 
 ### Page (`/mfl-new`)
 
@@ -164,11 +166,11 @@ Each job writes a row to a new `mflv_jobs` table (status/phase/errors), reusing 
 
 | # | Stopping point — what the owner can check | Repos |
 |---|---|---|
-| 1 | Live snapshot ingest + cron + job status, plus import of the three Wayback snapshots. `/mfl-new` lists the league from the latest snapshot: rank, name, official total. Matches Vulture's leaderboard | worker, app |
-| 2 | Per-film solve + title mapping. Member roster view with per-film official points; movement vs. the previous snapshot (Nov 24 → Dec 3 on day one) | worker, app |
+| 1 | Live snapshot ingest + schedule + job status. `/mfl-new` lists the league from the latest snapshot: rank, name, official total. Matches Vulture's leaderboard | worker, app |
+| 2 | Per-film solve + title mapping. Member roster view with per-film official points; movement vs. the previous live snapshot (empty until the second live capture) | worker, app |
 | 3 | BOM ingest + rules + box-office overrides. Box office / awards split bars; "This week" column with box-office gains | worker, app |
 | 4 | Award events + Wikipedia results + award overrides. Upcoming events list; "This week" includes award gains; rank by Official / Current | worker, app |
-| 5 | Backfill + rebuilt updates + reconciliation report. History chart from Oct 2 with the box-office / awards split; movement on every update | worker, app |
+| 5 | Backfill (BOM history, past award results, import of the three Wayback snapshots) + rebuilt updates + reconciliation report with flags and per-film admin adjustments. History chart from Oct 2 with the box-office / awards split; movement on every update | worker, app |
 | 6 | Sicko Mode on `/mfl-new` | app |
 | — | Cutover (separate, later): `/mfl` → new page; retire the manual-scoring parts only | app |
 
@@ -191,5 +193,5 @@ The official-vs-this-week comparison lands at 3–4, ahead of history, because h
 - Exact table columns, indexes, RLS, and whether derived tables are materialized views or worker-written tables.
 - Solver implementation (numpy `lstsq` is sufficient).
 - BOM and Wikipedia page selection and parsing details, retry and throttle policy.
-- Cron cadences within Vercel Pro limits.
+- Schedule cadences within Vercel Pro limits.
 - Chart library choice, within existing client dependencies if possible.
