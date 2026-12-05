@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
 import Card from "../Card";
-import JobProgress from "../JobProgress";
 import { Button } from "../ui/Button";
 import { useAuth } from "../../contexts/AuthContext";
 import { useMflvJob } from "../../hooks/useMflvJob";
 import { apiService } from "../../services/api";
 import type { MflvJob, MflvJobKind } from "../../types";
+
+const COUNTERS = ["stored", "duplicates", "players", "skipped"] as const;
 
 const KINDS: Array<{ kind: MflvJobKind; label: string }> = [
   { kind: "vulture_snapshot", label: "Capture Vulture snapshot" },
@@ -35,13 +36,73 @@ const lastRunText = (job: MflvJob | null | undefined): string =>
 
 type LatestJobs = Record<MflvJobKind, MflvJob | null>;
 
+const formatElapsed = (ms: number): string => {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+};
+
+const Elapsed = ({ startedAt }: { startedAt: string }) => {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return <>{formatElapsed(now - new Date(startedAt).getTime())}</>;
+};
+
+const RunningJob = ({
+  job,
+  cancelling,
+  onCancel,
+}: {
+  job: MflvJob;
+  cancelling: boolean;
+  onCancel: () => void;
+}) => {
+  const progress = job.progress as Record<string, unknown>;
+  const counters = COUNTERS.filter((key) => typeof progress[key] === "number");
+  const label = KINDS.find((k) => k.kind === job.kind)?.label ?? job.kind;
+  return (
+    <div className="border-t border-letterboxd-border pt-4 space-y-2">
+      <p className="type-body-strong text-letterboxd-text-primary">
+        Running: {label}
+      </p>
+      <dl className="grid grid-cols-2 gutter-sm type-body-sm">
+        <dt className="text-letterboxd-text-secondary">Status</dt>
+        <dd>{job.status}</dd>
+        {job.phase && (
+          <>
+            <dt className="text-letterboxd-text-secondary">Phase</dt>
+            <dd>{job.phase}</dd>
+          </>
+        )}
+        <dt className="text-letterboxd-text-secondary">Elapsed</dt>
+        <dd className="tabular-nums">
+          <Elapsed startedAt={job.startedAt} />
+        </dd>
+        {counters.map((key) => (
+          <Fragment key={key}>
+            <dt className="text-letterboxd-text-secondary">{key}</dt>
+            <dd className="tabular-nums">
+              {(progress[key] as number).toLocaleString()}
+            </dd>
+          </Fragment>
+        ))}
+      </dl>
+      <Button variant="ghost" disabled={cancelling} onClick={onCancel}>
+        Cancel job
+      </Button>
+    </div>
+  );
+};
+
 const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
   const { token } = useAuth();
-  const snapshot = useMflvJob("vulture_snapshot");
-  const wayback = useMflvJob("vulture_wayback");
-  const hooks = { vulture_snapshot: snapshot, vulture_wayback: wayback };
+  const active = useMflvJob();
+  const { adopt } = active;
 
   const [latest, setLatest] = useState<LatestJobs | null>(null);
+  const [latestFailed, setLatestFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -51,42 +112,41 @@ const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
       try {
         const res = await apiService.getLatestMflvJobs(token!, ac.signal);
         setLatest(res.data ?? null);
+        setLatestFailed(false);
       } catch (e) {
         if (e instanceof DOMException && e.name === "AbortError") return;
+        setLatestFailed(true);
       }
     }
     void loadLatest();
     return () => ac.abort();
   }, [token, reloadKey]);
 
-  const onCompletedRef = useRef(onCompleted);
-  onCompletedRef.current = onCompleted;
-  const prevStatus = useRef<Record<MflvJobKind, string | undefined>>({
-    vulture_snapshot: undefined,
-    vulture_wayback: undefined,
-  });
-  const snapshotStatus = snapshot.job?.status;
-  const waybackStatus = wayback.job?.status;
+  const runningInLatest = latest
+    ? Object.values(latest).find((job) => job?.status === "running")
+    : undefined;
+  const runningId = runningInLatest?.id;
+  const hasActiveJob = active.job !== null;
 
   useEffect(() => {
-    const now = {
-      vulture_snapshot: snapshotStatus,
-      vulture_wayback: waybackStatus,
-    };
-    for (const { kind } of KINDS) {
-      const wasRunning = prevStatus.current[kind] === "running";
-      const status = now[kind];
-      if (wasRunning && status && status !== "running") {
-        setReloadKey((k) => k + 1);
-        if (status === "completed") onCompletedRef.current();
-      }
-      prevStatus.current[kind] = status;
-    }
-  }, [snapshotStatus, waybackStatus]);
+    if (runningId && !hasActiveJob) void adopt(runningId);
+  }, [runningId, hasActiveJob, adopt]);
 
-  const running = [snapshot, wayback].find((h) => h.job?.status === "running");
-  const busy = running !== undefined || snapshot.isTriggering || wayback.isTriggering;
-  const errors = [snapshot.error, wayback.error].filter(Boolean);
+  const onCompletedRef = useRef(onCompleted);
+  onCompletedRef.current = onCompleted;
+  const prevStatus = useRef<string | undefined>(undefined);
+  const status = active.job?.status;
+
+  useEffect(() => {
+    if (prevStatus.current === "running" && status && status !== "running") {
+      setReloadKey((k) => k + 1);
+      if (status === "completed") onCompletedRef.current();
+    }
+    prevStatus.current = status;
+  }, [status]);
+
+  const running = active.job?.status === "running" ? active.job : null;
+  const busy = running !== null || active.isTriggering;
 
   return (
     <Card className="mb-6 space-y-4">
@@ -98,33 +158,29 @@ const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
             key={kind}
             variant="secondary"
             disabled={busy}
-            onClick={() => void hooks[kind].trigger()}
+            onClick={() => void active.trigger(kind)}
           >
             {label}
           </Button>
         ))}
-        {running && (
-          <Button
-            variant="ghost"
-            disabled={running.isCancelling}
-            onClick={() => void running.cancel()}
-          >
-            Cancel job
-          </Button>
-        )}
       </div>
 
-      <div role="status" className="space-y-3">
+      <div className="space-y-3">
         {KINDS.map(({ kind, label }) => {
-          const own = hooks[kind].job;
+          const own = active.job;
           const job = own && own.kind === kind ? own : latest?.[kind];
           return (
             <div key={kind}>
               <p className="type-body-strong text-letterboxd-text-primary">
                 {label}
               </p>
-              <p className="type-body-sm text-letterboxd-text-secondary">
-                {lastRunText(job)}
+              <p
+                role="status"
+                className="type-body-sm text-letterboxd-text-secondary"
+              >
+                {latestFailed && !latest && !own
+                  ? "Last run: unavailable"
+                  : lastRunText(job)}
               </p>
               {job && job.status !== "running" && job.errors.length > 0 && (
                 <ul className="mt-2 space-y-1 code-text">
@@ -144,13 +200,19 @@ const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
         })}
       </div>
 
-      {errors.map((message) => (
-        <p key={message} role="alert" className="text-letterboxd-error">
-          {message}
+      {active.error && (
+        <p role="alert" className="text-letterboxd-error">
+          {active.error}
         </p>
-      ))}
+      )}
 
-      {running?.job && <JobProgress job={running.job} />}
+      {running && (
+        <RunningJob
+          job={running}
+          cancelling={active.isCancelling}
+          onCancel={() => void active.cancel()}
+        />
+      )}
     </Card>
   );
 };

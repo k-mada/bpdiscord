@@ -1,3 +1,5 @@
+import { useRef } from "react";
+
 import { apiService } from "../services/api";
 import { ApiError } from "../lib/apiError";
 import type { MflvJob, MflvJobKind } from "../types";
@@ -5,14 +7,15 @@ import { useAuth } from "../contexts/AuthContext";
 import { useJob } from "./useJob";
 
 /**
- * Snapshot jobs are single-flight across both kinds, so a 409 means another
- * job holds the slot; trigger() then resolves to that job's id and useJob
- * polls it instead.
+ * Snapshot jobs are single-flight across both kinds, so the panel tracks one
+ * active job. A 409 means another job holds the slot; trigger() then resolves
+ * to that job's id and useJob polls it instead.
  */
-export const useMflvJob = (kind: MflvJobKind) => {
+export const useMflvJob = () => {
   const { token } = useAuth();
-  return useJob<MflvJob, void>({
-    trigger: async () => {
+  const adoptedRef = useRef<{ id: string; kind: MflvJobKind } | null>(null);
+  return useJob<MflvJob, MflvJobKind>({
+    trigger: async (kind) => {
       if (!token) throw new Error("Not authenticated");
       try {
         const res = await apiService.triggerMflvJob(kind, token);
@@ -26,6 +29,7 @@ export const useMflvJob = (kind: MflvJobKind) => {
           (job) => job?.status === "running",
         );
         if (!running) throw e;
+        adoptedRef.current = { id: running.id, kind: running.kind };
         return running.id;
       }
     },
@@ -38,12 +42,13 @@ export const useMflvJob = (kind: MflvJobKind) => {
       if (!token) throw new Error("Not authenticated");
       await apiService.cancelMflvJob(jobId, token);
     },
-    storageKey: `mflv-job-${kind}`,
-    placeholder: (jobId) => {
+    storageKey: "mflv-job",
+    placeholder: (jobId, kind) => {
       const now = new Date().toISOString();
+      const adopted = adoptedRef.current;
       return {
         id: jobId,
-        kind,
+        kind: adopted?.id === jobId ? adopted.kind : kind,
         trigger: "admin",
         status: "running",
         startedAt: now,

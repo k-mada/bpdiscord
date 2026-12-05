@@ -149,6 +149,20 @@ export const useJob = <TJob extends BaseJob, TTriggerArg = void>(
     [startPolling],
   );
 
+  const adopt = useCallback(
+    async (jobId: string) => {
+      if (intervalRef.current !== null) return;
+      const fetched = await fetchJobOnce(jobId);
+      if (fetched === null || intervalRef.current !== null) return;
+      setJob(fetched);
+      if (!isTerminal(fetched.status)) {
+        localStorage.setItem(cfgRef.current.storageKey, jobId);
+        startPolling(jobId);
+      }
+    },
+    [fetchJobOnce, startPolling],
+  );
+
   const cancel = useCallback(async () => {
     if (!job) return;
     setError(null);
@@ -170,6 +184,7 @@ export const useJob = <TJob extends BaseJob, TTriggerArg = void>(
     isTriggering,
     isCancelling,
     trigger,
+    adopt,
     cancel,
   };
 };
