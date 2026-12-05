@@ -72,7 +72,7 @@ The **`mflv_*`** tables back the `/mfl-new` rebuild, which scores the league fro
 - **`mflv_snapshots`** — one row per distinct feed body, unique on `content_hash` (sha256 of the decoded JSON), so an unchanged feed never makes a second row. The raw body is kept gzipped in the private Storage bucket **`mflv-raw`** at `raw_path`. `load_status` is `loading` until every player row is in; **reads must filter `load_status = 'complete'`**, and a retry deletes a leftover `loading` snapshot before reloading.
 - **`mflv_players`** — a surrogate identity per Vulture entrant. Display names and league names change between snapshots, so identity is matched by the worker (name + film set, then name, then unique film set), never keyed on the name. Old spellings live in **`mflv_player_aliases`**. The `first_seen`/`last_seen` snapshot FKs deliberately do **not** cascade: deleting a `loading` snapshot requires the worker to remove the players it created first.
 - **`mflv_snapshot_players`** — per-snapshot score, league name and flags, PK `(snapshot_id, player_id)`. League membership is `btrim(league_name) = 'bigpicdiscord'`, case-sensitive.
-- **`mflv_jobs`** — worker job rows, single-flight **per `kind`** through the partial unique index `mflv_jobs_one_running_per_kind`. `started_by` is nullable because scheduled runs have no user.
+- **`mflv_jobs`** — worker job rows, single-flight as **one running snapshot job across both kinds** (`vulture_snapshot` and `vulture_wayback` write the same tables) through the partial unique index `mflv_jobs_one_running_snapshot`. `started_by` is nullable because scheduled runs have no user.
 
 ## API surface
 
