@@ -417,3 +417,21 @@ export interface FilmUserComplete {
   source: string;
   success: boolean;
 }
+
+export interface MflNewStandingsRow {
+  rank: number;
+  playerId: number;
+  displayName: string;
+  officialTotal: number;
+}
+
+export interface MflNewStandings {
+  league: string;
+  snapshot: {
+    id: number;
+    capturedAt: string;
+    vultureUpdatedOn: string | null;
+    source: "live" | "wayback";
+  } | null;
+  rows: MflNewStandingsRow[];
+}

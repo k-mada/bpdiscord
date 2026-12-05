@@ -11,6 +11,7 @@ const ROUTE_TITLES: Array<[string, RouteTitle]> = [
   ["/", "Home"],
   ["/stats", "Stats"],
   ["/mfl", "Movie Fantasy League"],
+  ["/mfl-new", "Movie Fantasy League (new)"],
   ["/mfl/scoring-reference", "Scoring reference"],
   ["/mfl/admin", "Movie Fantasy League admin"],
   ["/mfl/my-picks", "My MFL picks"],

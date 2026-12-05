@@ -15,7 +15,7 @@ interface FetchHookConfig<TData> {
   useHook: () => {
     loading: boolean;
     error: string | null;
-    refetch: () => Promise<void>;
+    refetch: () => Promise<void> | void;
     [key: string]: unknown;
   };
   /** Field name on the hook return that holds the data, e.g. "rankings" */
@@ -28,6 +28,8 @@ interface FetchHookConfig<TData> {
   wrapResponse: (data: TData | undefined) => unknown;
   /** Expected error message when fetch fails */
   expectedError: string;
+  /** Value the data field holds before data arrives (defaults to []) */
+  emptyValue?: unknown;
 }
 
 /**
@@ -44,6 +46,7 @@ export function describeFetchHookLifecycle<TData>(config: FetchHookConfig<TData>
     mockData,
     wrapResponse,
     expectedError,
+    emptyValue = [],
   } = config;
 
   describe("initial fetch", () => {
@@ -53,7 +56,7 @@ export function describeFetchHookLifecycle<TData>(config: FetchHookConfig<TData>
       const { result } = renderHook(useHook);
 
       expect(result.current.loading).toBe(true);
-      expect(result.current[dataField]).toEqual([]);
+      expect(result.current[dataField]).toEqual(emptyValue);
       expect(result.current.error).toBeNull();
     });
 
@@ -80,7 +83,7 @@ export function describeFetchHookLifecycle<TData>(config: FetchHookConfig<TData>
         expect(result.current.loading).toBe(false);
       });
 
-      expect(result.current[dataField]).toEqual([]);
+      expect(result.current[dataField]).toEqual(emptyValue);
       expect(result.current.error).toBeNull();
     });
   });
@@ -96,7 +99,7 @@ export function describeFetchHookLifecycle<TData>(config: FetchHookConfig<TData>
       });
 
       expect(result.current.error).toBe(expectedError);
-      expect(result.current[dataField]).toEqual([]);
+      expect(result.current[dataField]).toEqual(emptyValue);
     });
 
     it("clears previous error on successful refetch", async () => {
