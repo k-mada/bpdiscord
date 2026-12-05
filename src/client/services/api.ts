@@ -17,7 +17,7 @@ import {
   MFLRoster,
   MFLRosterView,
   MFLLeaderboards,
-  MflNewStandings,
+  MFLNewStandings,
   AwardShow,
   EventSummary,
   EventData,
@@ -302,8 +302,8 @@ class ApiService {
 
   async getMflNewStandings(
     signal?: AbortSignal,
-  ): Promise<ApiResponse<MflNewStandings>> {
-    return this.request<MflNewStandings>(
+  ): Promise<ApiResponse<MFLNewStandings>> {
+    return this.request<MFLNewStandings>(
       "/mfl-new/standings",
       signal ? { signal } : {},
     );

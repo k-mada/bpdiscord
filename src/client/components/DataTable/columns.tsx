@@ -4,7 +4,7 @@ import type {
   MovieInCommon,
   MFLCatalogueFilm,
   MFLLeaderboardEntry,
-  MflNewStandingsRow,
+  MFLNewStandingsRow,
 } from "../../types";
 import type { SwapFilm } from "../../../shared/types";
 import StarRating from "../StarRating";
@@ -181,7 +181,7 @@ export const mflFilmSummaryColumns: ColumnDef<MFLCatalogueFilm>[] = [
   },
 ];
 
-export const mflNewStandingsColumns: ColumnDef<MflNewStandingsRow>[] = [
+export const mflNewStandingsColumns: ColumnDef<MFLNewStandingsRow>[] = [
   {
     key: "rank",
     label: "#",
@@ -199,10 +199,6 @@ export const mflNewStandingsColumns: ColumnDef<MflNewStandingsRow>[] = [
     label: "Official",
     sortKey: "officialTotal",
     customSort: (a, b) => a.officialTotal - b.officialTotal,
-    renderColumn: (row) => (
-      <span className="block text-right">
-        {row.officialTotal.toLocaleString()}
-      </span>
-    ),
+    renderColumn: (row) => row.officialTotal.toLocaleString(),
   },
 ];

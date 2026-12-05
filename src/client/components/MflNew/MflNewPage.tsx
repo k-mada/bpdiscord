@@ -2,19 +2,15 @@ import Spinner from "../Spinner";
 import { DataTable } from "../DataTable/DataTable";
 import { mflNewStandingsColumns } from "../DataTable/columns";
 import { useMflNewStandings } from "../../hooks/useMflNewStandings";
-import type { MflNewStandings } from "../../types";
+import { formatPlainDate } from "../../utilities";
+import type { MFLNewSnapshot } from "../../types";
 
-const monthDay = (date: Date, timeZone?: string) =>
-  date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone });
+const MONTH_DAY = { month: "short", day: "numeric" } as const;
 
-const snapshotSubline = (snapshot: NonNullable<MflNewStandings["snapshot"]>) => {
-  if (snapshot.vultureUpdatedOn) {
-    const [year, month, day] = snapshot.vultureUpdatedOn.split("-").map(Number);
-    const date = new Date(Date.UTC(year!, month! - 1, day));
-    return `Vulture update ${monthDay(date, "UTC")}`;
-  }
-  return `Captured ${monthDay(new Date(snapshot.capturedAt))}`;
-};
+const snapshotSubline = (snapshot: MFLNewSnapshot) =>
+  snapshot.vultureUpdatedOn
+    ? `Vulture update ${formatPlainDate(snapshot.vultureUpdatedOn, MONTH_DAY)}`
+    : `Captured ${new Date(snapshot.capturedAt).toLocaleDateString("en-US", MONTH_DAY)}`;
 
 const MflNewPage = () => {
   const { data, loading, error } = useMflNewStandings();
@@ -31,7 +27,7 @@ const MflNewPage = () => {
         <p className="text-letterboxd-text-secondary">{error}</p>
       )}
 
-      {!loading && !error && data && !data.snapshot && (
+      {!loading && !error && !data?.snapshot && (
         <p className="text-letterboxd-text-secondary">
           No Vulture snapshot captured yet.
         </p>
@@ -42,12 +38,13 @@ const MflNewPage = () => {
           <p className="text-letterboxd-text-secondary mb-4">
             {snapshotSubline(data.snapshot)}
           </p>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto max-h-[50vh]">
             <DataTable
               data={data.rows}
               columns={mflNewStandingsColumns}
               enableSort
               initialSort={{ key: "rank", direction: "asc" }}
+              stickyHeader
             />
           </div>
         </>
