@@ -521,9 +521,11 @@ export const mflvJobs = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
-    uniqueIndex('mflv_jobs_one_running_per_kind')
-      .on(table.kind)
-      .where(sql`${table.status} = 'running'`),
+    uniqueIndex('mflv_jobs_one_running_snapshot')
+      .on(sql`(true)`)
+      .where(
+        sql`${table.status} = 'running' AND ${table.kind} IN ('vulture_snapshot', 'vulture_wayback')`
+      ),
   ]
 );
 

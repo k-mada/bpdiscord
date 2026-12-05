@@ -12,7 +12,7 @@ CREATE TABLE public.mflv_jobs (
   log_tail text NOT NULL DEFAULT '',
   updated_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE UNIQUE INDEX mflv_jobs_one_running_per_kind ON public.mflv_jobs (kind) WHERE status = 'running';
+CREATE UNIQUE INDEX mflv_jobs_one_running_snapshot ON public.mflv_jobs ((true)) WHERE status = 'running' AND kind IN ('vulture_snapshot','vulture_wayback');
 
 CREATE TABLE public.mflv_snapshots (
   id bigserial PRIMARY KEY,
