@@ -35,7 +35,7 @@ describe("mflNewJobsController", () => {
   afterAll(closeDatabase);
 
   describe("dbLatestMflvJobs", () => {
-    it("returns the newest row per kind and null for a kind never run", async () => {
+    it("returns the newest snapshot row", async () => {
       await db.insert(mflvJobs).values([
         {
           kind: "vulture_snapshot",
@@ -54,12 +54,16 @@ describe("mflNewJobsController", () => {
       const latest = await dbLatestMflvJobs();
 
       expect(latest.vulture_snapshot?.status).toBe("failed");
-      expect(latest.vulture_wayback).toBeNull();
+      expect(Object.keys(latest)).toEqual(["vulture_snapshot"]);
+    });
+
+    it("returns null when no snapshot job has run", async () => {
+      expect(await dbLatestMflvJobs()).toEqual({ vulture_snapshot: null });
     });
   });
 
   describe("startMflvJob", () => {
-    it("inserts, posts the live source to the worker, and answers 202", async () => {
+    it("inserts, posts only the job id to the worker, and answers 202", async () => {
       const fetchMock = okFetch();
       vi.stubGlobal("fetch", fetchMock);
 
@@ -69,21 +73,12 @@ describe("mflNewJobsController", () => {
       const jobId = (result.body as { data: { job_id: string } }).data.job_id;
       const [url, init] = fetchMock.mock.calls[0];
       expect(url).toBe("http://worker.test/mfl/vulture-snapshot");
-      expect(JSON.parse(init.body)).toEqual({ job_id: jobId, source: "live" });
+      expect(JSON.parse(init.body)).toEqual({ job_id: jobId });
       const [row] = await db.select().from(mflvJobs).where(eq(mflvJobs.id, jobId));
       expect(row).toMatchObject({ trigger: "schedule", startedBy: null, status: "running" });
     });
 
-    it("sends source wayback for a vulture_wayback job", async () => {
-      const fetchMock = okFetch();
-      vi.stubGlobal("fetch", fetchMock);
-
-      await startMflvJob("vulture_wayback", "admin", ADMIN);
-
-      expect(JSON.parse(fetchMock.mock.calls[0][1].body).source).toBe("wayback");
-    });
-
-    it("answers 409 with the running id across kinds", async () => {
+    it("answers 409 with the running id", async () => {
       const [running] = await db
         .insert(mflvJobs)
         .values({ kind: "vulture_snapshot", trigger: "admin", status: "running" })
@@ -91,7 +86,7 @@ describe("mflNewJobsController", () => {
       const fetchMock = okFetch();
       vi.stubGlobal("fetch", fetchMock);
 
-      const result = await startMflvJob("vulture_wayback", "admin", ADMIN);
+      const result = await startMflvJob("vulture_snapshot", "admin", ADMIN);
 
       expect(result.status).toBe(409);
       expect(result.body).toMatchObject({ data: { existing_job_id: running!.id } });
@@ -185,6 +180,18 @@ describe("mflNewJobsController", () => {
       });
       await triggerMflvJob(req, res);
       expect(statusCalls).toEqual([400]);
+    });
+
+    it("answers 400 for vulture_wayback", async () => {
+      const fetchMock = okFetch();
+      vi.stubGlobal("fetch", fetchMock);
+      const { req, res, statusCalls } = mockReqRes({
+        params: { kind: "vulture_wayback" },
+        user: { id: ADMIN },
+      });
+      await triggerMflvJob(req, res);
+      expect(statusCalls).toEqual([400]);
+      expect(fetchMock).not.toHaveBeenCalled();
     });
   });
 

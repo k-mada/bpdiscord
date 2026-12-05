@@ -14,10 +14,10 @@ import {
   markJobFailed,
 } from "./jobHelpers";
 
-export type MflvJobKind = "vulture_snapshot" | "vulture_wayback";
+export type MflvJobKind = "vulture_snapshot";
 export type MflvJobRow = typeof mflvJobs.$inferSelect;
 
-export const MFLV_JOB_KINDS: readonly MflvJobKind[] = ["vulture_snapshot", "vulture_wayback"];
+export const MFLV_JOB_KINDS: readonly MflvJobKind[] = ["vulture_snapshot"];
 
 /** A running row whose `updated_at` is older than this is treated as a dead worker. */
 export const MFLV_STALE_RUNNING_MS = 30 * 60 * 1000;
@@ -62,10 +62,7 @@ export async function startMflvJob(
 
   const jobId = insertResult.jobId;
   try {
-    await callWorker(workerConfig, "/mfl/vulture-snapshot", {
-      job_id: jobId,
-      source: kind === "vulture_wayback" ? "wayback" : "live",
-    });
+    await callWorker(workerConfig, "/mfl/vulture-snapshot", { job_id: jobId });
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     console.error(`startMflvJob: worker handoff failed for ${jobId}: ${message}`);
@@ -95,20 +92,13 @@ async function failIfStale(jobId: string): Promise<boolean> {
 }
 
 export async function dbLatestMflvJobs(): Promise<Record<MflvJobKind, MflvJobRow | null>> {
-  const latest = async (kind: MflvJobKind) => {
-    const [row] = await db
-      .select()
-      .from(mflvJobs)
-      .where(eq(mflvJobs.kind, kind))
-      .orderBy(desc(mflvJobs.startedAt))
-      .limit(1);
-    return row ?? null;
-  };
-  const [snapshot, wayback] = await Promise.all([
-    latest("vulture_snapshot"),
-    latest("vulture_wayback"),
-  ]);
-  return { vulture_snapshot: snapshot, vulture_wayback: wayback };
+  const [row] = await db
+    .select()
+    .from(mflvJobs)
+    .where(eq(mflvJobs.kind, "vulture_snapshot"))
+    .orderBy(desc(mflvJobs.startedAt))
+    .limit(1);
+  return { vulture_snapshot: row ?? null };
 }
 
 export async function scheduleVultureSnapshot(_req: Request, res: Response): Promise<void> {
