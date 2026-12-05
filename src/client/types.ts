@@ -316,7 +316,7 @@ export interface UserScrapeJob extends RefreshJob {
   lbusername: string;
 }
 
-export type MflvJobKind = "vulture_snapshot" | "vulture_wayback";
+export type MflvJobKind = "vulture_snapshot";
 
 export interface MflvStoreProgress {
   stored?: number;

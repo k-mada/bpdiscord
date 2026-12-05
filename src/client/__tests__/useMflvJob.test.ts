@@ -35,10 +35,9 @@ describe("useMflvJob", () => {
     );
     vi.mocked(apiService.getLatestMflvJobs).mockResolvedValue({
       data: {
-        vulture_snapshot: null,
-        vulture_wayback: {
+        vulture_snapshot: {
           id: "running-1",
-          kind: "vulture_wayback",
+          kind: "vulture_snapshot",
           status: "running",
         },
       },
@@ -48,7 +47,7 @@ describe("useMflvJob", () => {
       await result.current.trigger("vulture_snapshot");
     });
     await waitFor(() => expect(result.current.job?.id).toBe("running-1"));
-    expect(result.current.job?.kind).toBe("vulture_wayback");
+    expect(result.current.job?.kind).toBe("vulture_snapshot");
     expect(result.current.error).toBeNull();
     expect(localStorage.getItem("mflv-job")).toBe("running-1");
   });

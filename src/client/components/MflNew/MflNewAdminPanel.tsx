@@ -9,10 +9,8 @@ import type { MflvJob, MflvJobKind } from "../../types";
 
 const COUNTERS = ["stored", "duplicates", "players", "skipped"] as const;
 
-const KINDS: Array<{ kind: MflvJobKind; label: string }> = [
-  { kind: "vulture_snapshot", label: "Capture Vulture snapshot" },
-  { kind: "vulture_wayback", label: "Import Wayback snapshots" },
-];
+const KIND: MflvJobKind = "vulture_snapshot";
+const LABEL = "Capture Vulture snapshot";
 
 const UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
   ["day", 86_400_000],
@@ -64,11 +62,10 @@ const RunningJob = ({
     const value = store[key];
     return typeof value === "number" ? [{ key, value }] : [];
   });
-  const label = KINDS.find((k) => k.kind === job.kind)?.label ?? job.kind;
   return (
     <div className="border-t border-letterboxd-border pt-4 space-y-2">
       <p className="type-body-strong text-letterboxd-text-primary">
-        Running: {label}
+        Running: {LABEL}
       </p>
       <dl className="grid grid-cols-2 gutter-sm type-body-sm">
         <dt className="text-letterboxd-text-secondary">Status</dt>
@@ -148,57 +145,44 @@ const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
 
   const running = active.job?.status === "running" ? active.job : null;
   const busy = running !== null || active.isTriggering;
+  const job = active.job ?? latest?.[KIND];
 
   return (
     <Card className="mb-6 space-y-4">
       <h2 className="type-h3 text-letterboxd-text-primary">Ingest</h2>
 
-      <div className="flex flex-wrap gap-3">
-        {KINDS.map(({ kind, label }) => (
-          <Button
-            key={kind}
-            variant="secondary"
-            disabled={busy}
-            onClick={() => void active.trigger(kind)}
-          >
-            {label}
-          </Button>
-        ))}
+      <div>
+        <Button
+          variant="secondary"
+          disabled={busy}
+          onClick={() => void active.trigger(KIND)}
+        >
+          {LABEL}
+        </Button>
       </div>
 
-      <div className="space-y-3">
-        {KINDS.map(({ kind, label }) => {
-          const own = active.job;
-          const job = own && own.kind === kind ? own : latest?.[kind];
-          return (
-            <div key={kind}>
-              <p className="type-body-strong text-letterboxd-text-primary">
-                {label}
-              </p>
-              <p
-                role="status"
-                className="type-body-sm text-letterboxd-text-secondary"
+      <div>
+        <p
+          role="status"
+          className="type-body-sm text-letterboxd-text-secondary"
+        >
+          {latestFailed && !latest && !active.job
+            ? "Last run: unavailable"
+            : lastRunText(job)}
+        </p>
+        {job && job.status !== "running" && job.errors.length > 0 && (
+          <ul className="mt-2 space-y-1 code-text">
+            {job.errors.map((e, i) => (
+              <li
+                key={`${e.at}-${i}`}
+                className="border-l-2 border-letterboxd-error-surface/60 pl-3 text-letterboxd-error"
               >
-                {latestFailed && !latest && !own
-                  ? "Last run: unavailable"
-                  : lastRunText(job)}
-              </p>
-              {job && job.status !== "running" && job.errors.length > 0 && (
-                <ul className="mt-2 space-y-1 code-text">
-                  {job.errors.map((e, i) => (
-                    <li
-                      key={`${e.at}-${i}`}
-                      className="border-l-2 border-letterboxd-error-surface/60 pl-3 text-letterboxd-error"
-                    >
-                      {e.phase}
-                      {e.item ? `/${e.item}` : ""}: {e.error}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          );
-        })}
+                {e.phase}
+                {e.item ? `/${e.item}` : ""}: {e.error}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {active.error && (
