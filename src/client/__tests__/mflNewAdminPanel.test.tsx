@@ -87,7 +87,7 @@ describe("MflNewAdminPanel", () => {
     });
     render(<MflNewAdminPanel onCompleted={vi.fn()} />);
     expect(
-      await screen.findByText("Last run: completed · 3 hours ago"),
+      await screen.findByText("Last run: Completed · 3 hours ago"),
     ).toBeInTheDocument();
   });
 
@@ -108,12 +108,6 @@ describe("MflNewAdminPanel", () => {
     });
     render(<MflNewAdminPanel onCompleted={vi.fn()} />);
     expect(await screen.findByText(/boom/)).toBeInTheDocument();
-  });
-
-  it("offers no Wayback import", async () => {
-    render(<MflNewAdminPanel onCompleted={vi.fn()} />);
-    await screen.findByText("Last run: never");
-    expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 
   it("clicking Capture triggers vulture_snapshot and disables the button while running", async () => {

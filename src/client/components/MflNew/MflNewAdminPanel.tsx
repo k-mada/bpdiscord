@@ -1,7 +1,9 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 
 import Card from "../Card";
+import { Elapsed, statusBadge } from "../JobProgress";
 import { Button } from "../ui/Button";
+import { Notification } from "../ui/Notification";
 import { useAuth } from "../../contexts/AuthContext";
 import { useMflvJob } from "../../hooks/useMflvJob";
 import { apiService } from "../../services/api";
@@ -29,24 +31,10 @@ const relativeTime = (iso: string): string => {
 
 const lastRunText = (job: MflvJob | null | undefined): string =>
   job
-    ? `Last run: ${job.status} · ${relativeTime(job.finishedAt ?? job.startedAt)}`
+    ? `Last run: ${statusBadge(job.status).text} · ${relativeTime(job.finishedAt ?? job.startedAt)}`
     : "Last run: never";
 
 type LatestJobs = Record<MflvJobKind, MflvJob | null>;
-
-const formatElapsed = (ms: number): string => {
-  const total = Math.max(0, Math.floor(ms / 1000));
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
-};
-
-const Elapsed = ({ startedAt }: { startedAt: string }) => {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  return <>{formatElapsed(now - new Date(startedAt).getTime())}</>;
-};
 
 const RunningJob = ({
   job,
@@ -68,8 +56,6 @@ const RunningJob = ({
         Running: {LABEL}
       </p>
       <dl className="grid grid-cols-2 gutter-sm type-body-sm">
-        <dt className="text-letterboxd-text-secondary">Status</dt>
-        <dd>{job.status}</dd>
         {job.phase && (
           <>
             <dt className="text-letterboxd-text-secondary">Phase</dt>
@@ -78,7 +64,7 @@ const RunningJob = ({
         )}
         <dt className="text-letterboxd-text-secondary">Elapsed</dt>
         <dd className="tabular-nums">
-          <Elapsed startedAt={job.startedAt} />
+          <Elapsed job={job} />
         </dd>
         {counters.map(({ key, value }) => (
           <Fragment key={key}>
@@ -87,7 +73,7 @@ const RunningJob = ({
           </Fragment>
         ))}
       </dl>
-      <Button variant="ghost" disabled={cancelling} onClick={onCancel}>
+      <Button variant="ghost" loading={cancelling} onClick={onCancel}>
         Cancel job
       </Button>
     </div>
@@ -120,10 +106,9 @@ const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
     return () => ac.abort();
   }, [token, reloadKey]);
 
-  const runningInLatest = latest
-    ? Object.values(latest).find((job) => job?.status === "running")
-    : undefined;
-  const runningId = runningInLatest?.id;
+  const latestJob = latest?.[KIND];
+  const runningId =
+    latestJob?.status === "running" ? latestJob.id : undefined;
   const hasActiveJob = active.job !== null;
 
   useEffect(() => {
@@ -144,8 +129,7 @@ const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
   }, [status]);
 
   const running = active.job?.status === "running" ? active.job : null;
-  const busy = running !== null || active.isTriggering;
-  const job = active.job ?? latest?.[KIND];
+  const job = active.job ?? latestJob;
 
   return (
     <Card className="mb-6 space-y-4">
@@ -154,7 +138,8 @@ const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
       <div>
         <Button
           variant="secondary"
-          disabled={busy}
+          disabled={running !== null}
+          loading={active.isTriggering}
           onClick={() => void active.trigger(KIND)}
         >
           {LABEL}
@@ -186,9 +171,7 @@ const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
       </div>
 
       {active.error && (
-        <p role="alert" className="text-letterboxd-error">
-          {active.error}
-        </p>
+        <Notification status={{ type: "error", message: active.error }} />
       )}
 
       {running && (

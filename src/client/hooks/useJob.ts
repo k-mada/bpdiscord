@@ -39,10 +39,10 @@ const isTerminal = (status: RefreshJobStatus): boolean =>
  * surfacing. Domain-specific concerns (API method binding, auth tokens,
  * placeholder shape) live in the consumer wrapper.
  *
- * Used by useRefreshJob (bulk Hater Rankings refresh) and useScrapeJob
- * (per-user /fetcher refresh). Wrappers are thin enough that the polling
- * mechanics live in exactly one place — any bug fix to (e.g.) the
- * lost-connection threshold automatically benefits both flows.
+ * Used by useRefreshJob (bulk Hater Rankings refresh), useScrapeJob
+ * (per-user /fetcher refresh) and useMflvJob (Vulture snapshots). Wrappers are
+ * thin enough that the polling mechanics live in exactly one place — any bug
+ * fix to (e.g.) the lost-connection threshold automatically benefits every flow.
  */
 export const useJob = <TJob extends BaseJob, TTriggerArg = void>(
   cfg: UseJobConfig<TJob, TTriggerArg>,
