@@ -1,7 +1,17 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
+import { authenticateToken, authorizeAdmin } from "../middleware/auth";
+import { verifyCronSecret } from "../middleware/cronAuth";
 import { handleValidationErrors } from "../middleware/errorHandler";
+import { validateUUIDParam } from "../middleware/validation";
 import { getStandings } from "../controllers/mflNewController";
+import {
+  cancelMflvJob,
+  getMflvJob,
+  listLatestMflvJobs,
+  scheduleVultureSnapshot,
+  triggerMflvJob,
+} from "../controllers/mflNewJobsController";
 
 const router = Router();
 
@@ -16,6 +26,39 @@ router.get(
   "/standings",
   [mflNewLimiter, handleValidationErrors],
   getStandings,
+);
+
+router.post(
+  "/internal/schedule/vulture-snapshot",
+  verifyCronSecret,
+  scheduleVultureSnapshot,
+);
+
+router.get("/admin/jobs", authenticateToken, authorizeAdmin, listLatestMflvJobs);
+
+router.get(
+  "/admin/jobs/:id",
+  authenticateToken,
+  authorizeAdmin,
+  ...validateUUIDParam,
+  handleValidationErrors,
+  getMflvJob,
+);
+
+router.post(
+  "/admin/jobs/:id/cancel",
+  authenticateToken,
+  authorizeAdmin,
+  ...validateUUIDParam,
+  handleValidationErrors,
+  cancelMflvJob,
+);
+
+router.post(
+  "/admin/jobs/:kind",
+  authenticateToken,
+  authorizeAdmin,
+  triggerMflvJob,
 );
 
 export default router;
