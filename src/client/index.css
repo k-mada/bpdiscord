@@ -542,6 +542,7 @@
 
 @layer base {
   html {
+    color-scheme: dark;
     scrollbar-gutter: stable;
   }
 

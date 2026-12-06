@@ -53,9 +53,7 @@ export function MoviePickerModal({
             No films in the catalogue yet.
           </p>
         ) : (
-          // color-scheme keeps the native scrollbar dark; the app declares none,
-          // so it otherwise renders light against this panel.
-          <ul className="flex max-h-[60vh] flex-col gap-2 overflow-y-auto overflow-x-hidden [color-scheme:dark]">
+          <ul className="flex max-h-[60vh] flex-col gap-2 overflow-y-auto overflow-x-hidden">
             {byPrice.map((film) => {
               const price = (
                 <span className="shrink-0 tabular-nums type-strong">
