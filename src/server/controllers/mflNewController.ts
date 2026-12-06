@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq, sql, type SQL } from "drizzle-orm";
 import { db } from "../db";
 import { mflvSnapshots, type MflvSnapshot } from "../db/schema";
 
@@ -57,16 +57,37 @@ async function leagueRanks(snapshotId: number) {
   }));
 }
 
+/** The newest earlier snapshot whose league scores differ, so a feed change outside
+ * the league does not reset movement. */
+async function previousLeagueUpdate(latest: MflvSnapshot): Promise<number | null> {
+  const league = (snapshotId: SQL) => sql`
+    SELECT player_id, score FROM mflv_snapshot_players
+    WHERE snapshot_id = ${snapshotId} AND btrim(league_name) = ${MFL_LEAGUE_NAME}`;
+  const result = await db.execute<{ id: number }>(sql`
+    SELECT s.id FROM mflv_snapshots s
+    WHERE s.load_status = 'complete'
+      AND s.id <> ${latest.id}
+      AND s.last_seen_at <= ${latest.lastSeenAt.toISOString()}
+      AND (EXISTS (${league(sql`s.id`)} EXCEPT ${league(sql`${latest.id}`)})
+        OR EXISTS (${league(sql`${latest.id}`)} EXCEPT ${league(sql`s.id`)}))
+    ORDER BY s.last_seen_at DESC, s.id DESC
+    LIMIT 1
+  `);
+  const [row] = Array.from(result);
+  return row ? Number(row.id) : null;
+}
+
 export async function dbGetLeagueStandings(): Promise<LeagueStandings> {
-  const [latest, previous] = await dbLatestCompleteSnapshots(2);
+  const [latest] = await dbLatestCompleteSnapshots(1);
 
   if (!latest) {
     return { league: MFL_LEAGUE_NAME, snapshot: null, rows: [] };
   }
 
+  const previousId = await previousLeagueUpdate(latest);
   const [rows, previousRows] = await Promise.all([
     leagueRanks(latest.id),
-    previous ? leagueRanks(previous.id) : [],
+    previousId === null ? [] : leagueRanks(previousId),
   ]);
   const previousRank = new Map(previousRows.map((r) => [r.playerId, r.rank]));
 

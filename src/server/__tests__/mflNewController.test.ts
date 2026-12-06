@@ -151,6 +151,26 @@ describe("league standings", () => {
     ]);
   });
 
+  it("movement skips snapshots where no league score changed", async () => {
+    const prev = await seedSnapshot("2026-12-01T12:00:00Z");
+    const ada = await seedPlayer(prev, "Ada", "bigpicdiscord", 200);
+    const bo = await seedPlayer(prev, "Bo", "bigpicdiscord", 100);
+    const update = await seedSnapshot("2026-12-03T12:00:00Z");
+    await addToSnapshot(update, ada, "Ada", "bigpicdiscord", 250);
+    await addToSnapshot(update, bo, "Bo", "bigpicdiscord", 300);
+    const renameElsewhere = await seedSnapshot("2026-12-03T13:00:00Z");
+    await addToSnapshot(renameElsewhere, ada, "Ada", "bigpicdiscord", 250);
+    await addToSnapshot(renameElsewhere, bo, "Bo", "bigpicdiscord", 300);
+
+    const { snapshot, rows } = await dbGetLeagueStandings();
+
+    expect(snapshot?.id).toBe(renameElsewhere);
+    expect(rows.map((r) => [r.displayName, r.movement])).toEqual([
+      ["Bo", 1],
+      ["Ada", -1],
+    ]);
+  });
+
   it("movement is null with one snapshot", async () => {
     const snap = await seedSnapshot("2026-12-03T12:00:00Z");
     await seedPlayer(snap, "Ada", "bigpicdiscord", 200);

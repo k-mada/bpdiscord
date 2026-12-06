@@ -20,7 +20,7 @@
 ## Global Constraints
 
 - League: `btrim(league_name) = 'bigpicdiscord'` (`MFL_LEAGUE_NAME`), exact case.
-- Reads use only `load_status = 'complete'` snapshots; "latest" = max `last_seen_at`, "previous" = the next one down.
+- Reads use only `load_status = 'complete'` snapshots; "latest" = max `last_seen_at`; for movement, "previous" = the newest earlier one whose league `(player, score)` rows differ.
 - Solve: rows with ≥1 film only; least squares; reject if any row's `|Ax − b| > 0.5`; points are integers (`round`).
 - Rank: competition rank by score within the league (`rank() OVER (ORDER BY score DESC)`), per snapshot. Movement = previous rank − current rank; `null` when there is no previous snapshot or the player was not in the league in it.
 - Old `/mfl` behaviour unchanged. `MFLFilms` gains only the additive `vulture_title` column.
