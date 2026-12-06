@@ -23,6 +23,8 @@ import {
   EventData,
   EventUserPick,
   RefreshJob,
+  MflvJob,
+  MflvJobKind,
   UserScrapeJob,
   AdminUserRow,
   AccountUpdateRequest,
@@ -306,6 +308,50 @@ class ApiService {
     return this.request<MFLNewStandings>(
       "/mfl-new/standings",
       signal ? { signal } : {},
+    );
+  }
+
+  async triggerMflvJob(
+    kind: MflvJobKind,
+    token: string,
+  ): Promise<ApiResponse<{ job_id: string }>> {
+    return this.request<{ job_id: string }>(`/mfl-new/admin/jobs/${kind}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  }
+
+  async getMflvJob(id: string, token: string): Promise<ApiResponse<MflvJob>> {
+    return this.request<MflvJob>(`/mfl-new/admin/jobs/${id}`, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  }
+
+  async cancelMflvJob(
+    id: string,
+    token: string,
+  ): Promise<ApiResponse<{ id: string; status: "cancelled" }>> {
+    return this.request<{ id: string; status: "cancelled" }>(
+      `/mfl-new/admin/jobs/${id}/cancel`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      },
+    );
+  }
+
+  async getLatestMflvJobs(
+    token: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<Record<MflvJobKind, MflvJob | null>>> {
+    return this.request<Record<MflvJobKind, MflvJob | null>>(
+      "/mfl-new/admin/jobs",
+      {
+        method: "GET",
+        headers: { Authorization: `Bearer ${token}` },
+        ...(signal ? { signal } : {}),
+      },
     );
   }
 

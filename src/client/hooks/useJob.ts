@@ -8,11 +8,11 @@ const POLL_INTERVAL_MS = 2000;
 const POLL_FAILURE_THRESHOLD = 5;
 
 /**
- * The minimum job shape this hook polls. Both the bulk refresh_jobs row
- * and the per-user user_scrape_jobs row satisfy this — the latter just
- * carries extra columns (e.g. lbusername) which flow through opaquely.
+ * The minimum job shape this hook polls: an id and a status. Every job row
+ * (refresh_jobs, user_scrape_jobs, mflv_jobs) satisfies it; the rest of the
+ * row flows through opaquely.
  */
-export type BaseJob = RefreshJob;
+export type BaseJob = Pick<RefreshJob, "id" | "status">;
 
 export interface UseJobConfig<TJob extends BaseJob, TTriggerArg = void> {
   /** Start a fresh job and return its id. Throws on auth/network failure. */
@@ -39,10 +39,10 @@ const isTerminal = (status: RefreshJobStatus): boolean =>
  * surfacing. Domain-specific concerns (API method binding, auth tokens,
  * placeholder shape) live in the consumer wrapper.
  *
- * Used by useRefreshJob (bulk Hater Rankings refresh) and useScrapeJob
- * (per-user /fetcher refresh). Wrappers are thin enough that the polling
- * mechanics live in exactly one place — any bug fix to (e.g.) the
- * lost-connection threshold automatically benefits both flows.
+ * Used by useRefreshJob (bulk Hater Rankings refresh), useScrapeJob
+ * (per-user /fetcher refresh) and useMflvJob (Vulture snapshots). Wrappers are
+ * thin enough that the polling mechanics live in exactly one place — any bug
+ * fix to (e.g.) the lost-connection threshold automatically benefits every flow.
  */
 export const useJob = <TJob extends BaseJob, TTriggerArg = void>(
   cfg: UseJobConfig<TJob, TTriggerArg>,
@@ -149,6 +149,20 @@ export const useJob = <TJob extends BaseJob, TTriggerArg = void>(
     [startPolling],
   );
 
+  const adopt = useCallback(
+    async (jobId: string) => {
+      if (intervalRef.current !== null) return;
+      const fetched = await fetchJobOnce(jobId);
+      if (fetched === null || intervalRef.current !== null) return;
+      setJob(fetched);
+      if (!isTerminal(fetched.status)) {
+        localStorage.setItem(cfgRef.current.storageKey, jobId);
+        startPolling(jobId);
+      }
+    },
+    [fetchJobOnce, startPolling],
+  );
+
   const cancel = useCallback(async () => {
     if (!job) return;
     setError(null);
@@ -170,6 +184,7 @@ export const useJob = <TJob extends BaseJob, TTriggerArg = void>(
     isTriggering,
     isCancelling,
     trigger,
+    adopt,
     cancel,
   };
 };

@@ -5,6 +5,9 @@ import { useMflNewStandings } from "../hooks/useMflNewStandings";
 import type { MFLNewStandings } from "../types";
 
 vi.mock("../hooks/useMflNewStandings");
+vi.mock("../contexts/AuthContext", () => ({
+  useAuth: () => ({ token: null, user: null }),
+}));
 
 function standings(over: Partial<MFLNewStandings> = {}): MFLNewStandings {
   return {
@@ -102,5 +105,17 @@ describe("MflNewPage", () => {
     expect(
       screen.getByText("No Vulture snapshot captured yet."),
     ).toBeInTheDocument();
+  });
+
+  it("keeps the previous rows visible while a refetch is loading", () => {
+    renderPage(
+      standings({
+        rows: [
+          { rank: 1, playerId: 1, displayName: "Rooney", officialTotal: 1500 },
+        ],
+      }),
+      { loading: true },
+    );
+    expect(screen.getByText("Rooney")).toBeInTheDocument();
   });
 });

@@ -1,0 +1,194 @@
+import { Fragment, useEffect, useRef, useState } from "react";
+
+import Card from "../Card";
+import { Elapsed, statusBadge } from "../JobProgress";
+import { Button } from "../ui/Button";
+import { Notification } from "../ui/Notification";
+import { useAuth } from "../../contexts/AuthContext";
+import { useMflvJob } from "../../hooks/useMflvJob";
+import { apiService } from "../../services/api";
+import type { MflvJob, MflvJobKind } from "../../types";
+
+const COUNTERS = ["stored", "duplicates", "players", "skipped"] as const;
+
+const KIND: MflvJobKind = "vulture_snapshot";
+const LABEL = "Capture Vulture snapshot";
+
+const UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
+  ["day", 86_400_000],
+  ["hour", 3_600_000],
+  ["minute", 60_000],
+];
+
+const relativeTime = (iso: string): string => {
+  const diff = new Date(iso).getTime() - Date.now();
+  const fmt = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+  for (const [unit, ms] of UNITS) {
+    if (Math.abs(diff) >= ms) return fmt.format(Math.round(diff / ms), unit);
+  }
+  return "just now";
+};
+
+const lastRunText = (job: MflvJob | null | undefined): string =>
+  job
+    ? `Last run: ${statusBadge(job.status).text} · ${relativeTime(job.finishedAt ?? job.startedAt)}`
+    : "Last run: never";
+
+type LatestJobs = Record<MflvJobKind, MflvJob | null>;
+
+const RunningJob = ({
+  job,
+  cancelling,
+  onCancel,
+}: {
+  job: MflvJob;
+  cancelling: boolean;
+  onCancel: () => void;
+}) => {
+  const store = job.progress.store ?? {};
+  const counters = COUNTERS.flatMap((key) => {
+    const value = store[key];
+    return typeof value === "number" ? [{ key, value }] : [];
+  });
+  return (
+    <div className="border-t border-letterboxd-border pt-4 space-y-2">
+      <p className="type-body-strong text-letterboxd-text-primary">
+        Running: {LABEL}
+      </p>
+      <dl className="grid grid-cols-2 gutter-sm type-body-sm">
+        {job.phase && (
+          <>
+            <dt className="text-letterboxd-text-secondary">Phase</dt>
+            <dd>{job.phase}</dd>
+          </>
+        )}
+        <dt className="text-letterboxd-text-secondary">Elapsed</dt>
+        <dd className="tabular-nums">
+          <Elapsed job={job} />
+        </dd>
+        {counters.map(({ key, value }) => (
+          <Fragment key={key}>
+            <dt className="text-letterboxd-text-secondary">{key}</dt>
+            <dd className="tabular-nums">{value.toLocaleString()}</dd>
+          </Fragment>
+        ))}
+      </dl>
+      <Button variant="ghost" loading={cancelling} onClick={onCancel}>
+        Cancel job
+      </Button>
+    </div>
+  );
+};
+
+const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
+  const { token } = useAuth();
+  const active = useMflvJob();
+  const { adopt } = active;
+
+  const [latest, setLatest] = useState<LatestJobs | null>(null);
+  const [latestFailed, setLatestFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    if (!token) return;
+    const ac = new AbortController();
+    async function loadLatest() {
+      try {
+        const res = await apiService.getLatestMflvJobs(token!, ac.signal);
+        setLatest(res.data ?? null);
+        setLatestFailed(false);
+      } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return;
+        setLatestFailed(true);
+      }
+    }
+    void loadLatest();
+    return () => ac.abort();
+  }, [token, reloadKey]);
+
+  const latestJob = latest?.[KIND];
+  const runningId =
+    latestJob?.status === "running" ? latestJob.id : undefined;
+  const hasActiveJob = active.job !== null;
+
+  useEffect(() => {
+    if (runningId && !hasActiveJob) void adopt(runningId);
+  }, [runningId, hasActiveJob, adopt]);
+
+  const onCompletedRef = useRef(onCompleted);
+  onCompletedRef.current = onCompleted;
+  const prevStatus = useRef<string | undefined>(undefined);
+  const status = active.job?.status;
+
+  useEffect(() => {
+    if (prevStatus.current === "running" && status && status !== "running") {
+      setReloadKey((k) => k + 1);
+      if (status === "completed") onCompletedRef.current();
+    }
+    prevStatus.current = status;
+  }, [status]);
+
+  const running = active.job?.status === "running" ? active.job : null;
+  const job = active.job ?? latestJob;
+
+  return (
+    <Card className="mb-6 space-y-4">
+      <h2 className="type-h3 text-letterboxd-text-primary">Ingest</h2>
+
+      <div>
+        <Button
+          variant="secondary"
+          disabled={running !== null}
+          loading={active.isTriggering}
+          onClick={() => void active.trigger(KIND)}
+        >
+          {LABEL}
+        </Button>
+      </div>
+
+      <div>
+        <p
+          role="status"
+          className="type-body-sm text-letterboxd-text-secondary"
+        >
+          {latestFailed && !latest && !active.job
+            ? "Last run: unavailable"
+            : lastRunText(job)}
+        </p>
+        {job && job.status !== "running" && job.errors.length > 0 && (
+          <ul className="mt-2 space-y-1 code-text">
+            {job.errors.map((e, i) => (
+              <li
+                key={`${e.at}-${i}`}
+                className="border-l-2 border-letterboxd-error-surface/60 pl-3 text-letterboxd-error"
+              >
+                {e.phase}
+                {e.item ? `/${e.item}` : ""}: {e.error}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {active.error && (
+        <Notification status={{ type: "error", message: active.error }} />
+      )}
+
+      {running && (
+        <RunningJob
+          job={running}
+          cancelling={active.isCancelling}
+          onCancel={() => void active.cancel()}
+        />
+      )}
+    </Card>
+  );
+};
+
+const MflNewAdminPanel = ({ onCompleted }: { onCompleted: () => void }) => {
+  const { user } = useAuth();
+  if (user?.role !== "admin") return null;
+  return <MflNewAdminPanelBody onCompleted={onCompleted} />;
+};
+
+export default MflNewAdminPanel;
