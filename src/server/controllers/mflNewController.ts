@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { desc, eq, sql } from "drizzle-orm";
 import { db } from "../db";
-import { mflvSnapshots } from "../db/schema";
+import { mflvSnapshots, type MflvSnapshot } from "../db/schema";
 
 export const MFL_LEAGUE_NAME = "bigpicdiscord";
 
@@ -18,21 +18,22 @@ export interface LeagueStandings {
     playerId: number;
     displayName: string;
     officialTotal: number;
+    /** Previous rank minus current rank; null with no previous league row. */
+    movement: number | null;
   }>;
 }
 
-export async function dbGetLeagueStandings(): Promise<LeagueStandings> {
-  const [latest] = await db
+/** Complete snapshots, newest `last_seen_at` first. */
+export async function dbLatestCompleteSnapshots(limit: number): Promise<MflvSnapshot[]> {
+  return db
     .select()
     .from(mflvSnapshots)
     .where(eq(mflvSnapshots.loadStatus, "complete"))
-    .orderBy(desc(mflvSnapshots.capturedAt))
-    .limit(1);
+    .orderBy(desc(mflvSnapshots.lastSeenAt))
+    .limit(limit);
+}
 
-  if (!latest) {
-    return { league: MFL_LEAGUE_NAME, snapshot: null, rows: [] };
-  }
-
+async function leagueRanks(snapshotId: number) {
   const result = await db.execute<{
     rank: number;
     player_id: number;
@@ -44,10 +45,30 @@ export async function dbGetLeagueStandings(): Promise<LeagueStandings> {
            display_name,
            score
     FROM mflv_snapshot_players
-    WHERE snapshot_id = ${latest.id}
+    WHERE snapshot_id = ${snapshotId}
       AND btrim(league_name) = ${MFL_LEAGUE_NAME}
     ORDER BY rank, display_name
   `);
+  return Array.from(result, (r) => ({
+    rank: Number(r.rank),
+    playerId: Number(r.player_id),
+    displayName: r.display_name,
+    officialTotal: Number(r.score),
+  }));
+}
+
+export async function dbGetLeagueStandings(): Promise<LeagueStandings> {
+  const [latest, previous] = await dbLatestCompleteSnapshots(2);
+
+  if (!latest) {
+    return { league: MFL_LEAGUE_NAME, snapshot: null, rows: [] };
+  }
+
+  const [rows, previousRows] = await Promise.all([
+    leagueRanks(latest.id),
+    previous ? leagueRanks(previous.id) : [],
+  ]);
+  const previousRank = new Map(previousRows.map((r) => [r.playerId, r.rank]));
 
   return {
     league: MFL_LEAGUE_NAME,
@@ -57,12 +78,10 @@ export async function dbGetLeagueStandings(): Promise<LeagueStandings> {
       vultureUpdatedOn: latest.vultureUpdatedOn,
       source: latest.source as "live" | "wayback",
     },
-    rows: Array.from(result, (r) => ({
-      rank: Number(r.rank),
-      playerId: Number(r.player_id),
-      displayName: r.display_name,
-      officialTotal: Number(r.score),
-    })),
+    rows: rows.map((r) => {
+      const before = previousRank.get(r.playerId);
+      return { ...r, movement: before === undefined ? null : before - r.rank };
+    }),
   };
 }
 
