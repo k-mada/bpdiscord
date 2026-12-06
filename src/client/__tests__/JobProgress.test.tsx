@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 
-import JobProgress from "../components/JobProgress";
+import JobProgress, { Elapsed } from "../components/JobProgress";
 import type { RefreshJob, RefreshJobErrorEntry } from "../types";
 
 function makeJob(overrides: Partial<RefreshJob> = {}): RefreshJob {
@@ -110,6 +110,41 @@ describe("JobProgress header", () => {
     );
     expect(screen.getByText("Elapsed")).toBeInTheDocument();
     expect(screen.getByText("1:05")).toBeInTheDocument();
+  });
+});
+
+describe("Elapsed", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("adds an hours field once a job passes an hour", () => {
+    render(
+      <Elapsed
+        job={{
+          status: "completed",
+          startedAt: "2026-06-25T00:00:00Z",
+          finishedAt: "2026-06-25T01:15:05Z",
+        }}
+      />,
+    );
+    expect(screen.getByText("1:15:05")).toBeInTheDocument();
+  });
+
+  it("ticks every second while the job is running", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-06-25T00:01:05Z"));
+    render(
+      <Elapsed
+        job={{
+          status: "running",
+          startedAt: "2026-06-25T00:00:00Z",
+          finishedAt: null,
+        }}
+      />,
+    );
+    expect(screen.getByText("1:05")).toBeInTheDocument();
+
+    act(() => vi.advanceTimersByTime(1000));
+    expect(screen.getByText("1:06")).toBeInTheDocument();
   });
 });
 
