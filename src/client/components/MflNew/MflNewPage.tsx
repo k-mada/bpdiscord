@@ -1,6 +1,7 @@
 import Spinner from "../Spinner";
 import { DataTable } from "../DataTable/DataTable";
 import { mflNewStandingsColumns } from "../DataTable/columns";
+import MflNewAdminPanel from "./MflNewAdminPanel";
 import { useMflNewStandings } from "../../hooks/useMflNewStandings";
 import { formatPlainDate } from "../../utilities";
 import type { MFLNewSnapshot } from "../../types";
@@ -13,7 +14,9 @@ const snapshotSubline = (snapshot: MFLNewSnapshot) =>
     : `Captured ${new Date(snapshot.capturedAt).toLocaleDateString("en-US", MONTH_DAY)}`;
 
 const MflNewPage = () => {
-  const { data, loading, error } = useMflNewStandings();
+  const { data, loading, error, refetch } = useMflNewStandings();
+
+  const showSpinner = loading && !data;
 
   return (
     <div>
@@ -21,19 +24,21 @@ const MflNewPage = () => {
         MFL · bigpicdiscord
       </h1>
 
-      {loading && <Spinner />}
+      <MflNewAdminPanel onCompleted={refetch} />
 
-      {!loading && error && (
+      {showSpinner && <Spinner />}
+
+      {!showSpinner && error && (
         <p className="text-letterboxd-text-secondary">{error}</p>
       )}
 
-      {!loading && !error && !data?.snapshot && (
+      {!showSpinner && !error && !data?.snapshot && (
         <p className="text-letterboxd-text-secondary">
           No Vulture snapshot captured yet.
         </p>
       )}
 
-      {!loading && !error && data?.snapshot && (
+      {!showSpinner && !error && data?.snapshot && (
         <>
           <p className="text-letterboxd-text-secondary mb-4">
             {snapshotSubline(data.snapshot)}

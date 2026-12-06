@@ -316,6 +316,29 @@ export interface UserScrapeJob extends RefreshJob {
   lbusername: string;
 }
 
+export type MflvJobKind = "vulture_snapshot";
+
+export interface MflvStoreProgress {
+  stored?: number;
+  duplicates?: number;
+  players?: number;
+  skipped?: number;
+}
+
+// moviemaestro's JobState keys progress by phase; snapshot jobs have one phase, "store".
+export interface MflvJobProgress {
+  store?: MflvStoreProgress;
+}
+
+export interface MflvJob
+  extends Omit<RefreshJob, "startedBy" | "phase" | "progress"> {
+  kind: MflvJobKind;
+  trigger: "schedule" | "admin";
+  startedBy: string | null;
+  phase: "store" | null;
+  progress: MflvJobProgress;
+}
+
 export type AccountRole = "member" | "editor" | "admin";
 
 // GET /api/admin/users — auth.users joined with app_users by id. Canonical

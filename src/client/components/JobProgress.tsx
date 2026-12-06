@@ -27,7 +27,11 @@ function formatDuration(ms: number): string {
 
 // Own component so the 1s tick re-renders only this node, not the sibling log
 // tail and errors panel. The 2s poll loop alone would stutter the clock.
-function Elapsed({ job }: { job: RefreshJob }) {
+export function Elapsed({
+  job,
+}: {
+  job: Pick<RefreshJob, "startedAt" | "finishedAt" | "status">;
+}) {
   const start = new Date(job.startedAt).getTime();
   const running = job.status === "running";
   const [now, setNow] = useState(() => Date.now());
