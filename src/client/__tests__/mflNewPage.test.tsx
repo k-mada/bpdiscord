@@ -2,14 +2,14 @@ import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import MflNewPage from "../components/MflNew/MflNewPage";
 import { useMflNewStandings } from "../hooks/useMflNewStandings";
-import type { MflNewStandings } from "../types";
+import type { MFLNewStandings } from "../types";
 
 vi.mock("../hooks/useMflNewStandings");
 vi.mock("../contexts/AuthContext", () => ({
   useAuth: () => ({ token: null, user: null }),
 }));
 
-function standings(over: Partial<MflNewStandings> = {}): MflNewStandings {
+function standings(over: Partial<MFLNewStandings> = {}): MFLNewStandings {
   return {
     league: "bigpicdiscord",
     snapshot: {
@@ -23,12 +23,18 @@ function standings(over: Partial<MflNewStandings> = {}): MflNewStandings {
   };
 }
 
-function renderPage(data: MflNewStandings | null) {
+type HookResult = ReturnType<typeof useMflNewStandings>;
+
+function renderPage(
+  data: MFLNewStandings | null,
+  over: Partial<HookResult> = {},
+) {
   vi.mocked(useMflNewStandings).mockReturnValue({
     data,
     loading: false,
     error: null,
     refetch: vi.fn(),
+    ...over,
   });
   return render(
     <MemoryRouter>
@@ -90,35 +96,25 @@ describe("MflNewPage", () => {
   });
 
   it("shows the hook's error message", () => {
-    vi.mocked(useMflNewStandings).mockReturnValue({
-      data: null,
-      loading: false,
-      error: "Failed to load standings",
-      refetch: vi.fn(),
-    });
-    render(
-      <MemoryRouter>
-        <MflNewPage />
-      </MemoryRouter>,
-    );
+    renderPage(null, { error: "Failed to load standings" });
     expect(screen.getByText("Failed to load standings")).toBeInTheDocument();
   });
 
+  it("shows the empty state when the response carried no data", () => {
+    renderPage(null);
+    expect(
+      screen.getByText("No Vulture snapshot captured yet."),
+    ).toBeInTheDocument();
+  });
+
   it("keeps the previous rows visible while a refetch is loading", () => {
-    vi.mocked(useMflNewStandings).mockReturnValue({
-      data: standings({
+    renderPage(
+      standings({
         rows: [
           { rank: 1, playerId: 1, displayName: "Rooney", officialTotal: 1500 },
         ],
       }),
-      loading: true,
-      error: null,
-      refetch: vi.fn(),
-    });
-    render(
-      <MemoryRouter>
-        <MflNewPage />
-      </MemoryRouter>,
+      { loading: true },
     );
     expect(screen.getByText("Rooney")).toBeInTheDocument();
   });

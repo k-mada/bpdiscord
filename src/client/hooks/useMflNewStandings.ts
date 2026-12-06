@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
 import { apiService } from "../services/api";
-import type { MflNewStandings } from "../types";
+import type { MFLNewStandings } from "../types";
 
 export const useMflNewStandings = () => {
-  const [data, setData] = useState<MflNewStandings | null>(null);
+  const [data, setData] = useState<MFLNewStandings | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);

@@ -441,20 +441,22 @@ export interface FilmUserComplete {
   success: boolean;
 }
 
-export interface MflNewStandingsRow {
+export interface MFLNewStandingsRow {
   rank: number;
   playerId: number;
   displayName: string;
   officialTotal: number;
 }
 
-export interface MflNewStandings {
+export interface MFLNewSnapshot {
+  id: number;
+  capturedAt: string;
+  vultureUpdatedOn: string | null;
+  source: "live" | "wayback";
+}
+
+export interface MFLNewStandings {
   league: string;
-  snapshot: {
-    id: number;
-    capturedAt: string;
-    vultureUpdatedOn: string | null;
-    source: "live" | "wayback";
-  } | null;
-  rows: MflNewStandingsRow[];
+  snapshot: MFLNewSnapshot | null;
+  rows: MFLNewStandingsRow[];
 }

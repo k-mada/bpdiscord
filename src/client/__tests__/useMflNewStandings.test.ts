@@ -2,13 +2,13 @@ import { renderHook, waitFor, act } from "@testing-library/react";
 import { useMflNewStandings } from "../hooks/useMflNewStandings";
 import { apiService } from "../services/api";
 import { describeFetchHookLifecycle } from "./helpers/hookTestFactory";
-import type { MflNewStandings } from "../types";
+import type { MFLNewStandings } from "../types";
 
 vi.mock("../services/api", () => ({
   apiService: { getMflNewStandings: vi.fn() },
 }));
 
-const mockStandings: MflNewStandings = {
+const mockStandings: MFLNewStandings = {
   league: "bigpicdiscord",
   snapshot: {
     id: 1,
