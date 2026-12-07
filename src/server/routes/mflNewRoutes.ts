@@ -5,7 +5,10 @@ import { verifyCronSecret } from "../middleware/cronAuth";
 import { handleValidationErrors } from "../middleware/errorHandler";
 import { validateIntParam, validateUUIDParam } from "../middleware/validation";
 import { getStandings } from "../controllers/mflNewController";
-import { getMember } from "../controllers/mflNewMembersController";
+import {
+  getMember,
+  getUnmappedTitles,
+} from "../controllers/mflNewMembersController";
 import {
   cancelMflvJob,
   getMflvJob,
@@ -42,6 +45,13 @@ router.post(
 );
 
 router.get("/admin/jobs", authenticateToken, authorizeAdmin, listLatestMflvJobs);
+
+router.get(
+  "/admin/unmapped-titles",
+  authenticateToken,
+  authorizeAdmin,
+  getUnmappedTitles,
+);
 
 router.get(
   "/admin/jobs/:id",

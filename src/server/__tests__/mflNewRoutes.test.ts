@@ -29,6 +29,7 @@ describe("mflNewRoutes wiring", () => {
     expect(routes.map((r) => `${r.method} ${r.path}`).sort()).toEqual([
       "GET /admin/jobs",
       "GET /admin/jobs/:id",
+      "GET /admin/unmapped-titles",
       "GET /members/:playerId",
       "GET /standings",
       "POST /admin/jobs/:id/cancel",
@@ -73,6 +74,7 @@ describe("mflNewRoutes wiring", () => {
   it.each([
     ["GET", "/admin/jobs"],
     ["GET", "/admin/jobs/:id"],
+    ["GET", "/admin/unmapped-titles"],
     ["POST", "/admin/jobs/:id/cancel"],
     ["POST", "/admin/jobs/:kind"],
   ])("%s %s authenticates before authorizing admin", (method, path) => {

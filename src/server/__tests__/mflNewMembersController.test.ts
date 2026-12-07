@@ -9,7 +9,7 @@ import { eq } from "drizzle-orm";
 
 import { db } from "../db";
 import { mflFilms, mflvSnapshotFilmPoints, mflvSnapshots } from "../db/schema";
-import { dbGetMember, getMember } from "../controllers/mflNewMembersController";
+import { dbGetMember, dbUnmappedTitles, getMember } from "../controllers/mflNewMembersController";
 import { mockReqRes } from "./helpers/mockReqRes";
 import { seedPlayer, seedSnapshot } from "./helpers/mflvSeed";
 
@@ -29,11 +29,11 @@ async function solve(snapshotId: number, points: Record<string, number | null>) 
     .where(eq(mflvSnapshots.id, snapshotId));
 }
 
-describe("member roster", () => {
-  beforeAll(() => assertTestEnvironment());
-  beforeEach(() => cleanDatabase());
-  afterAll(() => closeDatabase());
+beforeAll(() => assertTestEnvironment());
+beforeEach(() => cleanDatabase());
+afterAll(() => closeDatabase());
 
+describe("member roster", () => {
   it("maps films by title or vulture_title, and leaves unmapped titles bare", async () => {
     await db.insert(mflFilms).values([
       { filmSlug: "hamnet", title: "Hamnet", price: 30 },
@@ -111,5 +111,26 @@ describe("member roster", () => {
 
     expect(miss.statusCalls).toEqual([404]);
     expect(hit.jsonCalls).toEqual([{ data: expect.objectContaining({ playerId: ada }) }]);
+  });
+});
+
+describe("unmapped titles", () => {
+  it("is empty before any snapshot", async () => {
+    expect(await dbUnmappedTitles()).toEqual([]);
+  });
+
+  it("lists latest-snapshot titles with no MFLFilms match, sorted and distinct", async () => {
+    await db.insert(mflFilms).values([
+      { filmSlug: "hamnet", title: "Hamnet", price: 30 },
+      { filmSlug: "cliff", title: "The Adventures of Cliff Booth", price: 12,
+        vultureTitle: "The Further Misadventures of Cliff Booth" },
+    ]);
+    const old = await seedSnapshot("2026-12-01T12:00:00Z");
+    await seedPlayer(old, "Old", null, 0, ["Gone Film"]);
+    const snap = await seedSnapshot("2026-12-04T12:00:00Z");
+    await seedPlayer(snap, "Ada", "bigpicdiscord", 0, ["Terrestrial", "Hamnet", "NAZA"]);
+    await seedPlayer(snap, "Cy", null, 0, ["NAZA", "The Further Misadventures of Cliff Booth"]);
+
+    expect(await dbUnmappedTitles()).toEqual(["NAZA", "Terrestrial"]);
   });
 });

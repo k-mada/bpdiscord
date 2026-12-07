@@ -80,3 +80,31 @@ export async function getMember(req: Request, res: Response): Promise<void> {
     res.status(500).json({ error: "Failed to load member" });
   }
 }
+
+/** Titles owned in the latest complete snapshot that match no `MFLFilms` row. */
+export async function dbUnmappedTitles(): Promise<string[]> {
+  const latest = await dbLatestCompleteSnapshot();
+  if (!latest) return [];
+
+  const result = await db.execute<{ title: string }>(sql`
+    SELECT DISTINCT f.title
+    FROM mflv_snapshot_players sp
+    JOIN mflv_players p ON p.id = sp.player_id
+    CROSS JOIN LATERAL unnest(p.films) AS f(title)
+    WHERE sp.snapshot_id = ${latest.id}
+      AND NOT EXISTS (
+        SELECT 1 FROM "MFLFilms" m WHERE coalesce(m.vulture_title, m.title) = f.title
+      )
+    ORDER BY f.title
+  `);
+  return Array.from(result, (r) => r.title);
+}
+
+export async function getUnmappedTitles(_req: Request, res: Response): Promise<void> {
+  try {
+    res.json({ data: await dbUnmappedTitles() });
+  } catch (error) {
+    console.error("Error loading unmapped Vulture titles:", error);
+    res.status(500).json({ error: "Failed to load unmapped titles" });
+  }
+}
