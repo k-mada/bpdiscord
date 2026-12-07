@@ -3,8 +3,12 @@ import rateLimit from "express-rate-limit";
 import { authenticateToken, authorizeAdmin } from "../middleware/auth";
 import { verifyCronSecret } from "../middleware/cronAuth";
 import { handleValidationErrors } from "../middleware/errorHandler";
-import { validateUUIDParam } from "../middleware/validation";
+import { validateIntParam, validateUUIDParam } from "../middleware/validation";
 import { getStandings } from "../controllers/mflNewController";
+import {
+  getMember,
+  getUnmappedTitles,
+} from "../controllers/mflNewMembersController";
 import {
   cancelMflvJob,
   getMflvJob,
@@ -28,6 +32,12 @@ router.get(
   getStandings,
 );
 
+router.get(
+  "/members/:playerId",
+  [mflNewLimiter, ...validateIntParam("playerId"), handleValidationErrors],
+  getMember,
+);
+
 router.post(
   "/internal/schedule/vulture-snapshot",
   verifyCronSecret,
@@ -35,6 +45,13 @@ router.post(
 );
 
 router.get("/admin/jobs", authenticateToken, authorizeAdmin, listLatestMflvJobs);
+
+router.get(
+  "/admin/unmapped-titles",
+  authenticateToken,
+  authorizeAdmin,
+  getUnmappedTitles,
+);
 
 router.get(
   "/admin/jobs/:id",
