@@ -18,6 +18,7 @@ describe("mflNewRoutes wiring", () => {
     expect(routes.map((r) => `${r.method} ${r.path}`).sort()).toEqual([
       "GET /admin/jobs",
       "GET /admin/jobs/:id",
+      "GET /members/:playerId",
       "GET /standings",
       "POST /admin/jobs/:id/cancel",
       "POST /admin/jobs/:kind",
@@ -30,6 +31,14 @@ describe("mflNewRoutes wiring", () => {
 
     expect(route.middleware).not.toContain("authenticateToken");
     expect(route.middleware).not.toContain("authorizeAdmin");
+  });
+
+  it("GET /members/:playerId is public and validates the id", () => {
+    const { middleware } = find("GET", "/members/:playerId");
+
+    expect(middleware).not.toContain("authenticateToken");
+    expect(middleware).toContain("handleValidationErrors");
+    expect(middleware.length).toBeGreaterThanOrEqual(4);
   });
 
   it.each([

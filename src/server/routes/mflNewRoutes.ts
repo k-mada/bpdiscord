@@ -3,8 +3,9 @@ import rateLimit from "express-rate-limit";
 import { authenticateToken, authorizeAdmin } from "../middleware/auth";
 import { verifyCronSecret } from "../middleware/cronAuth";
 import { handleValidationErrors } from "../middleware/errorHandler";
-import { validateUUIDParam } from "../middleware/validation";
+import { validateIntParam, validateUUIDParam } from "../middleware/validation";
 import { getStandings } from "../controllers/mflNewController";
+import { getMember } from "../controllers/mflNewMembersController";
 import {
   cancelMflvJob,
   getMflvJob,
@@ -26,6 +27,12 @@ router.get(
   "/standings",
   [mflNewLimiter, handleValidationErrors],
   getStandings,
+);
+
+router.get(
+  "/members/:playerId",
+  [mflNewLimiter, ...validateIntParam("playerId"), handleValidationErrors],
+  getMember,
 );
 
 router.post(
