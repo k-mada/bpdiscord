@@ -366,6 +366,17 @@ class ApiService {
     );
   }
 
+  async getMflNewUnmappedTitles(
+    token: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<string[]>> {
+    return this.request<string[]>("/mfl-new/admin/unmapped-titles", {
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}` },
+      ...(signal ? { signal } : {}),
+    });
+  }
+
   async getMflRosters(
     token: string,
     signal?: AbortSignal,
