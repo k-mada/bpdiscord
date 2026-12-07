@@ -55,6 +55,7 @@ describe("mflNewRoutes wiring", () => {
   it.each([
     ["abc", [400]],
     ["0", [400]],
+    ["99999999999999999999", [400]],
     ["7", []],
   ])("GET /members/%s answers %j before the handler", async (playerId, statuses) => {
     const handlers = memberHandlers();

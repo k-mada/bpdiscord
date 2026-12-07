@@ -50,7 +50,7 @@ export const validateLbusernameParam: ValidationChain[] = [
 // types it string, and a type lie is worse than parsing in the controller.
 export const validateIntParam = (name: string): ValidationChain[] => [
   param(name)
-    .isInt({ min: 1 })
+    .isInt({ min: 1, max: Number.MAX_SAFE_INTEGER })
     .withMessage(`Invalid ${name} — expected a positive integer`)
 ];
 
