@@ -180,6 +180,8 @@ export const mflFilmSummaryColumns: ColumnDef<MFLCatalogueFilm>[] = [
   },
 ];
 
+const emptyCell = <span className="text-letterboxd-text-muted">—</span>;
+
 export const mflNewStandingsColumns: ColumnDef<MFLNewStandingsRow>[] = [
   {
     key: "rank",
@@ -199,9 +201,7 @@ export const mflNewStandingsColumns: ColumnDef<MFLNewStandingsRow>[] = [
     sortKey: "movement",
     customSort: (a, b) => compareNullable(a.movement, b.movement),
     renderColumn: ({ movement }) => {
-      if (!movement) {
-        return <span className="text-letterboxd-text-muted">—</span>;
-      }
+      if (!movement) return emptyCell;
       const up = movement > 0;
       return (
         <span
@@ -233,8 +233,6 @@ export const mflNewStandingsColumns: ColumnDef<MFLNewStandingsRow>[] = [
   },
 ];
 
-const muted = <span className="text-letterboxd-text-muted">—</span>;
-
 export const mflNewRosterColumns: ColumnDef<MFLNewMemberFilm>[] = [
   {
     key: "vultureTitle",
@@ -253,7 +251,7 @@ export const mflNewRosterColumns: ColumnDef<MFLNewMemberFilm>[] = [
     label: "Price",
     sortKey: "price",
     customSort: (a, b) => compareNullable(a.price, b.price),
-    renderColumn: ({ price }) => (price === null ? muted : `$${price}`),
+    renderColumn: ({ price }) => (price === null ? emptyCell : `$${price}`),
   },
   {
     key: "points",
@@ -261,6 +259,6 @@ export const mflNewRosterColumns: ColumnDef<MFLNewMemberFilm>[] = [
     sortKey: "points",
     customSort: (a, b) => compareNullable(a.points, b.points),
     renderColumn: ({ points }) =>
-      points === null ? muted : points.toLocaleString(),
+      points === null ? emptyCell : points.toLocaleString(),
   },
 ];

@@ -10,6 +10,11 @@ export const useMflNewMember = (playerId: string) => {
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    if (!/^[1-9]\d*$/.test(playerId)) {
+      setError("Member not found.");
+      setLoading(false);
+      return;
+    }
     const ac = new AbortController();
     setLoading(true);
     setError(null);
@@ -20,9 +25,8 @@ export const useMflNewMember = (playerId: string) => {
         setData(response.data ?? null);
       } catch (e) {
         if (e instanceof DOMException && e.name === "AbortError") return;
-        setData(null);
         setError(
-          e instanceof ApiError && (e.status === 404 || e.status === 400)
+          e instanceof ApiError && e.status === 404
             ? "Member not found."
             : "Failed to load member",
         );

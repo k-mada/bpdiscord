@@ -3,17 +3,14 @@ import Spinner from "../Spinner";
 import { DataTable } from "../DataTable/DataTable";
 import { mflNewRosterColumns } from "../DataTable/columns";
 import { useMflNewMember } from "../../hooks/useMflNewMember";
-import { formatPlainDate } from "../../utilities";
+import { vultureUpdateLabel } from "./MflNewPage";
 import type { MFLNewMemberRoster } from "../../types";
 
 const subline = ({ officialTotal, snapshot }: MFLNewMemberRoster) => {
   const total = `Official total ${officialTotal.toLocaleString()}`;
-  if (!snapshot.vultureUpdatedOn) return total;
-  const updated = formatPlainDate(snapshot.vultureUpdatedOn, {
-    month: "short",
-    day: "numeric",
-  });
-  return `${total} · Vulture update ${updated}`;
+  return snapshot.vultureUpdatedOn
+    ? `${total} · ${vultureUpdateLabel(snapshot.vultureUpdatedOn)}`
+    : total;
 };
 
 const MflNewMemberPage = () => {
