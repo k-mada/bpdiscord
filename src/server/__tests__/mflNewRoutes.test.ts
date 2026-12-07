@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll, afterEach, vi } from "vitest";
 
+import type { Request, Response } from "express";
 import mflNewRoutes from "../routes/mflNewRoutes";
 import { routeStacks } from "./helpers/routerStack";
 import { db } from "../db";
@@ -8,6 +9,16 @@ import { scheduleVultureSnapshot } from "../controllers/mflNewJobsController";
 import { mockReqRes } from "./helpers/mockReqRes";
 
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
+
+type Handle = (req: Request, res: Response, next: () => void) => unknown;
+
+function memberHandlers(): Handle[] {
+  const layers = (mflNewRoutes as unknown as {
+    stack: { route?: { path: string; stack: { handle: Handle }[] } }[];
+  }).stack;
+  const route = layers.find((l) => l.route?.path === "/members/:playerId")?.route;
+  return route!.stack.map((s) => s.handle);
+}
 
 describe("mflNewRoutes wiring", () => {
   const routes = routeStacks(mflNewRoutes);
@@ -33,12 +44,30 @@ describe("mflNewRoutes wiring", () => {
     expect(route.middleware).not.toContain("authorizeAdmin");
   });
 
-  it("GET /members/:playerId is public and validates the id", () => {
+  it("GET /members/:playerId carries no auth middleware", () => {
     const { middleware } = find("GET", "/members/:playerId");
 
     expect(middleware).not.toContain("authenticateToken");
-    expect(middleware).toContain("handleValidationErrors");
-    expect(middleware.length).toBeGreaterThanOrEqual(4);
+    expect(middleware).not.toContain("authorizeAdmin");
+  });
+
+  it.each([
+    ["abc", [400]],
+    ["0", [400]],
+    ["7", []],
+  ])("GET /members/%s answers %j before the handler", async (playerId, statuses) => {
+    const handlers = memberHandlers();
+    const { req, res, statusCalls } = mockReqRes({ params: { playerId } });
+    let reached = false;
+    for (const handle of handlers.slice(0, -1)) {
+      let advanced = false;
+      await handle(req, res, () => (advanced = true));
+      if (!advanced) break;
+      reached = handle === handlers.at(-2);
+    }
+
+    expect(statusCalls).toEqual(statuses);
+    expect(reached).toBe(statuses.length === 0);
   });
 
   it.each([
