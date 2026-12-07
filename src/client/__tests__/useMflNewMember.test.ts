@@ -43,11 +43,14 @@ describe("useMflNewMember", () => {
     expect(apiService.getMflNewMember).toHaveBeenCalledWith(7, expect.any(AbortSignal));
   });
 
-  it("says the member was not found on a 404", async () => {
+  it.each([
+    ["999", 404],
+    ["abc", 400],
+  ])("says the member was not found for %s (%i)", async (playerId, status) => {
     vi.mocked(apiService.getMflNewMember).mockRejectedValue(
-      new ApiError("Member not found", 404),
+      new ApiError("Member not found", status),
     );
-    const { result } = renderHook(() => useMflNewMember("999"));
+    const { result } = renderHook(() => useMflNewMember(playerId));
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     expect(result.current.error).toBe("Member not found.");

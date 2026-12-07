@@ -22,7 +22,7 @@ export const useMflNewMember = (playerId: string) => {
         if (e instanceof DOMException && e.name === "AbortError") return;
         setData(null);
         setError(
-          e instanceof ApiError && e.status === 404
+          e instanceof ApiError && (e.status === 404 || e.status === 400)
             ? "Member not found."
             : "Failed to load member",
         );
