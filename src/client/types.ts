@@ -446,6 +446,8 @@ export interface MFLNewStandingsRow {
   playerId: number;
   displayName: string;
   officialTotal: number;
+  /** Previous rank minus current rank; null with no previous league row. */
+  movement: number | null;
 }
 
 export interface MFLNewSnapshot {

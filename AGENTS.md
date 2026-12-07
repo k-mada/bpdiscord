@@ -58,7 +58,7 @@ Columns live in `src/server/db/schema.ts`; the SQL migrations are the source of 
 
 **MFL (`/api/mfl`)**
 
-- `MFLFilms` is the season catalogue. **No write endpoint**: it is loaded through Supabase Studio CSV import, so the `mfl_films_price_non_negative` CHECK is the only guard on `price`. No FK to `Films` (a film may not be scraped yet). No season key; rollover is a manual truncate.
+- `MFLFilms` is the season catalogue. **No write endpoint**: it is loaded through Supabase Studio CSV import, so the `mfl_films_price_non_negative` CHECK is the only guard on `price`. No FK to `Films` (a film may not be scraped yet). No season key; rollover is a manual truncate. Vulture titles match on `coalesce(vulture_title, title)` (unique); set `vulture_title` in Studio only where Vulture spells a film differently.
 - `MFLRosters`: many per user, cap **10** enforced in `dbCreateRoster` under a per-user `pg_advisory_xact_lock`. At most one `is_official` per user (partial unique index); `setOfficialRoster` clears then sets in one transaction.
 - `MFLUserPicks` keyed `(roster_id, film_slug)`. `roster_id` cascades; `film_slug` → `MFLFilms` is **`ON DELETE RESTRICT`**, so fixing a mistyped slug cannot wipe rosters. No `lbusername` column; ownership goes through `MFLRosters`.
 - `MFLScoringMetrics.award_date` is required when `is_event_dated` by a `NOT VALID` CHECK: old undated rows stay, but any update to one must supply a date.
@@ -67,9 +67,10 @@ Columns live in `src/server/db/schema.ts`; the SQL migrations are the source of 
 
 **`mflv_*` (`/mfl-new`, scored from Vulture's leaderboard feed)** — written only by the worker (service role); RLS on, no policies.
 
-- `mflv_snapshots`: one row per distinct feed body (unique `content_hash`); raw body gzipped in private bucket `mflv-raw`. **Reads must filter `load_status = 'complete'`.** A retry deletes a leftover `loading` snapshot first.
+- `mflv_snapshots`: one row per distinct feed body (unique `content_hash`); raw body gzipped in private bucket `mflv-raw`. **Reads must filter `load_status = 'complete'`.** A retry deletes a leftover `loading` snapshot first. A repeat fetch bumps `last_seen_at`, and "latest" orders by it, so an A→B→A revert shows A. `solved_at` / `solve_error` record the per-film solve.
+- `mflv_snapshot_film_points`: solved points per `(snapshot_id, vulture_title)`; `points` NULL where the rosters cannot separate a film.
 - `mflv_players`: surrogate identity, matched by the worker (name + film set, then name, then film set), never keyed on the name. Old spellings in `mflv_player_aliases`. `first_seen`/`last_seen` FKs do **not** cascade: the worker deletes its new players before deleting a `loading` snapshot.
-- `mflv_snapshot_players`: league membership is `btrim(league_name) = 'bigpicdiscord'`, case-sensitive.
+- `mflv_snapshot_players`: league membership is `btrim(league_name) = 'bigpicdiscord'`, case-sensitive. The partial index `mflv_snapshot_players_bigpicdiscord` applies only when queries write that predicate as a literal, not a bind parameter.
 - `mflv_jobs`: one running `vulture_snapshot` job (partial unique index). `started_by` is nullable for scheduled runs. `kind = vulture_wayback` is reserved and unused.
 
 ## API — the non-obvious parts
@@ -83,7 +84,7 @@ Routes: `src/server/routes/`, mounted in `src/server/server.ts`.
 - `/api/admin/users` (admin): lists accounts and unclaimed profiles as a `kind`-tagged union. `POST /profiles` is `INSERT … DO NOTHING`, so an existing row is a 409 and a Discord member is never flipped to non-Discord. Changing a profile's username **deletes and recreates** it, because the `ON UPDATE CASCADE` rename would carry the old person's films across. To delete a profile, the UI must use `DELETE /profiles/:lbusername`; `DELETE /by-lbusername/:lbusername` also deletes the login account.
 - `/api/events` is the reference for a mixed public/admin router: middleware **per route**, not `router.use`.
 - `/api/mfl-new` (beside `/api/mfl` until cutover):
-  - `GET /standings` (public) reads the latest **complete** snapshot; `snapshot: null` before the first.
+  - `GET /standings` (public) reads the latest **complete** snapshot; `snapshot: null` before the first. `movement` compares with the newest earlier snapshot whose league `(player, score)` rows differ, so a feed change outside the league does not reset it.
   - `POST /internal/schedule/vulture-snapshot`: no JWT; `verifyCronSecret` (`middleware/cronAuth.ts`) checks `Bearer ${CRON_SECRET}` timing-safe, 401 if unset. An already-running job answers **200** `skipped: "already_running"` so the schedule run does not show as failed.
   - `/admin/jobs/*` (admin): start, read, cancel. Start is 409 on a running job, but a row idle over `MFLV_STALE_RUNNING_MS` (30 min) is marked failed and the start retried once. Read and cancel are not owner-scoped, so an admin can clear a stuck scheduled job.
   - The Vercel Schedule `vulture-snapshot` (`vercel.json` `schedules`, not `crons`) POSTs hourly. **`CRON_SECRET` is required in production**: ≥ 16 chars, no trailing newline, takes effect only after a redeploy. Vercel does not verify the path, so the middleware is the only gate.

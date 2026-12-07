@@ -151,9 +151,7 @@ export const mflFilmSummaryColumns: ColumnDef<MFLCatalogueFilm>[] = [
     sortKey: "releaseDate",
     customSort: (a, b) => compareNullable(a.releaseDate, b.releaseDate),
     renderColumn: (film) =>
-      film.releaseDate === null
-        ? TBA
-        : renderReleaseDate(film.releaseDate),
+      film.releaseDate === null ? TBA : renderReleaseDate(film.releaseDate),
   },
   {
     key: "price",
@@ -187,6 +185,34 @@ export const mflNewStandingsColumns: ColumnDef<MFLNewStandingsRow>[] = [
     label: "#",
     sortKey: "rank",
     customSort: (a, b) => a.rank - b.rank,
+  },
+  {
+    key: "movement",
+    label: "Rank change",
+    customLabel: () => (
+      <>
+        <span aria-hidden="true">Δ</span>
+        <span className="sr-only">Rank change</span>
+      </>
+    ),
+    sortKey: "movement",
+    customSort: (a, b) => compareNullable(a.movement, b.movement),
+    renderColumn: ({ movement }) => {
+      if (!movement) {
+        return <span className="text-letterboxd-text-muted">—</span>;
+      }
+      const up = movement > 0;
+      return (
+        <span
+          role="img"
+          aria-label={`${up ? "up" : "down"} ${Math.abs(movement)}`}
+          className={up ? "text-letterboxd-success" : "text-letterboxd-error"}
+        >
+          {up ? "▲" : "▼"}
+          {Math.abs(movement)}
+        </span>
+      );
+    },
   },
   {
     key: "displayName",

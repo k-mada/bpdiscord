@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import MflNewPage from "../components/MflNew/MflNewPage";
 import { useMflNewStandings } from "../hooks/useMflNewStandings";
-import type { MFLNewStandings } from "../types";
+import type { MFLNewStandings, MFLNewStandingsRow } from "../types";
 
 vi.mock("../hooks/useMflNewStandings");
 vi.mock("../contexts/AuthContext", () => ({
@@ -22,6 +22,20 @@ function standings(over: Partial<MFLNewStandings> = {}): MFLNewStandings {
     ...over,
   };
 }
+
+const row = (
+  playerId: number,
+  rank: number,
+  displayName: string,
+  officialTotal: number,
+  movement: number | null = null,
+): MFLNewStandingsRow => ({
+  rank,
+  playerId,
+  displayName,
+  officialTotal,
+  movement,
+});
 
 type HookResult = ReturnType<typeof useMflNewStandings>;
 
@@ -56,9 +70,9 @@ describe("MflNewPage", () => {
     renderPage(
       standings({
         rows: [
-          { rank: 1, playerId: 1, displayName: "Rooney", officialTotal: 1500 },
-          { rank: 2, playerId: 2, displayName: "Ada", officialTotal: 90 },
-          { rank: 2, playerId: 3, displayName: "Bo", officialTotal: 90 },
+          row(1, 1, "Rooney", 1500),
+          row(2, 2, "Ada", 90),
+          row(3, 2, "Bo", 90),
         ],
       }),
     );
@@ -70,10 +84,33 @@ describe("MflNewPage", () => {
         .map((c) => c.textContent),
     );
     expect(cells).toEqual([
-      ["1", "Rooney", (1500).toLocaleString()],
-      ["2", "Ada", "90"],
-      ["2", "Bo", "90"],
+      ["1", "—", "Rooney", (1500).toLocaleString()],
+      ["2", "—", "Ada", "90"],
+      ["2", "—", "Bo", "90"],
     ]);
+  });
+
+  it("renders rank change as an arrow with a spoken direction", () => {
+    renderPage(
+      standings({
+        rows: [
+          row(1, 1, "A", 40, 2),
+          row(2, 2, "B", 30, -1),
+          row(3, 3, "C", 20, 0),
+          row(4, 4, "D", 10),
+        ],
+      }),
+    );
+    const changes = screen
+      .getAllByRole("row")
+      .slice(1)
+      .map((r) => within(r).getAllByRole("cell")[1]?.textContent);
+    expect(changes).toEqual(["▲2", "▼1", "—", "—"]);
+    expect(screen.getByRole("img", { name: "up 2" })).toHaveTextContent("▲2");
+    expect(screen.getByRole("img", { name: "down 1" })).toHaveTextContent("▼1");
+    expect(
+      screen.getByRole("columnheader", { name: /rank change/i }),
+    ).toBeInTheDocument();
   });
 
   it('shows "Vulture update Dec 3" when vultureUpdatedOn is 2026-12-03', () => {
@@ -110,9 +147,7 @@ describe("MflNewPage", () => {
   it("keeps the previous rows visible while a refetch is loading", () => {
     renderPage(
       standings({
-        rows: [
-          { rank: 1, playerId: 1, displayName: "Rooney", officialTotal: 1500 },
-        ],
+        rows: [row(1, 1, "Rooney", 1500)],
       }),
       { loading: true },
     );

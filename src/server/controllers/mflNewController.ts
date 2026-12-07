@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq, sql, type SQL } from "drizzle-orm";
 import { db } from "../db";
-import { mflvSnapshots } from "../db/schema";
+import { mflvSnapshots, type MflvSnapshot } from "../db/schema";
 
 export const MFL_LEAGUE_NAME = "bigpicdiscord";
 
@@ -18,21 +18,26 @@ export interface LeagueStandings {
     playerId: number;
     displayName: string;
     officialTotal: number;
+    /** Previous rank minus current rank; null with no previous league row. */
+    movement: number | null;
   }>;
 }
 
-export async function dbGetLeagueStandings(): Promise<LeagueStandings> {
+// A literal, not a bind parameter, so the planner can use the partial league index.
+const IN_LEAGUE = sql.raw(`btrim(league_name) = '${MFL_LEAGUE_NAME}'`);
+
+/** The complete snapshot with the newest `last_seen_at`. */
+export async function dbLatestCompleteSnapshot(): Promise<MflvSnapshot | undefined> {
   const [latest] = await db
     .select()
     .from(mflvSnapshots)
     .where(eq(mflvSnapshots.loadStatus, "complete"))
-    .orderBy(desc(mflvSnapshots.capturedAt))
+    .orderBy(desc(mflvSnapshots.lastSeenAt), desc(mflvSnapshots.id))
     .limit(1);
+  return latest;
+}
 
-  if (!latest) {
-    return { league: MFL_LEAGUE_NAME, snapshot: null, rows: [] };
-  }
-
+async function leagueRanks(snapshotId: number) {
   const result = await db.execute<{
     rank: number;
     player_id: number;
@@ -44,10 +49,49 @@ export async function dbGetLeagueStandings(): Promise<LeagueStandings> {
            display_name,
            score
     FROM mflv_snapshot_players
-    WHERE snapshot_id = ${latest.id}
-      AND btrim(league_name) = ${MFL_LEAGUE_NAME}
+    WHERE snapshot_id = ${snapshotId} AND ${IN_LEAGUE}
     ORDER BY rank, display_name
   `);
+  return Array.from(result, (r) => ({
+    rank: Number(r.rank),
+    playerId: Number(r.player_id),
+    displayName: r.display_name,
+    officialTotal: Number(r.score),
+  }));
+}
+
+/** The newest earlier snapshot whose league scores differ, so a feed change outside
+ * the league does not reset movement. */
+async function previousLeagueUpdate(latestId: number): Promise<number | null> {
+  const league = (snapshotId: SQL) => sql`
+    SELECT player_id, score FROM mflv_snapshot_players
+    WHERE snapshot_id = ${snapshotId} AND ${IN_LEAGUE}`;
+  const result = await db.execute<{ id: number }>(sql`
+    SELECT s.id FROM mflv_snapshots s
+    WHERE s.load_status = 'complete'
+      AND s.id <> ${latestId}
+      AND (EXISTS (${league(sql`s.id`)} EXCEPT ${league(sql`${latestId}`)})
+        OR EXISTS (${league(sql`${latestId}`)} EXCEPT ${league(sql`s.id`)}))
+    ORDER BY s.last_seen_at DESC, s.id DESC
+    LIMIT 1
+  `);
+  const [row] = Array.from(result);
+  return row ? Number(row.id) : null;
+}
+
+export async function dbGetLeagueStandings(): Promise<LeagueStandings> {
+  const latest = await dbLatestCompleteSnapshot();
+
+  if (!latest) {
+    return { league: MFL_LEAGUE_NAME, snapshot: null, rows: [] };
+  }
+
+  const [rows, previousId] = await Promise.all([
+    leagueRanks(latest.id),
+    previousLeagueUpdate(latest.id),
+  ]);
+  const previousRows = previousId === null ? [] : await leagueRanks(previousId);
+  const previousRank = new Map(previousRows.map((r) => [r.playerId, r.rank]));
 
   return {
     league: MFL_LEAGUE_NAME,
@@ -57,12 +101,10 @@ export async function dbGetLeagueStandings(): Promise<LeagueStandings> {
       vultureUpdatedOn: latest.vultureUpdatedOn,
       source: latest.source as "live" | "wayback",
     },
-    rows: Array.from(result, (r) => ({
-      rank: Number(r.rank),
-      playerId: Number(r.player_id),
-      displayName: r.display_name,
-      officialTotal: Number(r.score),
-    })),
+    rows: rows.map((r) => {
+      const before = previousRank.get(r.playerId);
+      return { ...r, movement: before === undefined ? null : before - r.rank };
+    }),
   };
 }
 

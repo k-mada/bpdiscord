@@ -29,6 +29,7 @@ import {
   mflvPlayers,
   mflvPlayerAliases,
   mflvSnapshotPlayers,
+  mflvSnapshotFilmPoints,
 } from '../db/schema';
 import {
   testUsers,
@@ -43,6 +44,7 @@ import {
  */
 export async function cleanDatabase(): Promise<void> {
   // Delete in reverse order of dependencies
+  await db.delete(mflvSnapshotFilmPoints).where(sql`1=1`);
   await db.delete(mflvSnapshotPlayers).where(sql`1=1`);
   await db.delete(mflvPlayerAliases).where(sql`1=1`);
   await db.delete(mflvPlayers).where(sql`1=1`);
