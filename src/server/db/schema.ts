@@ -156,10 +156,14 @@ export const mflFilms = pgTable(
     title: text('title').notNull(),
     releaseDate: date('release_date'),
     price: integer('price'),
+    vultureTitle: text('vulture_title'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [check('mfl_films_price_non_negative', sql`${table.price} >= 0`)]
+  (table) => [
+    check('mfl_films_price_non_negative', sql`${table.price} >= 0`),
+    uniqueIndex('mfl_films_vulture_key').on(sql`coalesce(${table.vultureTitle}, ${table.title})`),
+  ]
 );
 
 export const mflRosters = pgTable(
@@ -542,10 +546,13 @@ export const mflvSnapshots = pgTable(
     playerCount: integer('player_count').notNull(),
     loadStatus: text('load_status').notNull(),
     jobId: uuid('job_id').references(() => mflvJobs.id, { onDelete: 'set null' }),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).defaultNow().notNull(),
+    solvedAt: timestamp('solved_at', { withTimezone: true }),
+    solveError: text('solve_error'),
   },
   (table) => [
-    index('mflv_snapshots_complete_captured')
-      .on(table.capturedAt.desc())
+    index('mflv_snapshots_complete_last_seen')
+      .on(table.lastSeenAt.desc())
       .where(sql`${table.loadStatus} = 'complete'`),
   ]
 );
@@ -601,7 +608,22 @@ export const mflvSnapshotPlayers = pgTable(
   (table) => [
     primaryKey({ columns: [table.snapshotId, table.playerId] }),
     index('mflv_snapshot_players_league').on(table.snapshotId, table.leagueName),
+    index('mflv_snapshot_players_bigpicdiscord')
+      .on(table.snapshotId)
+      .where(sql`btrim(${table.leagueName}) = 'bigpicdiscord'`),
   ]
+);
+
+export const mflvSnapshotFilmPoints = pgTable(
+  'mflv_snapshot_film_points',
+  {
+    snapshotId: bigint('snapshot_id', { mode: 'number' })
+      .notNull()
+      .references(() => mflvSnapshots.id, { onDelete: 'cascade' }),
+    vultureTitle: text('vulture_title').notNull(),
+    points: integer('points'),
+  },
+  (table) => [primaryKey({ columns: [table.snapshotId, table.vultureTitle] })]
 );
 
 export type MflvJob = typeof mflvJobs.$inferSelect;
@@ -609,3 +631,4 @@ export type MflvSnapshot = typeof mflvSnapshots.$inferSelect;
 export type MflvPlayer = typeof mflvPlayers.$inferSelect;
 export type MflvPlayerAlias = typeof mflvPlayerAliases.$inferSelect;
 export type MflvSnapshotPlayer = typeof mflvSnapshotPlayers.$inferSelect;
+export type MflvSnapshotFilmPoint = typeof mflvSnapshotFilmPoints.$inferSelect;

@@ -16,7 +16,7 @@ const mockStandings: MFLNewStandings = {
     vultureUpdatedOn: "2026-12-03",
     source: "live",
   },
-  rows: [{ rank: 1, playerId: 7, displayName: "Rooney", officialTotal: 143 }],
+  rows: [{ rank: 1, playerId: 7, displayName: "Rooney", officialTotal: 143, movement: null }],
 };
 
 describe("useMflNewStandings", () => {
