@@ -12,6 +12,7 @@ import MovieSwapPage from "./components/MovieSwapPage";
 import MFLAdmin from "./components/MovieFantasyLeague/Admin";
 import MovieFantasyLeague from "./components/MovieFantasyLeague/Dashboard";
 import MflNewPage from "./components/MflNew/MflNewPage";
+import MflNewMemberPage from "./components/MflNew/MflNewMemberPage";
 import MflMovies from "./components/MovieFantasyLeague/Movies";
 import ScoringReference from "./components/MovieFantasyLeague/ScoringReference";
 import FilmBreakdown from "./components/MovieFantasyLeague/FilmBreakdown";
@@ -40,6 +41,7 @@ function App() {
           <Route index element={<Stats />} />
           <Route path="/mfl" element={<MovieFantasyLeague />} />
           <Route path="/mfl-new" element={<MflNewPage />} />
+          <Route path="/mfl-new/member/:playerId" element={<MflNewMemberPage />} />
           <Route path="/mfl/movies" element={<MflMovies />} />
           <Route path="/mfl/scoring-reference" element={<ScoringReference />} />
           <Route path="/mfl/film/:filmSlug" element={<FilmBreakdown />} />

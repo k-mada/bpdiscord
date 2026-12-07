@@ -18,6 +18,7 @@ import {
   MFLRosterView,
   MFLLeaderboards,
   MFLNewStandings,
+  MFLNewMemberRoster,
   AwardShow,
   EventSummary,
   EventData,
@@ -307,6 +308,16 @@ class ApiService {
   ): Promise<ApiResponse<MFLNewStandings>> {
     return this.request<MFLNewStandings>(
       "/mfl-new/standings",
+      signal ? { signal } : {},
+    );
+  }
+
+  async getMflNewMember(
+    playerId: number,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<MFLNewMemberRoster>> {
+    return this.request<MFLNewMemberRoster>(
+      `/mfl-new/members/${playerId}`,
       signal ? { signal } : {},
     );
   }

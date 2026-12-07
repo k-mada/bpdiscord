@@ -5,6 +5,7 @@ import type {
   MFLCatalogueFilm,
   MFLLeaderboardEntry,
   MFLNewStandingsRow,
+  MFLNewMemberFilm,
 } from "../../types";
 import type { SwapFilm } from "../../../shared/types";
 import StarRating from "../StarRating";
@@ -219,6 +220,9 @@ export const mflNewStandingsColumns: ColumnDef<MFLNewStandingsRow>[] = [
     label: "Member",
     sortKey: "displayName",
     customSort: (a, b) => a.displayName.localeCompare(b.displayName),
+    renderColumn: (row) => (
+      <Link to={`/mfl-new/member/${row.playerId}`}>{row.displayName}</Link>
+    ),
   },
   {
     key: "officialTotal",
@@ -226,5 +230,37 @@ export const mflNewStandingsColumns: ColumnDef<MFLNewStandingsRow>[] = [
     sortKey: "officialTotal",
     customSort: (a, b) => a.officialTotal - b.officialTotal,
     renderColumn: (row) => row.officialTotal.toLocaleString(),
+  },
+];
+
+const muted = <span className="text-letterboxd-text-muted">—</span>;
+
+export const mflNewRosterColumns: ColumnDef<MFLNewMemberFilm>[] = [
+  {
+    key: "vultureTitle",
+    label: "Film",
+    sortKey: "vultureTitle",
+    customSort: (a, b) => a.vultureTitle.localeCompare(b.vultureTitle),
+    renderColumn: (film) =>
+      film.filmSlug ? (
+        <Link to={`/mfl/film/${film.filmSlug}`}>{film.vultureTitle}</Link>
+      ) : (
+        film.vultureTitle
+      ),
+  },
+  {
+    key: "price",
+    label: "Price",
+    sortKey: "price",
+    customSort: (a, b) => compareNullable(a.price, b.price),
+    renderColumn: ({ price }) => (price === null ? muted : `$${price}`),
+  },
+  {
+    key: "points",
+    label: "Points",
+    sortKey: "points",
+    customSort: (a, b) => compareNullable(a.points, b.points),
+    renderColumn: ({ points }) =>
+      points === null ? muted : points.toLocaleString(),
   },
 ];

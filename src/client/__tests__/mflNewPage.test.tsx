@@ -90,6 +90,14 @@ describe("MflNewPage", () => {
     ]);
   });
 
+  it("links each member to their roster page", () => {
+    renderPage(standings({ rows: [row(7, 1, "Rooney", 1500)] }));
+    expect(screen.getByRole("link", { name: "Rooney" })).toHaveAttribute(
+      "href",
+      "/mfl-new/member/7",
+    );
+  });
+
   it("renders rank change as an arrow with a spoken direction", () => {
     renderPage(
       standings({
