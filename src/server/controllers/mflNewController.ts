@@ -23,14 +23,18 @@ export interface LeagueStandings {
   }>;
 }
 
-/** Complete snapshots, newest `last_seen_at` first. */
-export async function dbLatestCompleteSnapshots(limit: number): Promise<MflvSnapshot[]> {
-  return db
+// A literal, not a bind parameter, so the planner can use the partial league index.
+const IN_LEAGUE = sql.raw(`btrim(league_name) = '${MFL_LEAGUE_NAME}'`);
+
+/** The complete snapshot with the newest `last_seen_at`. */
+export async function dbLatestCompleteSnapshot(): Promise<MflvSnapshot | undefined> {
+  const [latest] = await db
     .select()
     .from(mflvSnapshots)
     .where(eq(mflvSnapshots.loadStatus, "complete"))
-    .orderBy(desc(mflvSnapshots.lastSeenAt))
-    .limit(limit);
+    .orderBy(desc(mflvSnapshots.lastSeenAt), desc(mflvSnapshots.id))
+    .limit(1);
+  return latest;
 }
 
 async function leagueRanks(snapshotId: number) {
@@ -45,8 +49,7 @@ async function leagueRanks(snapshotId: number) {
            display_name,
            score
     FROM mflv_snapshot_players
-    WHERE snapshot_id = ${snapshotId}
-      AND btrim(league_name) = ${MFL_LEAGUE_NAME}
+    WHERE snapshot_id = ${snapshotId} AND ${IN_LEAGUE}
     ORDER BY rank, display_name
   `);
   return Array.from(result, (r) => ({
@@ -59,17 +62,16 @@ async function leagueRanks(snapshotId: number) {
 
 /** The newest earlier snapshot whose league scores differ, so a feed change outside
  * the league does not reset movement. */
-async function previousLeagueUpdate(latest: MflvSnapshot): Promise<number | null> {
+async function previousLeagueUpdate(latestId: number): Promise<number | null> {
   const league = (snapshotId: SQL) => sql`
     SELECT player_id, score FROM mflv_snapshot_players
-    WHERE snapshot_id = ${snapshotId} AND btrim(league_name) = ${MFL_LEAGUE_NAME}`;
+    WHERE snapshot_id = ${snapshotId} AND ${IN_LEAGUE}`;
   const result = await db.execute<{ id: number }>(sql`
     SELECT s.id FROM mflv_snapshots s
     WHERE s.load_status = 'complete'
-      AND s.id <> ${latest.id}
-      AND s.last_seen_at <= ${latest.lastSeenAt.toISOString()}
-      AND (EXISTS (${league(sql`s.id`)} EXCEPT ${league(sql`${latest.id}`)})
-        OR EXISTS (${league(sql`${latest.id}`)} EXCEPT ${league(sql`s.id`)}))
+      AND s.id <> ${latestId}
+      AND (EXISTS (${league(sql`s.id`)} EXCEPT ${league(sql`${latestId}`)})
+        OR EXISTS (${league(sql`${latestId}`)} EXCEPT ${league(sql`s.id`)}))
     ORDER BY s.last_seen_at DESC, s.id DESC
     LIMIT 1
   `);
@@ -78,17 +80,17 @@ async function previousLeagueUpdate(latest: MflvSnapshot): Promise<number | null
 }
 
 export async function dbGetLeagueStandings(): Promise<LeagueStandings> {
-  const [latest] = await dbLatestCompleteSnapshots(1);
+  const latest = await dbLatestCompleteSnapshot();
 
   if (!latest) {
     return { league: MFL_LEAGUE_NAME, snapshot: null, rows: [] };
   }
 
-  const previousId = await previousLeagueUpdate(latest);
-  const [rows, previousRows] = await Promise.all([
+  const [rows, previousId] = await Promise.all([
     leagueRanks(latest.id),
-    previousId === null ? [] : leagueRanks(previousId),
+    previousLeagueUpdate(latest.id),
   ]);
+  const previousRows = previousId === null ? [] : await leagueRanks(previousId);
   const previousRank = new Map(previousRows.map((r) => [r.playerId, r.rank]));
 
   return {

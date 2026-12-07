@@ -156,11 +156,14 @@ export const mflFilms = pgTable(
     title: text('title').notNull(),
     releaseDate: date('release_date'),
     price: integer('price'),
-    vultureTitle: text('vulture_title').unique('mfl_films_vulture_title_key'),
+    vultureTitle: text('vulture_title'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [check('mfl_films_price_non_negative', sql`${table.price} >= 0`)]
+  (table) => [
+    check('mfl_films_price_non_negative', sql`${table.price} >= 0`),
+    uniqueIndex('mfl_films_vulture_key').on(sql`coalesce(${table.vultureTitle}, ${table.title})`),
+  ]
 );
 
 export const mflRosters = pgTable(
@@ -605,6 +608,9 @@ export const mflvSnapshotPlayers = pgTable(
   (table) => [
     primaryKey({ columns: [table.snapshotId, table.playerId] }),
     index('mflv_snapshot_players_league').on(table.snapshotId, table.leagueName),
+    index('mflv_snapshot_players_bigpicdiscord')
+      .on(table.snapshotId)
+      .where(sql`btrim(${table.leagueName}) = 'bigpicdiscord'`),
   ]
 );
 

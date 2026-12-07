@@ -19,5 +19,8 @@ CREATE TABLE public.mflv_snapshot_film_points (
 );
 ALTER TABLE public.mflv_snapshot_film_points ENABLE ROW LEVEL SECURITY;
 
-ALTER TABLE public."MFLFilms" ADD COLUMN vulture_title text CONSTRAINT mfl_films_vulture_title_key UNIQUE;
-UPDATE public."MFLFilms" SET vulture_title = title;
+-- vulture_title overrides title only where Vulture spells the film differently.
+ALTER TABLE public."MFLFilms" ADD COLUMN vulture_title text;
+CREATE UNIQUE INDEX mfl_films_vulture_key ON public."MFLFilms" (coalesce(vulture_title, title));
+
+CREATE INDEX mflv_snapshot_players_bigpicdiscord ON public.mflv_snapshot_players (snapshot_id) WHERE btrim(league_name) = 'bigpicdiscord';

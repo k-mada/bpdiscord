@@ -15,7 +15,7 @@
 - **Solved points live per snapshot** in `mflv_snapshot_film_points`, keyed by Vulture title, not in the spec's `mflv_film_points`. That table holds the box-office/awards split by date, which needs M3's box office; it will read these rows as its `official` basis.
 - **Undetermined films store `points = NULL`.** Films that are never owned, or only ever owned together, cannot be separated (spec finding 1). The minimum-norm `lstsq` value for them is arbitrary, so it is not shown.
 - **Revert handling uses `last_seen_at`**, not a second row per content: `content_hash` stays unique, a duplicate fetch bumps `last_seen_at`, and every "latest"/"previous" read orders by it. A→B→A then shows A, with movement against B.
-- **Title mapping is exact.** On 2026-12-06, 215 of 221 Vulture titles equal `MFLFilms.title`; 1 is a retitle (`The Adventures of Cliff Booth` → `The Further Misadventures of Cliff Booth`); 5 have no `MFLFilms` row. The migration copies `title` into `vulture_title`; the retitle and future misses are fixed in Supabase Studio, like every `MFLFilms` edit. Unmapped titles are listed for admins, never dropped.
+- **Title mapping is exact.** On 2026-12-06, 215 of 221 Vulture titles equal `MFLFilms.title`; 1 is a retitle (`The Adventures of Cliff Booth` → `The Further Misadventures of Cliff Booth`); 5 have no `MFLFilms` row. Films match on `coalesce(vulture_title, title)`, so `vulture_title` is set only for the retitle and future misses, in Supabase Studio, like every `MFLFilms` edit. Unmapped titles are listed for admins, never dropped.
 
 ## Global Constraints
 
@@ -52,9 +52,9 @@
 - Modify: `AGENTS.md` (mflv schema notes; migration list)
 
 **Interfaces:**
-- Produces: columns `mflv_snapshots.last_seen_at timestamptz NOT NULL`, `solved_at timestamptz NULL`, `solve_error text NULL`; table `mflv_snapshot_film_points (snapshot_id bigint REFERENCES mflv_snapshots(id) ON DELETE CASCADE, vulture_title text NOT NULL, points integer NULL, PRIMARY KEY (snapshot_id, vulture_title))`; column `"MFLFilms".vulture_title text UNIQUE NULL`. Drizzle: `mflvSnapshotFilmPoints`, `MflvSnapshotFilmPoint`, `mflvSnapshots.lastSeenAt/solvedAt/solveError`, `mflFilms.vultureTitle`.
+- Produces: columns `mflv_snapshots.last_seen_at timestamptz NOT NULL`, `solved_at timestamptz NULL`, `solve_error text NULL`; table `mflv_snapshot_film_points (snapshot_id bigint REFERENCES mflv_snapshots(id) ON DELETE CASCADE, vulture_title text NOT NULL, points integer NULL, PRIMARY KEY (snapshot_id, vulture_title))`; column `"MFLFilms".vulture_title text NULL` with unique index `mfl_films_vulture_key (coalesce(vulture_title, title))`; partial index `mflv_snapshot_players_bigpicdiscord (snapshot_id) WHERE btrim(league_name) = 'bigpicdiscord'`. Drizzle: `mflvSnapshotFilmPoints`, `MflvSnapshotFilmPoint`, `mflvSnapshots.lastSeenAt/solvedAt/solveError`, `mflFilms.vultureTitle`.
 
-- [ ] **Step 1:** Write the migration: add `last_seen_at` nullable, `UPDATE … SET last_seen_at = captured_at`, then `SET NOT NULL` + `DEFAULT now()`; replace index `mflv_snapshots_complete_captured` with `mflv_snapshots_complete_last_seen (last_seen_at DESC) WHERE load_status = 'complete'`; add `solved_at`, `solve_error`; create `mflv_snapshot_film_points` with RLS enabled; add `vulture_title` with a unique constraint and `UPDATE "MFLFilms" SET vulture_title = title`.
+- [ ] **Step 1:** Write the migration: add `last_seen_at` nullable, `UPDATE … SET last_seen_at = captured_at`, then `SET NOT NULL` + `DEFAULT now()`; replace index `mflv_snapshots_complete_captured` with `mflv_snapshots_complete_last_seen (last_seen_at DESC) WHERE load_status = 'complete'`; add `solved_at`, `solve_error`; create `mflv_snapshot_film_points` with RLS enabled; add nullable `vulture_title` with the unique `coalesce` index; add the partial league index.
 - [ ] **Step 2:** Mirror in `schema.ts`; update `cleanDatabase`.
 - [ ] **Step 3:** Run `supabase db reset && cd src/server && yarn test`. Expected: all pass.
 - [ ] **Step 4:** Update `AGENTS.md`; commit `feat(mfl-new): film points schema, last_seen_at, vulture_title (bpdiscord-uytw.2)`.
@@ -67,7 +67,7 @@
 
 **Interfaces:**
 - Consumes: A1 columns.
-- Produces: `dbLatestCompleteSnapshots(limit: number): Promise<MflvSnapshot[]>` (ordered `last_seen_at DESC`); `LeagueStandings.rows[i].movement: number | null`.
+- Produces: `dbLatestCompleteSnapshot(): Promise<MflvSnapshot | undefined>` (newest `last_seen_at`); `LeagueStandings.rows[i].movement: number | null`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -182,7 +182,7 @@ determined = np.linalg.norm(null, axis=0) < 1e-9   # all True when null is empty
 - Test: `src/server/__tests__/mflNewMembersController.test.ts`
 
 **Interfaces:**
-- Consumes: A2 `dbLatestCompleteSnapshots`.
+- Consumes: A2 `dbLatestCompleteSnapshot`.
 - Produces: `dbGetMember(playerId: number): Promise<MemberRoster | null>`; route `GET /members/:playerId` (public, `mflNewLimiter`, `validateIntParam("playerId")`) → `{ data: MemberRoster }`, 404 when null.
 
 ```ts
@@ -199,7 +199,7 @@ export interface MemberRoster {
 
 - [ ] **Step 1: Write the failing tests**: mapped film carries slug + price; unmapped title has `filmSlug: null`, `price: null`; undetermined film `points: null`; unsolved snapshot → `pointsAvailable: false`, every `points: null`; films ordered points desc, nulls last, then title; unknown id → `null`; non-league player in the snapshot → returned. Route test: `GET /members/:playerId` is listed with the limiter and int validator.
 - [ ] **Step 2:** Run `yarn test mflNewMembers mflNewRoutes`. Expected: FAIL.
-- [ ] **Step 3:** Implement: player's row in the latest snapshot joined to `mflv_players.films`; `unnest(films)` left-joined to `mflv_snapshot_film_points` and to `"MFLFilms"` on `vulture_title`.
+- [ ] **Step 3:** Implement: player's row in the latest snapshot joined to `mflv_players.films`; `unnest(films)` left-joined to `mflv_snapshot_film_points` and to `"MFLFilms"` on `coalesce(vulture_title, title)`.
 - [ ] **Step 4:** Run tests. Expected: PASS. Commit.
 
 ### Task C2: `GET /admin/unmapped-titles`
@@ -209,7 +209,7 @@ export interface MemberRoster {
 - Test: `src/server/__tests__/mflNewMembersController.test.ts`
 
 **Interfaces:**
-- Produces: `dbUnmappedTitles(): Promise<string[]>` — distinct titles across all players in the latest complete snapshot with no `"MFLFilms".vulture_title` match, sorted; route `GET /admin/unmapped-titles` (`authenticateToken`, `authorizeAdmin`) → `{ data: string[] }`.
+- Produces: `dbUnmappedTitles(): Promise<string[]>` — distinct titles across all players in the latest complete snapshot with no `"MFLFilms"` match on `coalesce(vulture_title, title)`, sorted; route `GET /admin/unmapped-titles` (`authenticateToken`, `authorizeAdmin`) → `{ data: string[] }`.
 
 - [ ] **Step 1: Write the failing tests**: returns only unmatched titles, sorted; `[]` before any snapshot. Route test: admin-only, auth before admin.
 - [ ] **Step 2–4:** Fail → implement → pass. Commit; open PR C.
