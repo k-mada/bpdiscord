@@ -8,9 +8,12 @@ import type { MFLNewSnapshot } from "../../types";
 
 const MONTH_DAY = { month: "short", day: "numeric" } as const;
 
+export const vultureUpdateLabel = (isoDate: string) =>
+  `Vulture update ${formatPlainDate(isoDate, MONTH_DAY)}`;
+
 const snapshotSubline = (snapshot: MFLNewSnapshot) =>
   snapshot.vultureUpdatedOn
-    ? `Vulture update ${formatPlainDate(snapshot.vultureUpdatedOn, MONTH_DAY)}`
+    ? vultureUpdateLabel(snapshot.vultureUpdatedOn)
     : `Captured ${new Date(snapshot.capturedAt).toLocaleDateString("en-US", MONTH_DAY)}`;
 
 const MflNewPage = () => {

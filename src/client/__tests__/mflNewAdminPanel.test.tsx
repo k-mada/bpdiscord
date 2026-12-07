@@ -9,7 +9,7 @@ import type { MflvJob, MflvJobKind } from "../types";
 vi.mock("../hooks/useMflvJob");
 vi.mock("../contexts/AuthContext", () => ({ useAuth: vi.fn() }));
 vi.mock("../services/api", () => ({
-  apiService: { getLatestMflvJobs: vi.fn() },
+  apiService: { getLatestMflvJobs: vi.fn(), getMflNewUnmappedTitles: vi.fn() },
 }));
 
 const makeJob = (over: Partial<MflvJob> = {}): MflvJob => ({
@@ -50,6 +50,10 @@ function mockLatest(latest: Partial<Record<MflvJobKind, MflvJob | null>> = {}) {
   });
 }
 
+function mockUnmapped(titles: string[]) {
+  vi.mocked(apiService.getMflNewUnmappedTitles).mockResolvedValue({ data: titles });
+}
+
 const asRole = (role: string | null) =>
   vi.mocked(useAuth).mockReturnValue({
     token: "t",
@@ -62,6 +66,7 @@ describe("MflNewAdminPanel", () => {
     asRole("admin");
     mockHook(hookState());
     mockLatest();
+    mockUnmapped([]);
   });
 
   it("is hidden for non-admins", () => {
@@ -225,5 +230,39 @@ describe("MflNewAdminPanel", () => {
     vi.mocked(apiService.getLatestMflvJobs).mockRejectedValue(new Error("x"));
     render(<MflNewAdminPanel onCompleted={vi.fn()} />);
     expect(await screen.findByText("Last run: unavailable")).toBeInTheDocument();
+  });
+
+  it("lists Vulture titles with no MFLFilms match", async () => {
+    mockUnmapped(["NAZA", "Terrestrial"]);
+    render(<MflNewAdminPanel onCompleted={vi.fn()} />);
+    expect(
+      await screen.findByText(
+        "2 Vulture titles have no MFLFilms match: NAZA, Terrestrial",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says nothing about unmapped titles when every title matches", async () => {
+    render(<MflNewAdminPanel onCompleted={vi.fn()} />);
+    await waitFor(() =>
+      expect(apiService.getMflNewUnmappedTitles).toHaveBeenCalled(),
+    );
+    expect(screen.queryByText(/no MFLFilms match/)).not.toBeInTheDocument();
+  });
+
+  it("reloads unmapped titles after a job finishes", async () => {
+    mockHook(hookState({ job: makeJob() }));
+    const { rerender } = render(<MflNewAdminPanel onCompleted={vi.fn()} />);
+    await waitFor(() =>
+      expect(apiService.getMflNewUnmappedTitles).toHaveBeenCalledTimes(1),
+    );
+
+    mockUnmapped(["NAZA"]);
+    mockHook(hookState({ job: makeJob({ status: "completed" }) }));
+    rerender(<MflNewAdminPanel onCompleted={vi.fn()} />);
+
+    expect(
+      await screen.findByText("1 Vulture title has no MFLFilms match: NAZA"),
+    ).toBeInTheDocument();
   });
 });

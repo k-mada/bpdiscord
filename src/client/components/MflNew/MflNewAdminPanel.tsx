@@ -87,6 +87,7 @@ const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
 
   const [latest, setLatest] = useState<LatestJobs | null>(null);
   const [latestFailed, setLatestFailed] = useState(false);
+  const [unmapped, setUnmapped] = useState<string[]>([]);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -102,7 +103,16 @@ const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
         setLatestFailed(true);
       }
     }
+    async function loadUnmapped() {
+      try {
+        const res = await apiService.getMflNewUnmappedTitles(token!, ac.signal);
+        setUnmapped(res.data ?? []);
+      } catch {
+        // A failed load hides the list; it is advisory.
+      }
+    }
     void loadLatest();
+    void loadUnmapped();
     return () => ac.abort();
   }, [token, reloadKey]);
 
@@ -169,6 +179,15 @@ const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
           </ul>
         )}
       </div>
+
+      {unmapped.length > 0 && (
+        <p className="type-body-sm text-letterboxd-text-secondary">
+          {unmapped.length === 1
+            ? "1 Vulture title has"
+            : `${unmapped.length} Vulture titles have`}{" "}
+          no MFLFilms match: {unmapped.join(", ")}
+        </p>
+      )}
 
       {active.error && (
         <Notification status={{ type: "error", message: active.error }} />

@@ -462,3 +462,22 @@ export interface MFLNewStandings {
   snapshot: MFLNewSnapshot | null;
   rows: MFLNewStandingsRow[];
 }
+
+export interface MFLNewMemberFilm {
+  vultureTitle: string;
+  /** Null when no MFLFilms row matches the Vulture title. */
+  filmSlug: string | null;
+  price: number | null;
+  /** Null when the solve cannot separate this film. */
+  points: number | null;
+}
+
+export interface MFLNewMemberRoster {
+  playerId: number;
+  displayName: string;
+  leagueName: string | null;
+  snapshot: { id: number; vultureUpdatedOn: string | null };
+  officialTotal: number;
+  pointsAvailable: boolean;
+  films: MFLNewMemberFilm[];
+}

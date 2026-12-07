@@ -18,6 +18,7 @@ import {
   MFLRosterView,
   MFLLeaderboards,
   MFLNewStandings,
+  MFLNewMemberRoster,
   AwardShow,
   EventSummary,
   EventData,
@@ -311,6 +312,16 @@ class ApiService {
     );
   }
 
+  async getMflNewMember(
+    playerId: number,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<MFLNewMemberRoster>> {
+    return this.request<MFLNewMemberRoster>(
+      `/mfl-new/members/${playerId}`,
+      signal ? { signal } : {},
+    );
+  }
+
   async triggerMflvJob(
     kind: MflvJobKind,
     token: string,
@@ -353,6 +364,17 @@ class ApiService {
         ...(signal ? { signal } : {}),
       },
     );
+  }
+
+  async getMflNewUnmappedTitles(
+    token: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<string[]>> {
+    return this.request<string[]>("/mfl-new/admin/unmapped-titles", {
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}` },
+      ...(signal ? { signal } : {}),
+    });
   }
 
   async getMflRosters(

@@ -5,6 +5,7 @@ import type {
   MFLCatalogueFilm,
   MFLLeaderboardEntry,
   MFLNewStandingsRow,
+  MFLNewMemberFilm,
 } from "../../types";
 import type { SwapFilm } from "../../../shared/types";
 import StarRating from "../StarRating";
@@ -179,6 +180,8 @@ export const mflFilmSummaryColumns: ColumnDef<MFLCatalogueFilm>[] = [
   },
 ];
 
+const emptyCell = <span className="text-letterboxd-text-muted">—</span>;
+
 export const mflNewStandingsColumns: ColumnDef<MFLNewStandingsRow>[] = [
   {
     key: "rank",
@@ -198,9 +201,7 @@ export const mflNewStandingsColumns: ColumnDef<MFLNewStandingsRow>[] = [
     sortKey: "movement",
     customSort: (a, b) => compareNullable(a.movement, b.movement),
     renderColumn: ({ movement }) => {
-      if (!movement) {
-        return <span className="text-letterboxd-text-muted">—</span>;
-      }
+      if (!movement) return emptyCell;
       const up = movement > 0;
       return (
         <span
@@ -219,6 +220,9 @@ export const mflNewStandingsColumns: ColumnDef<MFLNewStandingsRow>[] = [
     label: "Member",
     sortKey: "displayName",
     customSort: (a, b) => a.displayName.localeCompare(b.displayName),
+    renderColumn: (row) => (
+      <Link to={`/mfl-new/member/${row.playerId}`}>{row.displayName}</Link>
+    ),
   },
   {
     key: "officialTotal",
@@ -226,5 +230,35 @@ export const mflNewStandingsColumns: ColumnDef<MFLNewStandingsRow>[] = [
     sortKey: "officialTotal",
     customSort: (a, b) => a.officialTotal - b.officialTotal,
     renderColumn: (row) => row.officialTotal.toLocaleString(),
+  },
+];
+
+export const mflNewRosterColumns: ColumnDef<MFLNewMemberFilm>[] = [
+  {
+    key: "vultureTitle",
+    label: "Film",
+    sortKey: "vultureTitle",
+    customSort: (a, b) => a.vultureTitle.localeCompare(b.vultureTitle),
+    renderColumn: (film) =>
+      film.filmSlug ? (
+        <Link to={`/mfl/film/${film.filmSlug}`}>{film.vultureTitle}</Link>
+      ) : (
+        film.vultureTitle
+      ),
+  },
+  {
+    key: "price",
+    label: "Price",
+    sortKey: "price",
+    customSort: (a, b) => compareNullable(a.price, b.price),
+    renderColumn: ({ price }) => (price === null ? emptyCell : `$${price}`),
+  },
+  {
+    key: "points",
+    label: "Points",
+    sortKey: "points",
+    customSort: (a, b) => compareNullable(a.points, b.points),
+    renderColumn: ({ points }) =>
+      points === null ? emptyCell : points.toLocaleString(),
   },
 ];
