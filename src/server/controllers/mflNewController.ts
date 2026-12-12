@@ -2,6 +2,13 @@ import { Request, Response } from "express";
 import { desc, eq, sql, type SQL } from "drizzle-orm";
 import { db } from "../db";
 import { mflvSnapshots, type MflvSnapshot } from "../db/schema";
+import {
+  type FilmBoxOffice,
+  dbBoxOfficeAt,
+  dbBoxOfficeThrough,
+  scoreCutoff,
+  splitOfficial,
+} from "./mflvBoxOffice";
 
 export const MFL_LEAGUE_NAME = "bigpicdiscord";
 
@@ -11,8 +18,12 @@ export interface LeagueStandings {
     id: number;
     capturedAt: string;
     vultureUpdatedOn: string | null;
+    /** The box-office date this update scored through. */
+    scoreCutoff: string;
     source: "live" | "wayback";
   } | null;
+  /** The latest BOM date ingested; null before the first, and then the split fields are null. */
+  boxOfficeThrough: string | null;
   rows: Array<{
     rank: number;
     playerId: number;
@@ -20,6 +31,11 @@ export interface LeagueStandings {
     officialTotal: number;
     /** Previous rank minus current rank; null with no previous league row. */
     movement: number | null;
+    /** Box-office part of officialTotal at the cutoff, clamped to it. */
+    boxOffice: number | null;
+    awards: number | null;
+    /** Box-office points gained since the cutoff. */
+    thisWeek: number | null;
   }>;
 }
 
@@ -43,11 +59,13 @@ async function leagueRanks(snapshotId: number) {
     player_id: number;
     display_name: string;
     score: number;
+    films: string[];
   }>(sql`
     SELECT rank() OVER (ORDER BY score DESC)::int AS rank,
            player_id,
            display_name,
-           score
+           score,
+           (SELECT films FROM mflv_players p WHERE p.id = player_id) AS films
     FROM mflv_snapshot_players
     WHERE snapshot_id = ${snapshotId} AND ${IN_LEAGUE}
     ORDER BY rank, display_name
@@ -57,6 +75,7 @@ async function leagueRanks(snapshotId: number) {
     playerId: Number(r.player_id),
     displayName: r.display_name,
     officialTotal: Number(r.score),
+    films: r.films,
   }));
 }
 
@@ -83,13 +102,20 @@ export async function dbGetLeagueStandings(): Promise<LeagueStandings> {
   const latest = await dbLatestCompleteSnapshot();
 
   if (!latest) {
-    return { league: MFL_LEAGUE_NAME, snapshot: null, rows: [] };
+    return { league: MFL_LEAGUE_NAME, snapshot: null, boxOfficeThrough: null, rows: [] };
   }
 
-  const [rows, previousId] = await Promise.all([
+  const cutoff = scoreCutoff(latest);
+  const [rows, previousId, through] = await Promise.all([
     leagueRanks(latest.id),
     previousLeagueUpdate(latest.id),
+    dbBoxOfficeThrough(),
   ]);
+  const [atCutoff, atThrough] = through
+    ? await Promise.all([dbBoxOfficeAt(cutoff), dbBoxOfficeAt(through)])
+    : [null, null];
+  const sum = (films: string[], at: Map<string, FilmBoxOffice>) =>
+    films.reduce((total, title) => total + (at.get(title)?.points ?? 0), 0);
   const previousRows = previousId === null ? [] : await leagueRanks(previousId);
   const previousRank = new Map(previousRows.map((r) => [r.playerId, r.rank]));
 
@@ -99,11 +125,20 @@ export async function dbGetLeagueStandings(): Promise<LeagueStandings> {
       id: latest.id,
       capturedAt: latest.capturedAt.toISOString(),
       vultureUpdatedOn: latest.vultureUpdatedOn,
+      scoreCutoff: cutoff,
       source: latest.source as "live" | "wayback",
     },
-    rows: rows.map((r) => {
+    boxOfficeThrough: through,
+    rows: rows.map(({ films, ...r }) => {
       const before = previousRank.get(r.playerId);
-      return { ...r, movement: before === undefined ? null : before - r.rank };
+      const movement = before === undefined ? null : before - r.rank;
+      if (!atCutoff || !atThrough) {
+        return { ...r, movement, boxOffice: null, awards: null, thisWeek: null };
+      }
+      const atCutoffPoints = sum(films, atCutoff);
+      const { boxOffice, awards } = splitOfficial(r.officialTotal, atCutoffPoints);
+      const thisWeek = sum(films, atThrough) - atCutoffPoints;
+      return { ...r, movement, boxOffice, awards, thisWeek };
     }),
   };
 }

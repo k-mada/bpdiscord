@@ -9,6 +9,10 @@ import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
 import { dbGetLeagueStandings, getStandings } from "../controllers/mflNewController";
 import { mockReqRes } from "./helpers/mockReqRes";
 import { addToSnapshot, seedPlayer, seedSnapshot } from "./helpers/mflvSeed";
+import { seedDaily, seedRelease } from "./helpers/bomSeed";
+import { db } from "../db";
+import { mflFilms, mflvSnapshots } from "../db/schema";
+import { eq } from "drizzle-orm";
 
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
 
@@ -21,6 +25,7 @@ describe("league standings", () => {
     expect(await dbGetLeagueStandings()).toEqual({
       league: "bigpicdiscord",
       snapshot: null,
+      boxOfficeThrough: null,
       rows: [],
     });
   });
@@ -139,7 +144,60 @@ describe("league standings", () => {
     await getStandings(req, res);
 
     expect(jsonCalls).toEqual([
-      { data: { league: "bigpicdiscord", snapshot: null, rows: [] } },
+      { data: { league: "bigpicdiscord", snapshot: null, boxOfficeThrough: null, rows: [] } },
     ]);
+  });
+
+  describe("box-office split", () => {
+    beforeEach(async () => {
+      await db.insert(mflFilms).values([
+        { filmSlug: "x", title: "Film X" },
+        { filmSlug: "y", title: "Film Y" },
+      ]);
+      await seedRelease("rlx", "Film X", "2026-11-06");
+    });
+
+    it("rows carry box office, awards and this week", async () => {
+      await seedDaily("rlx", "2026-11-29", 30_000_000);
+      await seedDaily("rlx", "2026-12-06", 40_000_000);
+      const snap = await seedSnapshot("2026-12-04T12:00:00Z");
+      await seedPlayer(snap, "Ada", "bigpicdiscord", 100, ["Film X", "Film Y"]);
+
+      const standings = await dbGetLeagueStandings();
+
+      expect(standings.boxOfficeThrough).toBe("2026-12-06");
+      expect(standings.rows[0]).toMatchObject({ boxOffice: 40, awards: 60, thisWeek: 10 });
+    });
+
+    it("member box office never exceeds the official total", async () => {
+      await seedDaily("rlx", "2026-11-29", 30_000_000);
+      const snap = await seedSnapshot("2026-12-04T12:00:00Z");
+      await seedPlayer(snap, "Ada", "bigpicdiscord", 38, ["Film X"]);
+
+      const [row] = (await dbGetLeagueStandings()).rows;
+
+      expect(row).toMatchObject({ boxOffice: 38, awards: 0, thisWeek: 0 });
+    });
+
+    it("split is null before any box office", async () => {
+      const snap = await seedSnapshot("2026-12-04T12:00:00Z");
+      await seedPlayer(snap, "Ada", "bigpicdiscord", 100, ["Film X"]);
+
+      const standings = await dbGetLeagueStandings();
+
+      expect(standings.boxOfficeThrough).toBeNull();
+      expect(standings.rows[0]).toMatchObject({ boxOffice: null, awards: null, thisWeek: null });
+    });
+
+    it("snapshot carries the score cutoff", async () => {
+      const snap = await seedSnapshot("2026-12-04T12:00:00Z");
+      expect((await dbGetLeagueStandings()).snapshot?.scoreCutoff).toBe("2026-11-29");
+
+      await db
+        .update(mflvSnapshots)
+        .set({ scoreCutoff: "2026-11-30" })
+        .where(eq(mflvSnapshots.id, snap));
+      expect((await dbGetLeagueStandings()).snapshot?.scoreCutoff).toBe("2026-11-30");
+    });
   });
 });
