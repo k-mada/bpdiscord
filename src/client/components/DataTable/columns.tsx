@@ -182,6 +182,10 @@ export const mflFilmSummaryColumns: ColumnDef<MFLCatalogueFilm>[] = [
 
 const emptyCell = <span className="text-letterboxd-text-muted">—</span>;
 
+/** A points gain as "+N"; a dash for none. */
+export const gainOrEmpty = (n: number | null) =>
+  n ? `${n > 0 ? "+" : ""}${n.toLocaleString()}` : emptyCell;
+
 const mflNewBaseColumns: ColumnDef<MFLNewStandingsRow>[] = [
   {
     key: "rank",
@@ -250,11 +254,11 @@ const SplitBar = ({ row, scale }: { row: MFLNewStandingsRow; scale: number }) =>
   );
 };
 
-/** Standings columns; the box-office columns only once box office is ingested. */
+/** Standings columns; the box-office columns (bars scaled to `scale`) only once box office is ingested. */
 export const mflNewStandingsColumns = (
-  split: { scale: number } | null,
+  scale: number | null,
 ): ColumnDef<MFLNewStandingsRow>[] =>
-  split === null
+  scale === null
     ? mflNewBaseColumns
     : [
         ...mflNewBaseColumns,
@@ -263,15 +267,14 @@ export const mflNewStandingsColumns = (
           label: "This week",
           sortKey: "thisWeek",
           customSort: (a, b) => compareNullable(a.thisWeek, b.thisWeek),
-          renderColumn: ({ thisWeek }) =>
-            thisWeek ? `${thisWeek > 0 ? "+" : ""}${thisWeek.toLocaleString()}` : emptyCell,
+          renderColumn: ({ thisWeek }) => gainOrEmpty(thisWeek),
         },
         {
           key: "split",
           label: "Split",
           sortKey: "boxOffice",
           customSort: (a, b) => compareNullable(a.boxOffice, b.boxOffice),
-          renderColumn: (row) => <SplitBar row={row} scale={split.scale} />,
+          renderColumn: (row) => <SplitBar row={row} scale={scale} />,
         },
       ];
 

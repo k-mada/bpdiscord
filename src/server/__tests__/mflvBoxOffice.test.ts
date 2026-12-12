@@ -1,12 +1,14 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
 
 import { db } from "../db";
-import { mflFilms, mflvBoxOfficeRules } from "../db/schema";
+import { mflFilms } from "../db/schema";
 import {
   type BoxOfficeRule,
   boxOfficePoints,
-  dbBoxOfficeAt,
+  dbBoxOfficeAt as dbBoxOfficeAtRules,
+  dbBoxOfficeRules,
   dbBoxOfficeThrough,
+  dbBoxOfficeWindow,
   scoreCutoff,
   splitOfficial,
 } from "../controllers/mflvBoxOffice";
@@ -25,8 +27,9 @@ describe("mflvBoxOffice", () => {
 
   beforeAll(async () => {
     assertTestEnvironment();
-    rules = (await db.select().from(mflvBoxOfficeRules)) as BoxOfficeRule[];
+    rules = await dbBoxOfficeRules();
   });
+  const dbBoxOfficeAt = (date: string) => dbBoxOfficeAtRules(date, rules);
   beforeEach(cleanDatabase);
   afterAll(closeDatabase);
 
@@ -122,6 +125,17 @@ describe("mflvBoxOffice", () => {
         points: 150 + 90 + 20,
       });
       expect((await dbBoxOfficeAt("2026-11-29")).get(title)?.no1Weekends).toBe(2);
+    });
+
+    it("the window clamps to the cutoff when BOM lags it", async () => {
+      await seedDaily("rl1", "2026-11-26", 100_000_000);
+      await seedOverride("hunger", "2026-11-29", 110_000_000);
+
+      const window = await dbBoxOfficeWindow("2026-11-29");
+
+      expect(window?.through).toBe("2026-11-26");
+      const title = "The Hunger Games: Sunrise on the Reaping";
+      expect(window?.atThrough.get(title)?.gross).toBe(110_000_000);
     });
 
     it("leaves out films with no box-office row", async () => {

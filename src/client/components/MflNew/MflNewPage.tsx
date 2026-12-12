@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+
 import Spinner from "../Spinner";
 import { DataTable } from "../DataTable/DataTable";
 import { mflNewStandingsColumns } from "../DataTable/columns";
@@ -28,6 +30,13 @@ const MflNewPage = () => {
   const { data, loading, error, refetch } = useMflNewStandings();
 
   const showSpinner = loading && !data;
+  const columns = useMemo(
+    () =>
+      mflNewStandingsColumns(
+        data?.boxOfficeThrough ? Math.max(0, ...data.rows.map((r) => r.officialTotal)) : null,
+      ),
+    [data],
+  );
 
   return (
     <div>
@@ -57,11 +66,7 @@ const MflNewPage = () => {
           <div className="overflow-x-auto max-h-[50vh]">
             <DataTable
               data={data.rows}
-              columns={mflNewStandingsColumns(
-                data.boxOfficeThrough
-                  ? { scale: Math.max(0, ...data.rows.map((r) => r.officialTotal)) }
-                  : null,
-              )}
+              columns={columns}
               enableSort
               initialSort={{ key: "rank", direction: "asc" }}
               stickyHeader

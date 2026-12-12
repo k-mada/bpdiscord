@@ -48,3 +48,6 @@ export const extractRatingCount = (title: string | undefined): number => {
  */
 export const NO_LBUSERNAME_MESSAGE =
   "Your account has no Letterboxd username linked. Ask an admin to link one before picking films.";
+
+/** MFL season start: releases before it score no box office. */
+export const MFL_SEASON_START = "2026-10-02";

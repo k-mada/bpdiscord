@@ -2,13 +2,7 @@ import { Request, Response } from "express";
 import { desc, eq, sql, type SQL } from "drizzle-orm";
 import { db } from "../db";
 import { mflvSnapshots, type MflvSnapshot } from "../db/schema";
-import {
-  type FilmBoxOffice,
-  dbBoxOfficeAt,
-  dbBoxOfficeThrough,
-  scoreCutoff,
-  splitOfficial,
-} from "./mflvBoxOffice";
+import { dbBoxOfficeWindow, scoreCutoff, splitTitles } from "./mflvBoxOffice";
 
 export const MFL_LEAGUE_NAME = "bigpicdiscord";
 
@@ -38,6 +32,8 @@ export interface LeagueStandings {
     thisWeek: number | null;
   }>;
 }
+
+const NO_SPLIT = { boxOffice: null, awards: null, thisWeek: null };
 
 // A literal, not a bind parameter, so the planner can use the partial league index.
 const IN_LEAGUE = sql.raw(`btrim(league_name) = '${MFL_LEAGUE_NAME}'`);
@@ -106,17 +102,11 @@ export async function dbGetLeagueStandings(): Promise<LeagueStandings> {
   }
 
   const cutoff = scoreCutoff(latest);
-  const [rows, previousId, through] = await Promise.all([
+  const [rows, previousRows, window] = await Promise.all([
     leagueRanks(latest.id),
-    previousLeagueUpdate(latest.id),
-    dbBoxOfficeThrough(),
+    previousLeagueUpdate(latest.id).then((id) => (id === null ? [] : leagueRanks(id))),
+    dbBoxOfficeWindow(cutoff),
   ]);
-  const [atCutoff, atThrough] = through
-    ? await Promise.all([dbBoxOfficeAt(cutoff), dbBoxOfficeAt(through)])
-    : [null, null];
-  const sum = (films: string[], at: Map<string, FilmBoxOffice>) =>
-    films.reduce((total, title) => total + (at.get(title)?.points ?? 0), 0);
-  const previousRows = previousId === null ? [] : await leagueRanks(previousId);
   const previousRank = new Map(previousRows.map((r) => [r.playerId, r.rank]));
 
   return {
@@ -128,16 +118,13 @@ export async function dbGetLeagueStandings(): Promise<LeagueStandings> {
       scoreCutoff: cutoff,
       source: latest.source as "live" | "wayback",
     },
-    boxOfficeThrough: through,
+    boxOfficeThrough: window?.through ?? null,
     rows: rows.map(({ films, ...r }) => {
       const before = previousRank.get(r.playerId);
       const movement = before === undefined ? null : before - r.rank;
-      if (!atCutoff || !atThrough) {
-        return { ...r, movement, boxOffice: null, awards: null, thisWeek: null };
-      }
-      const atCutoffPoints = sum(films, atCutoff);
-      const { boxOffice, awards } = splitOfficial(r.officialTotal, atCutoffPoints);
-      const thisWeek = sum(films, atThrough) - atCutoffPoints;
+      const { boxOffice, awards, thisWeek } = window
+        ? splitTitles(films, r.officialTotal, window)
+        : NO_SPLIT;
       return { ...r, movement, boxOffice, awards, thisWeek };
     }),
   };

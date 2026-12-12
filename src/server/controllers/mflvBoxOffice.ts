@@ -1,10 +1,8 @@
 import { sql } from "drizzle-orm";
 
+import { MFL_SEASON_START } from "../../shared/utilities";
 import { db } from "../db";
 import { mflvBoxOfficeRules } from "../db/schema";
-
-/** Releases that started before this date score no box office. */
-export const MFL_SEASON_START = "2026-10-02";
 
 export interface BoxOfficeRule {
   kind: "per_million" | "threshold" | "no1_weekend";
@@ -57,11 +55,16 @@ export function boxOfficePoints(
   return points;
 }
 
+export async function dbBoxOfficeRules(): Promise<BoxOfficeRule[]> {
+  return (await db.select().from(mflvBoxOfficeRules)) as BoxOfficeRule[];
+}
+
 /** Every film's box office at `date`, keyed by its Vulture title. Films with none are absent. */
-export async function dbBoxOfficeAt(date: string): Promise<Map<string, FilmBoxOffice>> {
-  const [rules, result] = await Promise.all([
-    db.select().from(mflvBoxOfficeRules) as Promise<BoxOfficeRule[]>,
-    db.execute<{ film_slug: string; match_title: string; gross: string | null; no1: string }>(sql`
+export async function dbBoxOfficeAt(
+  date: string,
+  rules: BoxOfficeRule[],
+): Promise<Map<string, FilmBoxOffice>> {
+  const result = await db.execute<{ film_slug: string; match_title: string; gross: string | null; no1: string }>(sql`
       WITH films AS (
         SELECT film_slug, coalesce(vulture_title, title) AS match_title,
                coalesce(bom_title, title) AS bom_key
@@ -96,8 +99,7 @@ export async function dbBoxOfficeAt(date: string): Promise<Map<string, FilmBoxOf
       LEFT JOIN gross g USING (film_slug)
       LEFT JOIN no1 n USING (film_slug)
       WHERE g.film_slug IS NOT NULL OR n.film_slug IS NOT NULL
-    `),
-  ]);
+    `);
 
   const films = new Map<string, FilmBoxOffice>();
   for (const row of result) {
@@ -130,4 +132,31 @@ export function splitOfficial(
   if (official === null) return { boxOffice, awards: null, overshoot: 0 };
   const clamped = Math.min(boxOffice, official);
   return { boxOffice: clamped, awards: official - clamped, overshoot: boxOffice - clamped };
+}
+
+export interface BoxOfficeWindow {
+  cutoff: string;
+  /** The latest BOM date ingested. */
+  through: string;
+  atCutoff: Map<string, FilmBoxOffice>;
+  atThrough: Map<string, FilmBoxOffice>;
+}
+
+/** Box office at an update's cutoff and now; null before the first ingest. */
+export async function dbBoxOfficeWindow(cutoff: string): Promise<BoxOfficeWindow | null> {
+  const [through, rules] = await Promise.all([dbBoxOfficeThrough(), dbBoxOfficeRules()]);
+  if (!through) return null;
+  const [atCutoff, atThrough] = await Promise.all([
+    dbBoxOfficeAt(cutoff, rules),
+    dbBoxOfficeAt(through > cutoff ? through : cutoff, rules),
+  ]);
+  return { cutoff, through, atCutoff, atThrough };
+}
+
+/** Splits an official total over Vulture titles, plus the box office gained since the cutoff. */
+export function splitTitles(titles: string[], official: number | null, w: BoxOfficeWindow) {
+  const points = (at: Map<string, FilmBoxOffice>) =>
+    titles.reduce((total, title) => total + (at.get(title)?.points ?? 0), 0);
+  const atCutoff = points(w.atCutoff);
+  return { ...splitOfficial(official, atCutoff), thisWeek: points(w.atThrough) - atCutoff };
 }
