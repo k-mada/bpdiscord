@@ -7,23 +7,30 @@ import { Notification } from "../ui/Notification";
 import { useAuth } from "../../contexts/AuthContext";
 import { useMflvJob } from "../../hooks/useMflvJob";
 import { apiService } from "../../services/api";
-import type { MflvJob, MflvJobKind } from "../../types";
+import type { MflvJob, MflvJobKind, MflvJobProgress } from "../../types";
 
-interface KindConfig {
+type Phase = keyof MflvJobProgress;
+
+interface KindConfig<P extends Phase> {
   title: string;
   label: string;
-  counters: readonly string[];
+  phase: P;
+  counters: ReadonlyArray<keyof NonNullable<MflvJobProgress[P]>>;
 }
 
-const KINDS: Record<MflvJobKind, KindConfig> = {
+type AnyKindConfig = { [P in Phase]: KindConfig<P> }[Phase];
+
+const KINDS: Record<MflvJobKind, AnyKindConfig> = {
   vulture_snapshot: {
     title: "Vulture snapshot",
     label: "Capture Vulture snapshot",
+    phase: "store",
     counters: ["stored", "duplicates", "players", "skipped"],
   },
   box_office: {
     title: "Box office",
     label: "Fetch box office",
+    phase: "box_office",
     counters: ["pages", "unchanged", "rows"],
   },
 };
@@ -59,15 +66,13 @@ const RunningJob = ({
   onCancel,
 }: {
   job: MflvJob;
-  config: KindConfig;
+  config: AnyKindConfig;
   cancelling: boolean;
   onCancel: () => void;
 }) => {
-  const progress = new Map(
-    Object.entries((job.phase && job.progress[job.phase]) || {}),
-  );
+  const progress: Partial<Record<string, number>> = job.progress[config.phase] ?? {};
   const counters = config.counters.flatMap((key) => {
-    const value = progress.get(key);
+    const value = progress[key];
     return typeof value === "number" ? [{ key, value }] : [];
   });
   return (
@@ -103,12 +108,12 @@ const RunningJob = ({
 const JobSection = ({
   kind,
   latestJob,
-  latestFailed,
+  latestUnavailable,
   onFinished,
 }: {
   kind: MflvJobKind;
   latestJob: MflvJob | null | undefined;
-  latestFailed: boolean;
+  latestUnavailable: boolean;
   onFinished: (status: string) => void;
 }) => {
   const config = KINDS[kind];
@@ -152,7 +157,7 @@ const JobSection = ({
         {config.label}
       </Button>
       <p role="status" className="type-body-sm text-letterboxd-text-secondary">
-        {latestFailed && !latestJob && !active.job
+        {latestUnavailable && !active.job
           ? "Last run: unavailable"
           : lastRunText(job)}
       </p>
@@ -232,7 +237,7 @@ const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
           key={kind}
           kind={kind}
           latestJob={latest?.[kind]}
-          latestFailed={latestFailed}
+          latestUnavailable={latestFailed && !latest}
           onFinished={onFinished}
         />
       ))}

@@ -322,4 +322,25 @@ describe("MflNewAdminPanel", () => {
       screen.getByRole("button", { name: "Capture Vulture snapshot" }),
     ).toBeEnabled();
   });
+
+  it("shows counters before the worker sets a phase", async () => {
+    mockHook(hookState({ job: makeJob({ progress: { store: { stored: 40 } } }) }));
+    render(<MflNewAdminPanel onCompleted={vi.fn()} />);
+    await waitFor(() => expect(apiService.getLatestMflvJobs).toHaveBeenCalled());
+
+    expect(screen.getByText("stored").nextElementSibling).toHaveTextContent("40");
+  });
+
+  it("keeps a loaded never-run kind as never when a reload fails", async () => {
+    mockHook(hookState({ job: makeJob() }));
+    const { rerender } = render(<MflNewAdminPanel onCompleted={vi.fn()} />);
+    await within(section("Box office")).findByText("Last run: never");
+
+    vi.mocked(apiService.getLatestMflvJobs).mockRejectedValue(new Error("x"));
+    mockHook(hookState({ job: makeJob({ status: "completed" }) }));
+    rerender(<MflNewAdminPanel onCompleted={vi.fn()} />);
+    await waitFor(() => expect(apiService.getLatestMflvJobs).toHaveBeenCalledTimes(2));
+
+    expect(within(section("Box office")).getByText("Last run: never")).toBeInTheDocument();
+  });
 });

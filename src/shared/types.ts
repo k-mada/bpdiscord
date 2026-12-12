@@ -107,3 +107,6 @@ export interface AuthResponse {
 export interface PasswordResetRequest {
   email: string;
 }
+
+// mflv_jobs kinds the API starts. vulture_wayback is reserved in the DB and not exposed.
+export type MflvJobKind = "vulture_snapshot" | "box_office";

@@ -316,20 +316,21 @@ export interface UserScrapeJob extends RefreshJob {
   lbusername: string;
 }
 
-export type MflvJobKind = "vulture_snapshot" | "box_office";
+import type { MflvJobKind } from "../shared/types";
+export type { MflvJobKind };
 
-export interface MflvStoreProgress {
+export type MflvStoreProgress = {
   stored?: number;
   duplicates?: number;
   players?: number;
   skipped?: number;
-}
+};
 
-export interface MflvBoxOfficeProgress {
+export type MflvBoxOfficeProgress = {
   pages?: number;
   unchanged?: number;
   rows?: number;
-}
+};
 
 // moviemaestro's JobState keys progress by phase; each job kind has one phase.
 export interface MflvJobProgress {

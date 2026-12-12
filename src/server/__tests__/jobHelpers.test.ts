@@ -94,12 +94,13 @@ describe("job tables", () => {
     });
     if (!first.ok) throw new Error("first insert should succeed");
 
-    const second = await insertRunningJob("mflv_jobs", {
-      kind: "vulture_wayback",
-      trigger: "admin",
-      startedBy: ALICE,
-    });
-    expect(second).toEqual({ ok: false, conflictWithJobId: first.jobId });
+    await expect(
+      insertRunningJob("mflv_jobs", {
+        kind: "vulture_wayback",
+        trigger: "admin",
+        startedBy: ALICE,
+      }),
+    ).rejects.toMatchObject({ cause: { constraint_name: "mflv_jobs_one_running_snapshot" } });
   });
 
   it("mflv_jobs accepts a null started_by for scheduled runs", async () => {

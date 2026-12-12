@@ -264,9 +264,9 @@ describe("mflNewJobsController", () => {
       await cancelMflvJob(cancel.req, cancel.res);
 
       expect(read.statusCalls).toEqual([500]);
-      expect(read.jsonCalls).toEqual([{ error: "Failed to load snapshot job" }]);
+      expect(read.jsonCalls).toEqual([{ error: "Failed to load job" }]);
       expect(cancel.statusCalls).toEqual([500]);
-      expect(cancel.jsonCalls).toEqual([{ error: "Failed to cancel snapshot job" }]);
+      expect(cancel.jsonCalls).toEqual([{ error: "Failed to cancel job" }]);
       error.mockRestore();
     });
 

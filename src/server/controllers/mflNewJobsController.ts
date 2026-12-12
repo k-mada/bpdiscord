@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { desc, eq } from "drizzle-orm";
 
+import type { MflvJobKind } from "../../shared/types";
 import { db } from "../db";
 import { mflvJobs } from "../db/schema";
 import {
@@ -15,10 +16,10 @@ import {
   markJobFailed,
 } from "./jobHelpers";
 
-export type MflvJobKind = "vulture_snapshot" | "box_office";
+export type { MflvJobKind };
 export type MflvJobRow = typeof mflvJobs.$inferSelect;
 
-export const WORKER_PATHS: Record<MflvJobKind, WorkerEndpoint> = {
+const WORKER_PATHS: Record<MflvJobKind, WorkerEndpoint> = {
   vulture_snapshot: "/mfl/vulture-snapshot",
   box_office: "/mfl/box-office",
 };
@@ -98,18 +99,16 @@ async function failIfStale(jobId: string): Promise<boolean> {
 }
 
 export async function dbLatestMflvJobs(): Promise<Record<MflvJobKind, MflvJobRow | null>> {
-  const rows = await Promise.all(
-    MFLV_JOB_KINDS.map(async (kind) => {
-      const [row] = await db
-        .select()
-        .from(mflvJobs)
-        .where(eq(mflvJobs.kind, kind))
-        .orderBy(desc(mflvJobs.startedAt))
-        .limit(1);
-      return [kind, row ?? null] as const;
-    }),
-  );
-  return Object.fromEntries(rows) as Record<MflvJobKind, MflvJobRow | null>;
+  const rows = await db
+    .selectDistinctOn([mflvJobs.kind])
+    .from(mflvJobs)
+    .orderBy(mflvJobs.kind, desc(mflvJobs.startedAt));
+  const latest = Object.fromEntries(MFLV_JOB_KINDS.map((kind) => [kind, null])) as Record<
+    MflvJobKind,
+    MflvJobRow | null
+  >;
+  for (const row of rows) if (isMflvJobKind(row.kind)) latest[row.kind] = row;
+  return latest;
 }
 
 const scheduleJob =
@@ -146,7 +145,7 @@ export async function listLatestMflvJobs(_req: Request, res: Response): Promise<
     res.json({ data: await dbLatestMflvJobs() });
   } catch (e) {
     console.error("listLatestMflvJobs failed", e);
-    res.status(500).json({ error: "Failed to load snapshot jobs" });
+    res.status(500).json({ error: "Failed to load jobs" });
   }
 }
 
@@ -160,7 +159,7 @@ export async function getMflvJob(req: Request, res: Response): Promise<void> {
     res.json({ data: job });
   } catch (e) {
     console.error("getMflvJob failed", e);
-    res.status(500).json({ error: "Failed to load snapshot job" });
+    res.status(500).json({ error: "Failed to load job" });
   }
 }
 
@@ -171,7 +170,7 @@ export async function cancelMflvJob(req: Request, res: Response): Promise<void> 
     outcome = await cancelJob("mflv_jobs", id);
   } catch (e) {
     console.error("cancelMflvJob failed", e);
-    res.status(500).json({ error: "Failed to cancel snapshot job" });
+    res.status(500).json({ error: "Failed to cancel job" });
     return;
   }
   if (outcome === "cancelled") {
