@@ -137,6 +137,8 @@ export function splitOfficial(
   return { boxOffice: clamped, awards: official - clamped, overshoot: boxOffice - clamped };
 }
 
+export const NO_SPLIT = { boxOffice: null, awards: null, thisWeek: null } as const;
+
 export interface BoxOfficeWindow {
   cutoff: string;
   /** The latest BOM date ingested. */

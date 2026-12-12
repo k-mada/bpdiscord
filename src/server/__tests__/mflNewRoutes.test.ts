@@ -30,6 +30,7 @@ describe("mflNewRoutes wiring", () => {
       "GET /admin/jobs",
       "GET /admin/jobs/:id",
       "GET /admin/unmapped-titles",
+      "GET /films/:filmSlug",
       "GET /members/:playerId",
       "GET /standings",
       "POST /admin/jobs/:id/cancel",
@@ -37,6 +38,13 @@ describe("mflNewRoutes wiring", () => {
       "POST /internal/schedule/box-office",
       "POST /internal/schedule/vulture-snapshot",
     ]);
+  });
+
+  it("GET /films/:filmSlug is public and validates the slug", () => {
+    const route = find("GET", "/films/:filmSlug");
+
+    expect(route.middleware).not.toContain("authenticateToken");
+    expect(route.middleware).toContain("handleValidationErrors");
   });
 
   it("GET /standings carries no auth middleware", () => {

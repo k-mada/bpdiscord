@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../db";
 import { dbLatestCompleteSnapshot } from "./mflNewController";
+import { NO_SPLIT, dbBoxOfficeWindow, scoreCutoff, splitTitles } from "./mflvBoxOffice";
 
 export interface MemberRoster {
   playerId: number;
@@ -17,6 +18,11 @@ export interface MemberRoster {
     price: number | null;
     /** Null where the solve cannot separate this film from its co-owned films. */
     points: number | null;
+    /** Box-office part of points; null before box office reaches the cutoff. */
+    boxOffice: number | null;
+    /** Null also where points is null. */
+    awards: number | null;
+    thisWeek: number | null;
   }>;
 }
 
@@ -25,6 +31,7 @@ export async function dbGetMember(playerId: number): Promise<MemberRoster | null
   const latest = await dbLatestCompleteSnapshot();
   if (!latest) return null;
 
+  const windowRead = dbBoxOfficeWindow(scoreCutoff(latest));
   const result = await db.execute<{
     display_name: string;
     league_name: string | null;
@@ -47,6 +54,7 @@ export async function dbGetMember(playerId: number): Promise<MemberRoster | null
   `);
   const rows = Array.from(result);
   const [first] = rows;
+  const window = await windowRead;
   if (!first) return null;
 
   return {
@@ -58,12 +66,22 @@ export async function dbGetMember(playerId: number): Promise<MemberRoster | null
     pointsAvailable: latest.solvedAt !== null,
     films: rows
       .filter((r) => r.vulture_title !== null)
-      .map((r) => ({
-        vultureTitle: r.vulture_title as string,
-        filmSlug: r.film_slug,
-        price: r.price === null ? null : Number(r.price),
-        points: r.points === null ? null : Number(r.points),
-      })),
+      .map((r) => {
+        const vultureTitle = r.vulture_title as string;
+        const points = r.points === null ? null : Number(r.points);
+        const { boxOffice, awards, thisWeek } = window
+          ? splitTitles([vultureTitle], points, window)
+          : NO_SPLIT;
+        return {
+          vultureTitle,
+          filmSlug: r.film_slug,
+          price: r.price === null ? null : Number(r.price),
+          points,
+          boxOffice,
+          awards,
+          thisWeek,
+        };
+      }),
   };
 }
 

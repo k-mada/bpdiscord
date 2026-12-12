@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { desc, eq, sql, type SQL } from "drizzle-orm";
 import { db } from "../db";
 import { mflvSnapshots, type MflvSnapshot } from "../db/schema";
-import { dbBoxOfficeWindow, scoreCutoff, splitTitles } from "./mflvBoxOffice";
+import { NO_SPLIT, dbBoxOfficeWindow, scoreCutoff, splitTitles } from "./mflvBoxOffice";
 
 export const MFL_LEAGUE_NAME = "bigpicdiscord";
 
@@ -33,10 +33,8 @@ export interface LeagueStandings {
   }>;
 }
 
-const NO_SPLIT = { boxOffice: null, awards: null, thisWeek: null };
-
 // A literal, not a bind parameter, so the planner can use the partial league index.
-const IN_LEAGUE = sql.raw(`btrim(league_name) = '${MFL_LEAGUE_NAME}'`);
+export const IN_LEAGUE = sql.raw(`btrim(league_name) = '${MFL_LEAGUE_NAME}'`);
 
 /** The complete snapshot with the newest `last_seen_at`. */
 export async function dbLatestCompleteSnapshot(): Promise<MflvSnapshot | undefined> {
