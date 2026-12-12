@@ -4,7 +4,7 @@ import { authenticateToken, authorizeAdmin } from "../middleware/auth";
 import { verifyCronSecret } from "../middleware/cronAuth";
 import { handleValidationErrors } from "../middleware/errorHandler";
 import {
-  validateFilmSlug,
+  validateFilmSlugParam,
   validateIntParam,
   validateUUIDParam,
 } from "../middleware/validation";
@@ -46,7 +46,7 @@ router.get(
 
 router.get(
   "/films/:filmSlug",
-  [mflNewLimiter, ...validateFilmSlug, handleValidationErrors],
+  [mflNewLimiter, ...validateFilmSlugParam, handleValidationErrors],
   getFilm,
 );
 

@@ -3,6 +3,7 @@ import { eq, sql } from "drizzle-orm";
 
 import { db } from "../db";
 import { mflFilms } from "../db/schema";
+import type { MflvSnapshot } from "../db/schema";
 import { IN_LEAGUE, dbLatestCompleteSnapshot } from "./mflNewController";
 import { type FilmBoxOffice, dbBoxOfficeWindow, scoreCutoff, splitTitles } from "./mflvBoxOffice";
 
@@ -37,19 +38,26 @@ export interface FilmDetail {
 const figures = (film: FilmBoxOffice | undefined): BoxOfficeFigures | null =>
   film ? { gross: film.gross, no1Weekends: film.no1Weekends, points: film.points } : null;
 
-async function ownersAndPoints(snapshotId: number, title: string) {
-  const [owners, points] = await Promise.all([
+async function ownership(snapshot: MflvSnapshot, title: string) {
+  const [owners, any, points] = await Promise.all([
     db.execute<{ player_id: number; display_name: string }>(sql`
       SELECT player_id, display_name FROM mflv_snapshot_players
-      WHERE snapshot_id = ${snapshotId} AND ${IN_LEAGUE}
+      WHERE snapshot_id = ${snapshot.id} AND ${IN_LEAGUE}
         AND player_id IN (SELECT id FROM mflv_players WHERE ${title} = ANY(films))
       ORDER BY display_name
     `),
-    db.execute<{ points: number | null }>(sql`
-      SELECT fp.points FROM mflv_snapshot_film_points fp
-      JOIN mflv_snapshots s ON s.id = fp.snapshot_id AND s.solved_at IS NOT NULL
-      WHERE fp.snapshot_id = ${snapshotId} AND fp.vulture_title = ${title}
+    db.execute<{ owned: boolean }>(sql`
+      SELECT EXISTS (
+        SELECT 1 FROM mflv_snapshot_players sp JOIN mflv_players p ON p.id = sp.player_id
+        WHERE sp.snapshot_id = ${snapshot.id} AND ${title} = ANY(p.films)
+      ) AS owned
     `),
+    snapshot.solvedAt
+      ? db.execute<{ points: number | null }>(sql`
+          SELECT points FROM mflv_snapshot_film_points
+          WHERE snapshot_id = ${snapshot.id} AND vulture_title = ${title}
+        `)
+      : [],
   ]);
   const [solved] = Array.from(points);
   return {
@@ -57,10 +65,12 @@ async function ownersAndPoints(snapshotId: number, title: string) {
       playerId: Number(o.player_id),
       displayName: o.display_name,
     })),
+    owned: Array.from(any)[0]?.owned === true,
     official: solved?.points == null ? null : Number(solved.points),
-    owned: solved !== undefined,
   };
 }
+
+const NOT_OWNED = { owners: [], owned: false, official: null };
 
 /** One catalogue film with its latest official points and box-office split; null if unknown. */
 export async function dbGetFilm(filmSlug: string): Promise<FilmDetail | null> {
@@ -71,15 +81,19 @@ export async function dbGetFilm(filmSlug: string): Promise<FilmDetail | null> {
   if (!film) return null;
 
   const vultureTitle = film.vultureTitle ?? film.title;
-  const cutoff = latest ? scoreCutoff(latest) : null;
-  const [{ owners, official, owned }, window] = await Promise.all([
-    latest
-      ? ownersAndPoints(latest.id, vultureTitle)
-      : { owners: [], official: null, owned: false },
-    cutoff ? dbBoxOfficeWindow(cutoff) : null,
+  const snapshot = latest
+    ? { id: latest.id, vultureUpdatedOn: latest.vultureUpdatedOn, scoreCutoff: scoreCutoff(latest) }
+    : null;
+  const [{ owners, owned, official }, window] = await Promise.all([
+    latest ? ownership(latest, vultureTitle) : NOT_OWNED,
+    snapshot ? dbBoxOfficeWindow(snapshot.scoreCutoff) : null,
   ]);
-  const split = window && owned ? splitTitles([vultureTitle], official, window) : null;
-  const now = figures(window?.atThrough.get(vultureTitle));
+  const { boxOffice, awards, thisWeek } = splitTitles(
+    [vultureTitle],
+    official,
+    owned ? window : null,
+  );
+  const now = window?.atThrough.get(vultureTitle);
 
   return {
     filmSlug: film.filmSlug,
@@ -87,17 +101,16 @@ export async function dbGetFilm(filmSlug: string): Promise<FilmDetail | null> {
     vultureTitle,
     price: film.price,
     releaseDate: film.releaseDate,
-    snapshot:
-      latest && cutoff
-        ? { id: latest.id, vultureUpdatedOn: latest.vultureUpdatedOn, scoreCutoff: cutoff }
-        : null,
+    snapshot,
     official,
     boxOffice: {
       atCutoff: figures(window?.atCutoff.get(vultureTitle)),
-      now: now && window ? { ...now, through: window.through } : null,
+      now: now && window
+        ? { gross: now.gross, no1Weekends: now.no1Weekends, points: now.points, through: window.through }
+        : null,
     },
-    split: split ? { boxOffice: split.boxOffice, awards: split.awards } : null,
-    thisWeek: split ? split.thisWeek : null,
+    split: boxOffice === null ? null : { boxOffice, awards },
+    thisWeek,
     owners,
   };
 }

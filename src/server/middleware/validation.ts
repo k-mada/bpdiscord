@@ -58,10 +58,15 @@ export const validateIntParam = (name: string): ValidationChain[] => [
 // Letterboxd slugs, and a real miss is better served by the 404.
 export const FILM_SLUG_PATTERN = /^[A-Za-z0-9._-]{1,200}$/;
 
+const filmSlugParam = param('filmSlug')
+  .matches(FILM_SLUG_PATTERN)
+  .withMessage('Invalid film slug format');
+
+/** The film slug alone, for routes that take no query options. */
+export const validateFilmSlugParam: ValidationChain[] = [filmSlugParam];
+
 export const validateFilmSlug: ValidationChain[] = [
-  param('filmSlug')
-    .matches(FILM_SLUG_PATTERN)
-    .withMessage('Invalid film slug format'),
+  filmSlugParam,
   query('includeNonDiscord')
     .optional()
     .isIn(['true', 'false'])

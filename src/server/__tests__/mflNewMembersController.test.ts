@@ -5,30 +5,15 @@
  */
 
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
-import { eq } from "drizzle-orm";
 
 import { db } from "../db";
-import { mflFilms, mflvSnapshotFilmPoints, mflvSnapshots } from "../db/schema";
+import { mflFilms } from "../db/schema";
 import { dbGetMember, dbUnmappedTitles, getMember } from "../controllers/mflNewMembersController";
 import { mockReqRes } from "./helpers/mockReqRes";
-import { seedPlayer, seedSnapshot } from "./helpers/mflvSeed";
+import { seedPlayer, seedSnapshot, seedSolve as solve } from "./helpers/mflvSeed";
 import { seedDaily, seedRelease } from "./helpers/bomSeed";
 
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
-
-async function solve(snapshotId: number, points: Record<string, number | null>) {
-  await db.insert(mflvSnapshotFilmPoints).values(
-    Object.entries(points).map(([vultureTitle, value]) => ({
-      snapshotId,
-      vultureTitle,
-      points: value,
-    }))
-  );
-  await db
-    .update(mflvSnapshots)
-    .set({ solvedAt: new Date() })
-    .where(eq(mflvSnapshots.id, snapshotId));
-}
 
 const NO_SPLIT = { boxOffice: null, awards: null, thisWeek: null };
 

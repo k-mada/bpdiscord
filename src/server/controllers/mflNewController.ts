@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { desc, eq, sql, type SQL } from "drizzle-orm";
 import { db } from "../db";
 import { mflvSnapshots, type MflvSnapshot } from "../db/schema";
-import { NO_SPLIT, dbBoxOfficeWindow, scoreCutoff, splitTitles } from "./mflvBoxOffice";
+import { dbBoxOfficeWindow, scoreCutoff, splitTitles } from "./mflvBoxOffice";
 
 export const MFL_LEAGUE_NAME = "bigpicdiscord";
 
@@ -120,9 +120,7 @@ export async function dbGetLeagueStandings(): Promise<LeagueStandings> {
     rows: rows.map(({ films, ...r }) => {
       const before = previousRank.get(r.playerId);
       const movement = before === undefined ? null : before - r.rank;
-      const { boxOffice, awards, thisWeek } = window
-        ? splitTitles(films, r.officialTotal, window)
-        : NO_SPLIT;
+      const { boxOffice, awards, thisWeek } = splitTitles(films, r.officialTotal, window);
       return { ...r, movement, boxOffice, awards, thisWeek };
     }),
   };

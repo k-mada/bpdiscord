@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../db";
 import { dbLatestCompleteSnapshot } from "./mflNewController";
-import { NO_SPLIT, dbBoxOfficeWindow, scoreCutoff, splitTitles } from "./mflvBoxOffice";
+import { dbBoxOfficeWindow, scoreCutoff, splitTitles } from "./mflvBoxOffice";
 
 export interface MemberRoster {
   playerId: number;
@@ -31,30 +31,31 @@ export async function dbGetMember(playerId: number): Promise<MemberRoster | null
   const latest = await dbLatestCompleteSnapshot();
   if (!latest) return null;
 
-  const windowRead = dbBoxOfficeWindow(scoreCutoff(latest));
-  const result = await db.execute<{
-    display_name: string;
-    league_name: string | null;
-    score: number;
-    vulture_title: string | null;
-    points: number | null;
-    film_slug: string | null;
-    price: number | null;
-  }>(sql`
-    SELECT sp.display_name, sp.league_name, sp.score,
-           f.title AS vulture_title, fp.points, m.film_slug, m.price
-    FROM mflv_snapshot_players sp
-    JOIN mflv_players p ON p.id = sp.player_id
-    LEFT JOIN LATERAL unnest(p.films) AS f(title) ON true
-    LEFT JOIN mflv_snapshot_film_points fp
-      ON fp.snapshot_id = sp.snapshot_id AND fp.vulture_title = f.title
-    LEFT JOIN "MFLFilms" m ON coalesce(m.vulture_title, m.title) = f.title
-    WHERE sp.snapshot_id = ${latest.id} AND sp.player_id = ${playerId}
-    ORDER BY fp.points DESC NULLS LAST, f.title
-  `);
+  const [result, window] = await Promise.all([
+    db.execute<{
+      display_name: string;
+      league_name: string | null;
+      score: number;
+      vulture_title: string | null;
+      points: number | null;
+      film_slug: string | null;
+      price: number | null;
+    }>(sql`
+      SELECT sp.display_name, sp.league_name, sp.score,
+             f.title AS vulture_title, fp.points, m.film_slug, m.price
+      FROM mflv_snapshot_players sp
+      JOIN mflv_players p ON p.id = sp.player_id
+      LEFT JOIN LATERAL unnest(p.films) AS f(title) ON true
+      LEFT JOIN mflv_snapshot_film_points fp
+        ON fp.snapshot_id = sp.snapshot_id AND fp.vulture_title = f.title
+      LEFT JOIN "MFLFilms" m ON coalesce(m.vulture_title, m.title) = f.title
+      WHERE sp.snapshot_id = ${latest.id} AND sp.player_id = ${playerId}
+      ORDER BY fp.points DESC NULLS LAST, f.title
+    `),
+    dbBoxOfficeWindow(scoreCutoff(latest)),
+  ]);
   const rows = Array.from(result);
   const [first] = rows;
-  const window = await windowRead;
   if (!first) return null;
 
   return {
@@ -69,9 +70,7 @@ export async function dbGetMember(playerId: number): Promise<MemberRoster | null
       .map((r) => {
         const vultureTitle = r.vulture_title as string;
         const points = r.points === null ? null : Number(r.points);
-        const { boxOffice, awards, thisWeek } = window
-          ? splitTitles([vultureTitle], points, window)
-          : NO_SPLIT;
+        const { boxOffice, awards, thisWeek } = splitTitles([vultureTitle], points, window);
         return {
           vultureTitle,
           filmSlug: r.film_slug,

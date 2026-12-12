@@ -1,23 +1,15 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
-import { eq } from "drizzle-orm";
 
 import { db } from "../db";
-import { mflFilms, mflvSnapshotFilmPoints, mflvSnapshots } from "../db/schema";
+import { mflFilms } from "../db/schema";
 import { dbGetFilm, getFilm } from "../controllers/mflNewFilmsController";
 import { mockReqRes } from "./helpers/mockReqRes";
-import { seedPlayer, seedSnapshot } from "./helpers/mflvSeed";
+import { seedPlayer, seedSnapshot, seedSolve as solve } from "./helpers/mflvSeed";
 import { seedDaily, seedRelease, seedWeekendTop } from "./helpers/bomSeed";
 
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
 
 const HUNGER = "The Hunger Games: Sunrise on the Reaping";
-
-async function solve(snapshotId: number, points: Record<string, number | null>) {
-  await db.insert(mflvSnapshotFilmPoints).values(
-    Object.entries(points).map(([vultureTitle, value]) => ({ snapshotId, vultureTitle, points: value })),
-  );
-  await db.update(mflvSnapshots).set({ solvedAt: new Date() }).where(eq(mflvSnapshots.id, snapshotId));
-}
 
 beforeAll(() => assertTestEnvironment());
 beforeEach(async () => {
@@ -110,6 +102,19 @@ describe("film detail", () => {
       owners: [],
       official: 50,
       split: { boxOffice: 35, awards: 15 },
+    });
+  });
+
+  it("an owned film in an unsolved snapshot has its box office and null awards", async () => {
+    await seedRelease("rl1", HUNGER, "2026-11-20");
+    await seedDaily("rl1", "2026-11-29", 25_000_000);
+    const snap = await seedSnapshot("2026-12-04T12:00:00Z");
+    await seedPlayer(snap, "Ada", "bigpicdiscord", 50, [HUNGER]);
+
+    expect(await dbGetFilm("hunger")).toMatchObject({
+      official: null,
+      split: { boxOffice: 35, awards: null },
+      thisWeek: 0,
     });
   });
 
