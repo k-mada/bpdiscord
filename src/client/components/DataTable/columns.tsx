@@ -9,7 +9,7 @@ import type {
 } from "../../types";
 import type { SwapFilm } from "../../../shared/types";
 import StarRating from "../StarRating";
-import { compareNullable, formatReleaseDate } from "../../utilities";
+import { compareNullable, formatGain, formatReleaseDate } from "../../utilities";
 import { BoxOfficeDot } from "../MovieFantasyLeague/BoxOfficeDot";
 
 export interface SwapFilmHeaderCtx {
@@ -183,8 +183,7 @@ export const mflFilmSummaryColumns: ColumnDef<MFLCatalogueFilm>[] = [
 const emptyCell = <span className="text-letterboxd-text-muted">—</span>;
 
 /** A points gain as "+N"; a dash for none. */
-export const gainOrEmpty = (n: number | null) =>
-  n ? `${n > 0 ? "+" : ""}${n.toLocaleString()}` : emptyCell;
+export const gainOrEmpty = (n: number | null) => (n ? formatGain(n) : emptyCell);
 
 const mflNewBaseColumns: ColumnDef<MFLNewStandingsRow>[] = [
   {
@@ -278,6 +277,20 @@ export const mflNewStandingsColumns = (
         },
       ];
 
+const countColumn = (
+  key: "points" | "boxOffice" | "awards",
+  label: string,
+): ColumnDef<MFLNewMemberFilm> => ({
+  key,
+  label,
+  sortKey: key,
+  customSort: (a, b) => compareNullable(a[key], b[key]),
+  renderColumn: (film) => {
+    const value = film[key];
+    return value === null ? emptyCell : value.toLocaleString();
+  },
+});
+
 export const mflNewRosterColumns: ColumnDef<MFLNewMemberFilm>[] = [
   {
     key: "vultureTitle",
@@ -298,29 +311,9 @@ export const mflNewRosterColumns: ColumnDef<MFLNewMemberFilm>[] = [
     customSort: (a, b) => compareNullable(a.price, b.price),
     renderColumn: ({ price }) => (price === null ? emptyCell : `$${price}`),
   },
-  {
-    key: "points",
-    label: "Points",
-    sortKey: "points",
-    customSort: (a, b) => compareNullable(a.points, b.points),
-    renderColumn: ({ points }) =>
-      points === null ? emptyCell : points.toLocaleString(),
-  },
-  {
-    key: "boxOffice",
-    label: "Box office",
-    sortKey: "boxOffice",
-    customSort: (a, b) => compareNullable(a.boxOffice, b.boxOffice),
-    renderColumn: ({ boxOffice }) =>
-      boxOffice === null ? emptyCell : boxOffice.toLocaleString(),
-  },
-  {
-    key: "awards",
-    label: "Awards",
-    sortKey: "awards",
-    customSort: (a, b) => compareNullable(a.awards, b.awards),
-    renderColumn: ({ awards }) => (awards === null ? emptyCell : awards.toLocaleString()),
-  },
+  countColumn("points", "Points"),
+  countColumn("boxOffice", "Box office"),
+  countColumn("awards", "Awards"),
   {
     key: "thisWeek",
     label: "This week",

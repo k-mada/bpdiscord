@@ -55,10 +55,6 @@ export const validateIntParam = (name: string): ValidationChain[] => [
     .withMessage(`Invalid ${name} — expected a positive integer`)
 ];
 
-// Deliberately permissive — a stricter charset would 400 on legitimate
-// Letterboxd slugs, and a real miss is better served by the 404.
-export { FILM_SLUG_PATTERN };
-
 const filmSlugParam = param('filmSlug')
   .matches(FILM_SLUG_PATTERN)
   .withMessage('Invalid film slug format');

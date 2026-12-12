@@ -52,7 +52,9 @@ describe("MflNewFilmPage", () => {
       screen.getByRole("heading", { level: 1, name: "The Hunger Games: Sunrise on the Reaping" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Official 401 · Box office 401 · Awards 0 · This week +12"),
+      screen.getByText(
+        "Official 401 · Box office 401 · Awards 0 · This week +12 · Vulture update Dec 4",
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByText("Through Nov 29: $231.2M · 2 No. 1 weekends · 401 pts"),
@@ -77,12 +79,29 @@ describe("MflNewFilmPage", () => {
       film({ boxOffice: { atCutoff: null, now: null }, split: null, thisWeek: null }),
     );
     expect(screen.getByText("No box office yet")).toBeInTheDocument();
-    expect(screen.getByText("Official 401")).toBeInTheDocument();
+    expect(screen.getByText("Official 401 · Vulture update Dec 4")).toBeInTheDocument();
   });
 
   it("says nobody in the league owns an unowned film", () => {
     renderPage(film({ official: null, owners: [], split: null, thisWeek: null }));
     expect(screen.getByText("No one in the league owns this film.")).toBeInTheDocument();
+  });
+
+  it("formats large numbers and small grosses", () => {
+    renderPage(
+      film({
+        official: 1234,
+        split: { boxOffice: 1234, awards: 0 },
+        thisWeek: 1200,
+        boxOffice: { atCutoff: { gross: 32_000, no1Weekends: 1, points: 1234 }, now: null },
+      }),
+    );
+    expect(
+      screen.getByText(
+        "Official 1,234 · Box office 1,234 · Awards 0 · This week +1,200 · Vulture update Dec 4",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Through Nov 29: $32K · 1 No. 1 weekend · 1,234 pts")).toBeInTheDocument();
   });
 
   it("shows the hook's error message", () => {

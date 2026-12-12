@@ -6,17 +6,16 @@ import type { MFLNewMemberFilm, MFLNewMemberRoster } from "../types";
 
 vi.mock("../hooks/useMflNewMember");
 
-const film = (
-  vultureTitle: string,
-  points: number | null,
-  filmSlug: string | null = null,
-  price: number | null = null,
-  split: Pick<MFLNewMemberFilm, "boxOffice" | "awards" | "thisWeek"> = {
-    boxOffice: null,
-    awards: null,
-    thisWeek: null,
-  },
-): MFLNewMemberFilm => ({ vultureTitle, filmSlug, price, points, ...split });
+const film = (vultureTitle: string, over: Partial<MFLNewMemberFilm> = {}): MFLNewMemberFilm => ({
+  vultureTitle,
+  filmSlug: null,
+  price: null,
+  points: null,
+  boxOffice: null,
+  awards: null,
+  thisWeek: null,
+  ...over,
+});
 
 function roster(over: Partial<MFLNewMemberRoster> = {}): MFLNewMemberRoster {
   return {
@@ -92,9 +91,13 @@ describe("MflNewMemberPage", () => {
     renderPage(
       roster({
         films: [
-          film("NAZA", null),
-          film("Hamnet", 40, "hamnet", 25, { boxOffice: 10, awards: 30, thisWeek: 0 }),
-          film("Sinners", 120, "sinners", 30, { boxOffice: 100, awards: 20, thisWeek: 12 }),
+          film("NAZA"),
+          film("Hamnet", {
+            points: 40, filmSlug: "hamnet", price: 25, boxOffice: 10, awards: 30, thisWeek: 0,
+          }),
+          film("Sinners", {
+            points: 120, filmSlug: "sinners", price: 30, boxOffice: 100, awards: 20, thisWeek: 12,
+          }),
         ],
       }),
     );
@@ -112,7 +115,10 @@ describe("MflNewMemberPage", () => {
 
   it("says per-film points are unavailable when the snapshot is unsolved", () => {
     renderPage(
-      roster({ pointsAvailable: false, films: [film("Hamnet", null, "hamnet", 25)] }),
+      roster({
+        pointsAvailable: false,
+        films: [film("Hamnet", { filmSlug: "hamnet", price: 25 })],
+      }),
     );
     expect(
       screen.getByText("Per-film points aren't available for this update."),

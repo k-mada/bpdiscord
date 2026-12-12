@@ -1,24 +1,22 @@
 import { Link, useParams } from "react-router-dom";
-import Spinner from "../Spinner";
+import MflNewDetailShell from "./MflNewDetailShell";
 import { useMflNewFilm } from "../../hooks/useMflNewFilm";
-import { formatPlainDate } from "../../utilities";
+import { vultureUpdateLabel } from "./MflNewPage";
+import { formatGain, formatGross, formatMonthDay } from "../../utilities";
 import type { MFLNewBoxOfficeFigures, MFLNewFilmDetail } from "../../types";
 
-const MONTH_DAY = { month: "short", day: "numeric" } as const;
+const figures = ({ gross, no1Weekends, points }: MFLNewBoxOfficeFigures) =>
+  `${formatGross(gross)} · ${no1Weekends} No. 1 weekend${no1Weekends === 1 ? "" : "s"} · ${points.toLocaleString()} pts`;
 
-const gross = (usd: number) => `$${(usd / 1_000_000).toFixed(1)}M`;
-
-const figures = ({ gross: usd, no1Weekends, points }: MFLNewBoxOfficeFigures) =>
-  `${gross(usd)} · ${no1Weekends} No. 1 weekend${no1Weekends === 1 ? "" : "s"} · ${points} pts`;
-
-const summary = ({ official, split, thisWeek }: MFLNewFilmDetail) => {
+const summary = ({ official, split, thisWeek, snapshot }: MFLNewFilmDetail) => {
   const parts: string[] = [];
-  if (official !== null) parts.push(`Official ${official}`);
+  if (official !== null) parts.push(`Official ${official.toLocaleString()}`);
   if (split) {
-    parts.push(`Box office ${split.boxOffice}`);
-    if (split.awards !== null) parts.push(`Awards ${split.awards}`);
+    parts.push(`Box office ${split.boxOffice.toLocaleString()}`);
+    if (split.awards !== null) parts.push(`Awards ${split.awards.toLocaleString()}`);
   }
-  if (thisWeek) parts.push(`This week ${thisWeek > 0 ? "+" : ""}${thisWeek}`);
+  if (thisWeek) parts.push(`This week ${formatGain(thisWeek)}`);
+  if (snapshot?.vultureUpdatedOn) parts.push(vultureUpdateLabel(snapshot.vultureUpdatedOn));
   return parts.join(" · ");
 };
 
@@ -31,58 +29,50 @@ const BoxOffice = ({ film }: { film: MFLNewFilmDetail }) => {
     <ul className="text-letterboxd-text-secondary space-y-1">
       {atCutoff && film.snapshot && (
         <li>
-          Through {formatPlainDate(film.snapshot.scoreCutoff, MONTH_DAY)}: {figures(atCutoff)}
+          Through {formatMonthDay(film.snapshot.scoreCutoff)}: {figures(atCutoff)}
         </li>
       )}
       {now && (
         <li>
-          Now (through {formatPlainDate(now.through, MONTH_DAY)}): {figures(now)}
+          Now (through {formatMonthDay(now.through)}): {figures(now)}
         </li>
       )}
     </ul>
   );
 };
 
+const FilmBody = ({ film }: { film: MFLNewFilmDetail }) => {
+  const line = summary(film);
+  return (
+    <>
+      <h1 className="type-h1 text-letterboxd-text-primary mb-1">{film.title}</h1>
+      {line && <p className="text-letterboxd-text-secondary mb-4">{line}</p>}
+      <h2 className="type-h3 text-letterboxd-text-primary mb-2">Box office</h2>
+      <div className="mb-4">
+        <BoxOffice film={film} />
+      </div>
+      <h2 className="type-h3 text-letterboxd-text-primary mb-2">Owned by</h2>
+      {film.owners.length === 0 ? (
+        <p className="text-letterboxd-text-secondary">No one in the league owns this film.</p>
+      ) : (
+        <ul className="space-y-1">
+          {film.owners.map((o) => (
+            <li key={o.playerId}>
+              <Link to={`/mfl-new/member/${o.playerId}`}>{o.displayName}</Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+};
+
 const MflNewFilmPage = () => {
   const { filmSlug = "" } = useParams<{ filmSlug: string }>();
-  const { data, loading, error } = useMflNewFilm(filmSlug);
-  const line = data ? summary(data) : "";
-
   return (
-    <div>
-      <p className="text-letterboxd-text-secondary mb-4">
-        <Link to="/mfl-new" className="underline hover:no-underline">
-          Back to standings
-        </Link>
-      </p>
-
-      {loading && <Spinner />}
-
-      {!loading && error && <p className="text-letterboxd-text-secondary">{error}</p>}
-
-      {!loading && !error && data && (
-        <>
-          <h1 className="type-h1 text-letterboxd-text-primary mb-1">{data.title}</h1>
-          {line && <p className="text-letterboxd-text-secondary mb-4">{line}</p>}
-          <h2 className="type-h3 text-letterboxd-text-primary mb-2">Box office</h2>
-          <div className="mb-4">
-            <BoxOffice film={data} />
-          </div>
-          <h2 className="type-h3 text-letterboxd-text-primary mb-2">Owned by</h2>
-          {data.owners.length === 0 ? (
-            <p className="text-letterboxd-text-secondary">No one in the league owns this film.</p>
-          ) : (
-            <ul className="space-y-1">
-              {data.owners.map((o) => (
-                <li key={o.playerId}>
-                  <Link to={`/mfl-new/member/${o.playerId}`}>{o.displayName}</Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
-    </div>
+    <MflNewDetailShell {...useMflNewFilm(filmSlug)}>
+      {(film) => <FilmBody film={film} />}
+    </MflNewDetailShell>
   );
 };
 
