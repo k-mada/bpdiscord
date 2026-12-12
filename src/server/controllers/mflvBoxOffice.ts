@@ -1,0 +1,133 @@
+import { sql } from "drizzle-orm";
+
+import { db } from "../db";
+import { mflvBoxOfficeRules } from "../db/schema";
+
+/** Releases that started before this date score no box office. */
+export const MFL_SEASON_START = "2026-10-02";
+
+export interface BoxOfficeRule {
+  kind: "per_million" | "threshold" | "no1_weekend";
+  thresholdUsd: number | null;
+  points: number;
+}
+
+export interface FilmBoxOffice {
+  filmSlug: string;
+  /** coalesce(vulture_title, title): the key Vulture's rosters use. */
+  matchTitle: string;
+  gross: number;
+  no1Weekends: number;
+  points: number;
+}
+
+const etDate = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
+
+const DAY_MS = 86_400_000;
+
+/**
+ * The box-office date an update scored through: the manual cutoff if set, else
+ * the Sunday on or before the day before the update (captured_at in ET when
+ * Vulture gave no update date).
+ */
+export function scoreCutoff(s: {
+  scoreCutoff: string | null;
+  vultureUpdatedOn: string | null;
+  capturedAt: Date;
+}): string {
+  if (s.scoreCutoff) return s.scoreCutoff;
+  const asOf = s.vultureUpdatedOn ?? etDate.format(s.capturedAt);
+  const dayBefore = new Date(Date.parse(`${asOf}T00:00:00Z`) - DAY_MS);
+  return new Date(dayBefore.getTime() - dayBefore.getUTCDay() * DAY_MS)
+    .toISOString()
+    .slice(0, 10);
+}
+
+export function boxOfficePoints(
+  gross: number,
+  no1Weekends: number,
+  rules: BoxOfficeRule[],
+): number {
+  let points = 0;
+  for (const rule of rules) {
+    if (rule.kind === "per_million") points += Math.floor(gross / 1_000_000) * rule.points;
+    else if (rule.kind === "no1_weekend") points += no1Weekends * rule.points;
+    else if (gross >= (rule.thresholdUsd ?? Infinity)) points += rule.points;
+  }
+  return points;
+}
+
+/** Every film's box office at `date`, keyed by its Vulture title. Films with none are absent. */
+export async function dbBoxOfficeAt(date: string): Promise<Map<string, FilmBoxOffice>> {
+  const [rules, result] = await Promise.all([
+    db.select().from(mflvBoxOfficeRules) as Promise<BoxOfficeRule[]>,
+    db.execute<{ film_slug: string; match_title: string; gross: string | null; no1: string }>(sql`
+      WITH films AS (
+        SELECT film_slug, coalesce(vulture_title, title) AS match_title,
+               coalesce(bom_title, title) AS bom_key
+        FROM "MFLFilms"
+      ),
+      rel AS (
+        SELECT f.film_slug, r.release_id
+        FROM films f
+        JOIN mflv_bom_releases r ON r.title = f.bom_key AND r.release_start >= ${MFL_SEASON_START}
+      ),
+      gross AS (
+        SELECT DISTINCT ON (film_slug) film_slug, gross
+        FROM (
+          SELECT rel.film_slug, b.date, b.gross_to_date AS gross, 1 AS rank
+          FROM rel JOIN mflv_box_office b ON b.release_id = rel.release_id
+          WHERE b.date <= ${date}
+          UNION ALL
+          SELECT film_slug, on_date, gross_to_date, 0
+          FROM mflv_box_office_overrides
+          WHERE on_date <= ${date}
+        ) g
+        ORDER BY film_slug, date DESC, rank
+      ),
+      no1 AS (
+        SELECT rel.film_slug, count(*) AS n
+        FROM rel JOIN mflv_box_office_weekends w ON w.release_id = rel.release_id
+        WHERE w.weekend_end <= ${date}
+        GROUP BY rel.film_slug
+      )
+      SELECT f.film_slug, f.match_title, g.gross, coalesce(n.n, 0) AS no1
+      FROM films f
+      LEFT JOIN gross g USING (film_slug)
+      LEFT JOIN no1 n USING (film_slug)
+      WHERE g.film_slug IS NOT NULL OR n.film_slug IS NOT NULL
+    `),
+  ]);
+
+  const films = new Map<string, FilmBoxOffice>();
+  for (const row of result) {
+    const gross = Number(row.gross ?? 0);
+    const no1Weekends = Number(row.no1);
+    films.set(row.match_title, {
+      filmSlug: row.film_slug,
+      matchTitle: row.match_title,
+      gross,
+      no1Weekends,
+      points: boxOfficePoints(gross, no1Weekends, rules),
+    });
+  }
+  return films;
+}
+
+/** The latest date with BOM facts; null before the first ingest. */
+export async function dbBoxOfficeThrough(): Promise<string | null> {
+  const [row] = await db.execute<{ through: string | null }>(
+    sql`SELECT max(date)::text AS through FROM mflv_box_office`,
+  );
+  return row?.through ?? null;
+}
+
+/** Splits an official total; box office never exceeds it, and the excess is the overshoot. */
+export function splitOfficial(
+  official: number | null,
+  boxOffice: number,
+): { boxOffice: number; awards: number | null; overshoot: number } {
+  if (official === null) return { boxOffice, awards: null, overshoot: 0 };
+  const clamped = Math.min(boxOffice, official);
+  return { boxOffice: clamped, awards: official - clamped, overshoot: boxOffice - clamped };
+}
