@@ -58,7 +58,7 @@ Columns live in `src/server/db/schema.ts`; the SQL migrations are the source of 
 
 **MFL (`/api/mfl`)**
 
-- `MFLFilms` is the season catalogue. **No write endpoint**: it is loaded through Supabase Studio CSV import, so the `mfl_films_price_non_negative` CHECK is the only guard on `price`. No FK to `Films` (a film may not be scraped yet). No season key; rollover is a manual truncate. Vulture titles match on `coalesce(vulture_title, title)` (unique); set `vulture_title` in Studio only where Vulture spells a film differently.
+- `MFLFilms` is the season catalogue. **No write endpoint**: it is loaded through Supabase Studio CSV import, so the `mfl_films_price_non_negative` CHECK is the only guard on `price`. No FK to `Films` (a film may not be scraped yet). No season key; rollover is a manual truncate. Vulture titles match on `coalesce(vulture_title, title)` (unique); set `vulture_title` in Studio only where Vulture spells a film differently. `bom_title` works the same way for Box Office Mojo (`coalesce(bom_title, title)`, unique).
 - `MFLRosters`: many per user, cap **10** enforced in `dbCreateRoster` under a per-user `pg_advisory_xact_lock`. At most one `is_official` per user (partial unique index); `setOfficialRoster` clears then sets in one transaction.
 - `MFLUserPicks` keyed `(roster_id, film_slug)`. `roster_id` cascades; `film_slug` → `MFLFilms` is **`ON DELETE RESTRICT`**, so fixing a mistyped slug cannot wipe rosters. No `lbusername` column; ownership goes through `MFLRosters`.
 - `MFLScoringMetrics.award_date` is required when `is_event_dated` by a `NOT VALID` CHECK: old undated rows stay, but any update to one must supply a date.
@@ -71,7 +71,10 @@ Columns live in `src/server/db/schema.ts`; the SQL migrations are the source of 
 - `mflv_snapshot_film_points`: solved points per `(snapshot_id, vulture_title)`; `points` NULL where the rosters cannot separate a film.
 - `mflv_players`: surrogate identity, matched by the worker (name + film set, then name, then film set), never keyed on the name. Old spellings in `mflv_player_aliases`. `first_seen`/`last_seen` FKs do **not** cascade: the worker deletes its new players before deleting a `loading` snapshot.
 - `mflv_snapshot_players`: league membership is `btrim(league_name) = 'bigpicdiscord'`, case-sensitive. The partial index `mflv_snapshot_players_bigpicdiscord` applies only when queries write that predicate as a literal, not a bind parameter.
-- `mflv_jobs`: one running `vulture_snapshot` job (partial unique index). `started_by` is nullable for scheduled runs. `kind = vulture_wayback` is reserved and unused.
+- `mflv_jobs`: one running `vulture_snapshot` job and one running `box_office` job (separate partial unique indexes). `started_by` is nullable for scheduled runs. `kind = vulture_wayback` is reserved and unused.
+- `mflv_snapshots.score_cutoff`: the box-office date an update scored through. NULL means the default, the Sunday before `vulture_updated_on`; set it in Studio when Vulture used another day.
+- Box Office Mojo facts: `mflv_bom_pages` (one row per distinct page body, raw gzipped in `mflv-raw`), `mflv_bom_releases`, `mflv_box_office` (cumulative domestic gross per release per day), `mflv_box_office_weekends` (the No. 1 release per weekend, keyed on its Sunday). Box-office points are derived at read time, so nothing stores them.
+- `mflv_box_office_rules`: seeded scoring rules (per million, thresholds, No. 1 weekend). `mflv_box_office_overrides`: a hand-set cumulative gross per film and date, edited in Studio; it wins over a BOM figure on the same date. `cleanDatabase` leaves the rules alone.
 
 ## API — the non-obvious parts
 

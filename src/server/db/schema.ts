@@ -5,6 +5,7 @@ import {
   integer,
   bigint,
   bigserial,
+  serial,
   date,
   real,
   boolean,
@@ -157,12 +158,14 @@ export const mflFilms = pgTable(
     releaseDate: date('release_date'),
     price: integer('price'),
     vultureTitle: text('vulture_title'),
+    bomTitle: text('bom_title'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     check('mfl_films_price_non_negative', sql`${table.price} >= 0`),
     uniqueIndex('mfl_films_vulture_key').on(sql`coalesce(${table.vultureTitle}, ${table.title})`),
+    uniqueIndex('mfl_films_bom_key').on(sql`coalesce(${table.bomTitle}, ${table.title})`),
   ]
 );
 
@@ -530,6 +533,9 @@ export const mflvJobs = pgTable(
       .where(
         sql`${table.status} = 'running' AND ${table.kind} IN ('vulture_snapshot', 'vulture_wayback')`
       ),
+    uniqueIndex('mflv_jobs_one_running_box_office')
+      .on(sql`(true)`)
+      .where(sql`${table.status} = 'running' AND ${table.kind} = 'box_office'`),
   ]
 );
 
@@ -549,6 +555,7 @@ export const mflvSnapshots = pgTable(
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).defaultNow().notNull(),
     solvedAt: timestamp('solved_at', { withTimezone: true }),
     solveError: text('solve_error'),
+    scoreCutoff: date('score_cutoff'),
   },
   (table) => [
     index('mflv_snapshots_complete_last_seen')
@@ -624,6 +631,89 @@ export const mflvSnapshotFilmPoints = pgTable(
     points: integer('points'),
   },
   (table) => [primaryKey({ columns: [table.snapshotId, table.vultureTitle] })]
+);
+
+export const mflvBomPages = pgTable(
+  'mflv_bom_pages',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    kind: text('kind').notNull(),
+    pageKey: text('page_key').notNull(),
+    url: text('url').notNull(),
+    fetchedAt: timestamp('fetched_at', { withTimezone: true }).defaultNow().notNull(),
+    contentHash: text('content_hash').notNull(),
+    rawPath: text('raw_path').notNull(),
+  },
+  (table) => [unique().on(table.kind, table.pageKey, table.contentHash)]
+);
+
+export const mflvBomReleases = pgTable(
+  'mflv_bom_releases',
+  {
+    releaseId: text('release_id').primaryKey(),
+    title: text('title').notNull(),
+    releaseStart: date('release_start').notNull(),
+  },
+  (table) => [index('mflv_bom_releases_title').on(table.title)]
+);
+
+export const mflvBoxOffice = pgTable(
+  'mflv_box_office',
+  {
+    releaseId: text('release_id')
+      .notNull()
+      .references(() => mflvBomReleases.releaseId, { onDelete: 'cascade' }),
+    date: date('date').notNull(),
+    grossToDate: bigint('gross_to_date', { mode: 'number' }).notNull(),
+    isEstimate: boolean('is_estimate').notNull(),
+    pageId: bigint('page_id', { mode: 'number' }).references(() => mflvBomPages.id, {
+      onDelete: 'set null',
+    }),
+  },
+  (table) => [primaryKey({ columns: [table.releaseId, table.date] })]
+);
+
+export const mflvBoxOfficeWeekends = pgTable('mflv_box_office_weekends', {
+  weekendEnd: date('weekend_end').primaryKey(),
+  releaseId: text('release_id')
+    .notNull()
+    .references(() => mflvBomReleases.releaseId, { onDelete: 'cascade' }),
+  weekendGross: bigint('weekend_gross', { mode: 'number' }).notNull(),
+  isEstimate: boolean('is_estimate').notNull(),
+  pageId: bigint('page_id', { mode: 'number' }).references(() => mflvBomPages.id, {
+    onDelete: 'set null',
+  }),
+});
+
+export const mflvBoxOfficeRules = pgTable(
+  'mflv_box_office_rules',
+  {
+    id: serial('id').primaryKey(),
+    kind: text('kind').notNull(),
+    thresholdUsd: bigint('threshold_usd', { mode: 'number' }),
+    points: integer('points').notNull(),
+  },
+  (table) => [
+    check(
+      'mflv_box_office_rules_threshold_usd',
+      sql`(${table.kind} = 'threshold') = (${table.thresholdUsd} IS NOT NULL)`
+    ),
+  ]
+);
+
+export const mflvBoxOfficeOverrides = pgTable(
+  'mflv_box_office_overrides',
+  {
+    filmSlug: text('film_slug')
+      .notNull()
+      .references(() => mflFilms.filmSlug, { onDelete: 'cascade' }),
+    onDate: date('on_date').notNull(),
+    grossToDate: bigint('gross_to_date', { mode: 'number' }).notNull(),
+    reason: text('reason').notNull(),
+    createdBy: text('created_by').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.filmSlug, table.onDate] })]
 );
 
 export type MflvJob = typeof mflvJobs.$inferSelect;

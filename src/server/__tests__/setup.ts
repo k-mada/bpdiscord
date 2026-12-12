@@ -30,6 +30,11 @@ import {
   mflvPlayerAliases,
   mflvSnapshotPlayers,
   mflvSnapshotFilmPoints,
+  mflvBomPages,
+  mflvBomReleases,
+  mflvBoxOffice,
+  mflvBoxOfficeWeekends,
+  mflvBoxOfficeOverrides,
 } from '../db/schema';
 import {
   testUsers,
@@ -45,6 +50,11 @@ import {
 export async function cleanDatabase(): Promise<void> {
   // Delete in reverse order of dependencies
   await db.delete(mflvSnapshotFilmPoints).where(sql`1=1`);
+  await db.delete(mflvBoxOffice).where(sql`1=1`);
+  await db.delete(mflvBoxOfficeWeekends).where(sql`1=1`);
+  await db.delete(mflvBomReleases).where(sql`1=1`);
+  await db.delete(mflvBomPages).where(sql`1=1`);
+  await db.delete(mflvBoxOfficeOverrides).where(sql`1=1`);
   await db.delete(mflvSnapshotPlayers).where(sql`1=1`);
   await db.delete(mflvPlayerAliases).where(sql`1=1`);
   await db.delete(mflvPlayers).where(sql`1=1`);
