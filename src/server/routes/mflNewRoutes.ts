@@ -3,8 +3,13 @@ import rateLimit from "express-rate-limit";
 import { authenticateToken, authorizeAdmin } from "../middleware/auth";
 import { verifyCronSecret } from "../middleware/cronAuth";
 import { handleValidationErrors } from "../middleware/errorHandler";
-import { validateIntParam, validateUUIDParam } from "../middleware/validation";
+import {
+  validateFilmSlugParam,
+  validateIntParam,
+  validateUUIDParam,
+} from "../middleware/validation";
 import { getStandings } from "../controllers/mflNewController";
+import { getFilm } from "../controllers/mflNewFilmsController";
 import {
   getMember,
   getUnmappedTitles,
@@ -37,6 +42,12 @@ router.get(
   "/members/:playerId",
   [mflNewLimiter, ...validateIntParam("playerId"), handleValidationErrors],
   getMember,
+);
+
+router.get(
+  "/films/:filmSlug",
+  [mflNewLimiter, ...validateFilmSlugParam, handleValidationErrors],
+  getFilm,
 );
 
 router.post(

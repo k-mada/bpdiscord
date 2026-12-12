@@ -33,10 +33,8 @@ export interface LeagueStandings {
   }>;
 }
 
-const NO_SPLIT = { boxOffice: null, awards: null, thisWeek: null };
-
 // A literal, not a bind parameter, so the planner can use the partial league index.
-const IN_LEAGUE = sql.raw(`btrim(league_name) = '${MFL_LEAGUE_NAME}'`);
+export const IN_LEAGUE = sql.raw(`btrim(league_name) = '${MFL_LEAGUE_NAME}'`);
 
 /** The complete snapshot with the newest `last_seen_at`. */
 export async function dbLatestCompleteSnapshot(): Promise<MflvSnapshot | undefined> {
@@ -122,9 +120,7 @@ export async function dbGetLeagueStandings(): Promise<LeagueStandings> {
     rows: rows.map(({ films, ...r }) => {
       const before = previousRank.get(r.playerId);
       const movement = before === undefined ? null : before - r.rank;
-      const { boxOffice, awards, thisWeek } = window
-        ? splitTitles(films, r.officialTotal, window)
-        : NO_SPLIT;
+      const { boxOffice, awards, thisWeek } = splitTitles(films, r.officialTotal, window);
       return { ...r, movement, boxOffice, awards, thisWeek };
     }),
   };

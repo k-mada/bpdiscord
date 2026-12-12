@@ -5,29 +5,17 @@
  */
 
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
-import { eq } from "drizzle-orm";
 
 import { db } from "../db";
-import { mflFilms, mflvSnapshotFilmPoints, mflvSnapshots } from "../db/schema";
+import { mflFilms } from "../db/schema";
 import { dbGetMember, dbUnmappedTitles, getMember } from "../controllers/mflNewMembersController";
 import { mockReqRes } from "./helpers/mockReqRes";
-import { seedPlayer, seedSnapshot } from "./helpers/mflvSeed";
+import { seedPlayer, seedSnapshot, seedSolve as solve } from "./helpers/mflvSeed";
+import { seedDaily, seedRelease } from "./helpers/bomSeed";
 
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
 
-async function solve(snapshotId: number, points: Record<string, number | null>) {
-  await db.insert(mflvSnapshotFilmPoints).values(
-    Object.entries(points).map(([vultureTitle, value]) => ({
-      snapshotId,
-      vultureTitle,
-      points: value,
-    }))
-  );
-  await db
-    .update(mflvSnapshots)
-    .set({ solvedAt: new Date() })
-    .where(eq(mflvSnapshots.id, snapshotId));
-}
+const NO_SPLIT = { boxOffice: null, awards: null, thisWeek: null };
 
 beforeAll(() => assertTestEnvironment());
 beforeEach(() => cleanDatabase());
@@ -56,11 +44,32 @@ describe("member roster", () => {
       officialTotal: 60,
       pointsAvailable: true,
       films: [
-        { vultureTitle: "Hamnet", filmSlug: "hamnet", price: 30, points: 40 },
-        { vultureTitle: "The Further Misadventures of Cliff Booth", filmSlug: "cliff", price: 12, points: 20 },
-        { vultureTitle: "NAZA", filmSlug: null, price: null, points: null },
+        { vultureTitle: "Hamnet", filmSlug: "hamnet", price: 30, points: 40, ...NO_SPLIT },
+        { vultureTitle: "The Further Misadventures of Cliff Booth", filmSlug: "cliff", price: 12,
+          points: 20, ...NO_SPLIT },
+        { vultureTitle: "NAZA", filmSlug: null, price: null, points: null, ...NO_SPLIT },
       ],
     });
+  });
+
+  it("roster films carry their split and this week", async () => {
+    await db.insert(mflFilms).values([
+      { filmSlug: "x", title: "Film X" },
+      { filmSlug: "y", title: "Film Y" },
+    ]);
+    await seedRelease("rlx", "Film X", "2026-11-06");
+    await seedDaily("rlx", "2026-11-29", 30_000_000);
+    await seedDaily("rlx", "2026-12-06", 40_000_000);
+    const snap = await seedSnapshot("2026-12-04T12:00:00Z");
+    const ada = await seedPlayer(snap, "Ada", "bigpicdiscord", 100, ["Film X", "Film Y"]);
+    await solve(snap, { "Film X": 45, "Film Y": null });
+
+    const films = (await dbGetMember(ada))?.films;
+
+    expect(films).toEqual([
+      expect.objectContaining({ vultureTitle: "Film X", boxOffice: 40, awards: 5, thisWeek: 10 }),
+      expect.objectContaining({ vultureTitle: "Film Y", boxOffice: 0, awards: null, thisWeek: 0 }),
+    ]);
   });
 
   it("orders films by points desc, nulls last, then title", async () => {

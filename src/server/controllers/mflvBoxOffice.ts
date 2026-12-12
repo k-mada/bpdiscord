@@ -137,6 +137,8 @@ export function splitOfficial(
   return { boxOffice: clamped, awards: official - clamped, overshoot: boxOffice - clamped };
 }
 
+const NO_SPLIT = { boxOffice: null, awards: null, thisWeek: null, overshoot: null } as const;
+
 export interface BoxOfficeWindow {
   cutoff: string;
   /** The latest BOM date ingested. */
@@ -156,8 +158,14 @@ export async function dbBoxOfficeWindow(cutoff: string): Promise<BoxOfficeWindow
   return { cutoff, through, atCutoff, atThrough: atThrough ?? atCutoff };
 }
 
-/** Splits an official total over Vulture titles, plus the box office gained since the cutoff. */
-export function splitTitles(titles: string[], official: number | null, w: BoxOfficeWindow) {
+/** Splits an official total over Vulture titles, plus the box office gained since the
+ * cutoff. All null without a window. */
+export function splitTitles(
+  titles: string[],
+  official: number | null,
+  w: BoxOfficeWindow | null,
+) {
+  if (!w) return NO_SPLIT;
   const points = (at: Map<string, FilmBoxOffice>) =>
     titles.reduce((total, title) => total + (at.get(title)?.points ?? 0), 0);
   const atCutoff = points(w.atCutoff);

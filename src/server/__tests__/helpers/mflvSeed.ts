@@ -1,5 +1,11 @@
 import { db } from "../../db";
-import { mflvSnapshots, mflvPlayers, mflvSnapshotPlayers } from "../../db/schema";
+import { eq } from "drizzle-orm";
+import {
+  mflvSnapshots,
+  mflvPlayers,
+  mflvSnapshotPlayers,
+  mflvSnapshotFilmPoints,
+} from "../../db/schema";
 
 let hashCounter = 0;
 
@@ -62,4 +68,22 @@ export async function addToSnapshot(
     leagueName,
     score,
   });
+}
+
+/** Stores solved per-film points and marks the snapshot solved. */
+export async function seedSolve(
+  snapshotId: number,
+  points: Record<string, number | null>
+): Promise<void> {
+  await db.insert(mflvSnapshotFilmPoints).values(
+    Object.entries(points).map(([vultureTitle, value]) => ({
+      snapshotId,
+      vultureTitle,
+      points: value,
+    }))
+  );
+  await db
+    .update(mflvSnapshots)
+    .set({ solvedAt: new Date() })
+    .where(eq(mflvSnapshots.id, snapshotId));
 }
