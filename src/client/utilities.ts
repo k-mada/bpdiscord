@@ -1,4 +1,8 @@
-import { parseRatingFromTitle, extractRatingCount } from "../shared/utilities";
+import {
+  MFL_SEASON_START,
+  parseRatingFromTitle,
+  extractRatingCount,
+} from "../shared/utilities";
 
 export function extractTitleFromElement($element: Element): string {
   const title = $element.getAttribute("title");
@@ -65,7 +69,7 @@ export function formatReleaseDate(isoDate: string): string {
 }
 
 /** Films released before this date earn no box-office points. */
-export const BOX_OFFICE_CUTOFF = "2026-10-02";
+export const BOX_OFFICE_CUTOFF = MFL_SEASON_START;
 
 /**
  * Compares the raw YYYY-MM-DD strings rather than Date objects: an ISO date

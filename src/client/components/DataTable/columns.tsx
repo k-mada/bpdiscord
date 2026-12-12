@@ -182,7 +182,11 @@ export const mflFilmSummaryColumns: ColumnDef<MFLCatalogueFilm>[] = [
 
 const emptyCell = <span className="text-letterboxd-text-muted">—</span>;
 
-export const mflNewStandingsColumns: ColumnDef<MFLNewStandingsRow>[] = [
+/** A points gain as "+N"; a dash for none. */
+export const gainOrEmpty = (n: number | null) =>
+  n ? `${n > 0 ? "+" : ""}${n.toLocaleString()}` : emptyCell;
+
+const mflNewBaseColumns: ColumnDef<MFLNewStandingsRow>[] = [
   {
     key: "rank",
     label: "#",
@@ -232,6 +236,47 @@ export const mflNewStandingsColumns: ColumnDef<MFLNewStandingsRow>[] = [
     renderColumn: (row) => row.officialTotal.toLocaleString(),
   },
 ];
+
+const pct = (value: number, of: number) => `${of > 0 ? (value / of) * 100 : 0}%`;
+
+const SplitBar = ({ row, scale }: { row: MFLNewStandingsRow; scale: number }) => {
+  const boxOffice = row.boxOffice ?? 0;
+  const awards = row.awards ?? 0;
+  return (
+    <span
+      role="img"
+      aria-label={`${boxOffice} box office, ${awards} awards`}
+      className="flex h-2 w-32 overflow-hidden rounded-full bg-letterboxd-bg-tertiary"
+    >
+      <span className="bg-letterboxd-accent" style={{ width: pct(boxOffice, scale) }} />
+      <span className="bg-letterboxd-warning" style={{ width: pct(awards, scale) }} />
+    </span>
+  );
+};
+
+/** Standings columns; the box-office columns (bars scaled to `scale`) only once box office is ingested. */
+export const mflNewStandingsColumns = (
+  scale: number | null,
+): ColumnDef<MFLNewStandingsRow>[] =>
+  scale === null
+    ? mflNewBaseColumns
+    : [
+        ...mflNewBaseColumns,
+        {
+          key: "thisWeek",
+          label: "This week",
+          sortKey: "thisWeek",
+          customSort: (a, b) => compareNullable(a.thisWeek, b.thisWeek),
+          renderColumn: ({ thisWeek }) => gainOrEmpty(thisWeek),
+        },
+        {
+          key: "split",
+          label: "Split",
+          sortKey: "boxOffice",
+          customSort: (a, b) => compareNullable(a.boxOffice, b.boxOffice),
+          renderColumn: (row) => <SplitBar row={row} scale={scale} />,
+        },
+      ];
 
 export const mflNewRosterColumns: ColumnDef<MFLNewMemberFilm>[] = [
   {

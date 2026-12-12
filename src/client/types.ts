@@ -456,18 +456,25 @@ export interface MFLNewStandingsRow {
   officialTotal: number;
   /** Previous rank minus current rank; null with no previous league row. */
   movement: number | null;
+  /** The three split fields are null until box office is ingested. */
+  boxOffice: number | null;
+  awards: number | null;
+  thisWeek: number | null;
 }
 
 export interface MFLNewSnapshot {
   id: number;
   capturedAt: string;
   vultureUpdatedOn: string | null;
+  /** The box-office date this update scored through. */
+  scoreCutoff: string;
   source: "live" | "wayback";
 }
 
 export interface MFLNewStandings {
   league: string;
   snapshot: MFLNewSnapshot | null;
+  boxOfficeThrough: string | null;
   rows: MFLNewStandingsRow[];
 }
 

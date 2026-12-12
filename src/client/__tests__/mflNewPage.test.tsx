@@ -16,8 +16,10 @@ function standings(over: Partial<MFLNewStandings> = {}): MFLNewStandings {
       id: 1,
       capturedAt: "2026-11-25T12:00:00.000Z",
       vultureUpdatedOn: "2026-12-03",
+      scoreCutoff: "2026-11-29",
       source: "live",
     },
+    boxOfficeThrough: null,
     rows: [],
     ...over,
   };
@@ -29,12 +31,18 @@ const row = (
   displayName: string,
   officialTotal: number,
   movement: number | null = null,
+  split: Pick<MFLNewStandingsRow, "boxOffice" | "awards" | "thisWeek"> = {
+    boxOffice: null,
+    awards: null,
+    thisWeek: null,
+  },
 ): MFLNewStandingsRow => ({
   rank,
   playerId,
   displayName,
   officialTotal,
   movement,
+  ...split,
 });
 
 type HookResult = ReturnType<typeof useMflNewStandings>;
@@ -133,6 +141,7 @@ describe("MflNewPage", () => {
           id: 1,
           capturedAt: "2026-11-25T12:00:00.000Z",
           vultureUpdatedOn: null,
+          scoreCutoff: "2026-11-23",
           source: "wayback",
         },
       }),
@@ -160,5 +169,57 @@ describe("MflNewPage", () => {
       { loading: true },
     );
     expect(screen.getByText("Rooney")).toBeInTheDocument();
+  });
+
+  describe("box-office split", () => {
+    const withBoxOffice = () =>
+      standings({
+        snapshot: {
+          id: 1,
+          capturedAt: "2026-12-04T12:00:00.000Z",
+          vultureUpdatedOn: "2026-12-04",
+          scoreCutoff: "2026-11-29",
+          source: "live",
+        },
+        boxOfficeThrough: "2026-12-06",
+        rows: [
+          row(1, 1, "Ada", 100, null, { boxOffice: 40, awards: 60, thisWeek: 10 }),
+          row(2, 2, "Bo", 50, null, { boxOffice: 50, awards: 0, thisWeek: 0 }),
+        ],
+      });
+
+    it("the subline names the cutoff and the box-office date", () => {
+      renderPage(withBoxOffice());
+      expect(
+        screen.getByText("Vulture update Dec 4 · scored through Nov 29 · box office through Dec 6"),
+      ).toBeInTheDocument();
+    });
+
+    it('"This week" shows gains with a plus and a dash for none', () => {
+      renderPage(withBoxOffice());
+      expect(screen.getByRole("columnheader", { name: "This week" })).toBeInTheDocument();
+      const thisWeek = screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((r) => within(r).getAllByRole("cell")[4]?.textContent);
+      expect(thisWeek).toEqual(["+10", "—"]);
+    });
+
+    it("draws a split bar per row, scaled to the top total", () => {
+      renderPage(withBoxOffice());
+      const ada = screen.getByRole("img", { name: "40 box office, 60 awards" });
+      const [box, awards] = Array.from(ada.children) as HTMLElement[];
+      expect(box?.style.width).toBe("40%");
+      expect(awards?.style.width).toBe("60%");
+      const bo = screen.getByRole("img", { name: "50 box office, 0 awards" });
+      expect((bo.children[0] as HTMLElement).style.width).toBe("50%");
+    });
+
+    it("hides the split and This week before any box office", () => {
+      renderPage(standings({ rows: [row(1, 1, "Ada", 100)] }));
+      expect(screen.queryByRole("columnheader", { name: "This week" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("columnheader", { name: "Split" })).not.toBeInTheDocument();
+      expect(screen.getByText("Vulture update Dec 3")).toBeInTheDocument();
+    });
   });
 });

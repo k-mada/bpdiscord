@@ -14,9 +14,22 @@ const mockStandings: MFLNewStandings = {
     id: 1,
     capturedAt: "2026-12-04T10:00:00.000Z",
     vultureUpdatedOn: "2026-12-03",
+    scoreCutoff: "2026-11-30",
     source: "live",
   },
-  rows: [{ rank: 1, playerId: 7, displayName: "Rooney", officialTotal: 143, movement: null }],
+  boxOfficeThrough: null,
+  rows: [
+    {
+      rank: 1,
+      playerId: 7,
+      displayName: "Rooney",
+      officialTotal: 143,
+      movement: null,
+      boxOffice: null,
+      awards: null,
+      thisWeek: null,
+    },
+  ],
 };
 
 describe("useMflNewStandings", () => {
