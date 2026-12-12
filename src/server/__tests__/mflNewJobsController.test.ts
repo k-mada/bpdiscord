@@ -54,11 +54,22 @@ describe("mflNewJobsController", () => {
       const latest = await dbLatestMflvJobs();
 
       expect(latest.vulture_snapshot?.status).toBe("failed");
-      expect(Object.keys(latest)).toEqual(["vulture_snapshot"]);
     });
 
     it("returns null when no snapshot job has run", async () => {
-      expect(await dbLatestMflvJobs()).toEqual({ vulture_snapshot: null });
+      expect(await dbLatestMflvJobs()).toEqual({ vulture_snapshot: null, box_office: null });
+    });
+
+    it("latest jobs returns both kinds", async () => {
+      await db.insert(mflvJobs).values([
+        { kind: "vulture_snapshot", trigger: "schedule", status: "completed" },
+        { kind: "box_office", trigger: "admin", status: "failed" },
+      ]);
+
+      const latest = await dbLatestMflvJobs();
+
+      expect(latest.vulture_snapshot?.status).toBe("completed");
+      expect(latest.box_office?.status).toBe("failed");
     });
   });
 
@@ -76,6 +87,32 @@ describe("mflNewJobsController", () => {
       expect(JSON.parse(init.body)).toEqual({ job_id: jobId });
       const [row] = await db.select().from(mflvJobs).where(eq(mflvJobs.id, jobId));
       expect(row).toMatchObject({ trigger: "schedule", startedBy: null, status: "running" });
+    });
+
+    it("starts box_office on /mfl/box-office", async () => {
+      const fetchMock = okFetch();
+      vi.stubGlobal("fetch", fetchMock);
+
+      const result = await startMflvJob("box_office", "admin", ADMIN);
+
+      expect(result.status).toBe(202);
+      expect(fetchMock.mock.calls[0]![0]).toBe("http://worker.test/mfl/box-office");
+    });
+
+    it("a running snapshot job does not block box_office", async () => {
+      await db
+        .insert(mflvJobs)
+        .values({ kind: "vulture_snapshot", trigger: "schedule", status: "running" });
+      vi.stubGlobal("fetch", okFetch());
+
+      const first = await startMflvJob("box_office", "schedule", null);
+      expect(first.status).toBe(202);
+      const second = await startMflvJob("box_office", "admin", ADMIN);
+      expect(second.status).toBe(409);
+      expect(second.body).toMatchObject({
+        error: "Another box_office job is already running",
+        data: { existing_job_id: (first.body as { data: { job_id: string } }).data.job_id },
+      });
     });
 
     it("answers 409 with the running id", async () => {
@@ -140,7 +177,7 @@ describe("mflNewJobsController", () => {
       expect(result).toEqual({
         status: 409,
         body: {
-          error: "Another snapshot job is already running",
+          error: "Another vulture_snapshot job is already running",
           data: { existing_job_id: running!.id },
         },
       });

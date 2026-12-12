@@ -13,6 +13,7 @@ import {
   cancelMflvJob,
   getMflvJob,
   listLatestMflvJobs,
+  scheduleBoxOffice,
   scheduleVultureSnapshot,
   triggerMflvJob,
 } from "../controllers/mflNewJobsController";
@@ -43,6 +44,8 @@ router.post(
   verifyCronSecret,
   scheduleVultureSnapshot,
 );
+
+router.post("/internal/schedule/box-office", verifyCronSecret, scheduleBoxOffice);
 
 router.get("/admin/jobs", authenticateToken, authorizeAdmin, listLatestMflvJobs);
 

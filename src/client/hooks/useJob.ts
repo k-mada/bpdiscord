@@ -40,7 +40,7 @@ const isTerminal = (status: RefreshJobStatus): boolean =>
  * placeholder shape) live in the consumer wrapper.
  *
  * Used by useRefreshJob (bulk Hater Rankings refresh), useScrapeJob
- * (per-user /fetcher refresh) and useMflvJob (Vulture snapshots). Wrappers are
+ * (per-user /fetcher refresh) and useMflvJob (MFL-new ingest jobs). Wrappers are
  * thin enough that the polling mechanics live in exactly one place — any bug
  * fix to (e.g.) the lost-connection threshold automatically benefits every flow.
  */

@@ -316,7 +316,7 @@ export interface UserScrapeJob extends RefreshJob {
   lbusername: string;
 }
 
-export type MflvJobKind = "vulture_snapshot";
+export type MflvJobKind = "vulture_snapshot" | "box_office";
 
 export interface MflvStoreProgress {
   stored?: number;
@@ -325,9 +325,16 @@ export interface MflvStoreProgress {
   skipped?: number;
 }
 
-// moviemaestro's JobState keys progress by phase; snapshot jobs have one phase, "store".
+export interface MflvBoxOfficeProgress {
+  pages?: number;
+  unchanged?: number;
+  rows?: number;
+}
+
+// moviemaestro's JobState keys progress by phase; each job kind has one phase.
 export interface MflvJobProgress {
   store?: MflvStoreProgress;
+  box_office?: MflvBoxOfficeProgress;
 }
 
 export interface MflvJob
@@ -335,7 +342,7 @@ export interface MflvJob
   kind: MflvJobKind;
   trigger: "schedule" | "admin";
   startedBy: string | null;
-  phase: "store" | null;
+  phase: keyof MflvJobProgress | null;
   progress: MflvJobProgress;
 }
 

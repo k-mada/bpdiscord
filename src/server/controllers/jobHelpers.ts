@@ -17,7 +17,7 @@
  * typed public API.
  */
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "../db";
 import { mflvJobs, refreshJobs, userScrapeJobs } from "../db/schema";
@@ -33,14 +33,18 @@ const TABLE_BY_NAME = {
 
 // Constraint names from the migrations — must match exactly for the 23505
 // classification to fire on the right unique violation.
-const RUNNING_CONSTRAINT: Record<JobTable, string> = {
-  refresh_jobs: "refresh_jobs_one_running",
-  user_scrape_jobs: "user_scrape_jobs_one_running_per_user",
-  mflv_jobs: "mflv_jobs_one_running_snapshot",
+// Running-row partial unique indexes, with the job kinds each one covers
+// (null: the table has no kinds). A conflict lookup scopes to those kinds.
+const RUNNING_INDEXES: Record<JobTable, Record<string, readonly string[] | null>> = {
+  refresh_jobs: { refresh_jobs_one_running: null },
+  user_scrape_jobs: { user_scrape_jobs_one_running_per_user: null },
+  mflv_jobs: {
+    mflv_jobs_one_running_snapshot: ["vulture_snapshot", "vulture_wayback"],
+    mflv_jobs_one_running_box_office: ["box_office"],
+  },
 };
 
-// Scopes the conflicting-row lookup: refresh_jobs and mflv_jobs are globally
-// single-flight, user_scrape_jobs is per-username.
+// Scopes the conflicting-row lookup: user_scrape_jobs is per-username.
 const CONFLICT_FILTER_COLUMNS: Record<JobTable, readonly string[]> = {
   refresh_jobs: [],
   user_scrape_jobs: ["lbusername"],
@@ -87,12 +91,15 @@ export async function insertRunningJob(
     if (!row) throw new Error("INSERT ... RETURNING produced no rows");
     return { ok: true, jobId: row.id };
   } catch (e: unknown) {
-    if (!isUniqueViolationOnRunningIndex(e, table)) throw e;
+    const index = violatedRunningIndex(e, table);
+    if (index === undefined) throw e;
 
     // Find the row holding the lock so the caller can return it.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const t = tableRef as any;
     const filters = [eq(t.status, "running")];
+    const kinds = RUNNING_INDEXES[table][index];
+    if (kinds) filters.push(inArray(t.kind, kinds));
     for (const col of CONFLICT_FILTER_COLUMNS[table]) {
       filters.push(eq(t[col], fields[col]));
     }
@@ -202,7 +209,8 @@ export type WorkerEndpoint =
   | "/start"
   | "/scrape-user"
   | "/refresh-user"
-  | "/mfl/vulture-snapshot";
+  | "/mfl/vulture-snapshot"
+  | "/mfl/box-office";
 
 /**
  * POST to the moviemaestro worker and return its parsed JSON body. Times out
@@ -253,6 +261,6 @@ export async function callWorker(
   await callWorkerJson(config, endpoint, body);
 }
 
-function isUniqueViolationOnRunningIndex(e: unknown, table: JobTable): boolean {
-  return isUniqueViolation(e, RUNNING_CONSTRAINT[table]);
+function violatedRunningIndex(e: unknown, table: JobTable): string | undefined {
+  return Object.keys(RUNNING_INDEXES[table]).find((name) => isUniqueViolation(e, name));
 }

@@ -6,6 +6,7 @@ import { mflvJobs } from "../db/schema";
 import {
   type CancelOutcome,
   type InsertResult,
+  type WorkerEndpoint,
   callWorker,
   cancelJob,
   getJob,
@@ -14,10 +15,15 @@ import {
   markJobFailed,
 } from "./jobHelpers";
 
-export type MflvJobKind = "vulture_snapshot";
+export type MflvJobKind = "vulture_snapshot" | "box_office";
 export type MflvJobRow = typeof mflvJobs.$inferSelect;
 
-export const MFLV_JOB_KINDS: readonly MflvJobKind[] = ["vulture_snapshot"];
+export const WORKER_PATHS: Record<MflvJobKind, WorkerEndpoint> = {
+  vulture_snapshot: "/mfl/vulture-snapshot",
+  box_office: "/mfl/box-office",
+};
+
+export const MFLV_JOB_KINDS = Object.keys(WORKER_PATHS) as MflvJobKind[];
 
 /** A running row whose `updated_at` is older than this is treated as a dead worker. */
 export const MFLV_STALE_RUNNING_MS = 30 * 60 * 1000;
@@ -47,14 +53,14 @@ export async function startMflvJob(
     }
   } catch (e) {
     console.error("startMflvJob: insert failed", e);
-    return { status: 500, body: { error: "Failed to create snapshot job" } };
+    return { status: 500, body: { error: `Failed to create ${kind} job` } };
   }
 
   if (!insertResult.ok) {
     return {
       status: 409,
       body: {
-        error: "Another snapshot job is already running",
+        error: `Another ${kind} job is already running`,
         data: { existing_job_id: insertResult.conflictWithJobId },
       },
     };
@@ -62,7 +68,7 @@ export async function startMflvJob(
 
   const jobId = insertResult.jobId;
   try {
-    await callWorker(workerConfig, "/mfl/vulture-snapshot", { job_id: jobId });
+    await callWorker(workerConfig, WORKER_PATHS[kind], { job_id: jobId });
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     console.error(`startMflvJob: worker handoff failed for ${jobId}: ${message}`);
@@ -92,23 +98,33 @@ async function failIfStale(jobId: string): Promise<boolean> {
 }
 
 export async function dbLatestMflvJobs(): Promise<Record<MflvJobKind, MflvJobRow | null>> {
-  const [row] = await db
-    .select()
-    .from(mflvJobs)
-    .where(eq(mflvJobs.kind, "vulture_snapshot"))
-    .orderBy(desc(mflvJobs.startedAt))
-    .limit(1);
-  return { vulture_snapshot: row ?? null };
+  const rows = await Promise.all(
+    MFLV_JOB_KINDS.map(async (kind) => {
+      const [row] = await db
+        .select()
+        .from(mflvJobs)
+        .where(eq(mflvJobs.kind, kind))
+        .orderBy(desc(mflvJobs.startedAt))
+        .limit(1);
+      return [kind, row ?? null] as const;
+    }),
+  );
+  return Object.fromEntries(rows) as Record<MflvJobKind, MflvJobRow | null>;
 }
 
-export async function scheduleVultureSnapshot(_req: Request, res: Response): Promise<void> {
-  const { status, body } = await startMflvJob("vulture_snapshot", "schedule", null);
-  if (status === 409) {
-    res.status(200).json({ data: { skipped: "already_running" } });
-    return;
-  }
-  res.status(status).json(body);
-}
+const scheduleJob =
+  (kind: MflvJobKind) =>
+  async (_req: Request, res: Response): Promise<void> => {
+    const { status, body } = await startMflvJob(kind, "schedule", null);
+    if (status === 409) {
+      res.status(200).json({ data: { skipped: "already_running" } });
+      return;
+    }
+    res.status(status).json(body);
+  };
+
+export const scheduleVultureSnapshot = scheduleJob("vulture_snapshot");
+export const scheduleBoxOffice = scheduleJob("box_office");
 
 export async function triggerMflvJob(req: Request, res: Response): Promise<void> {
   const kind = req.params.kind;
