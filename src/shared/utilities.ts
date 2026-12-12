@@ -51,3 +51,6 @@ export const NO_LBUSERNAME_MESSAGE =
 
 /** MFL season start: releases before it score no box office. */
 export const MFL_SEASON_START = "2026-10-02";
+
+/** A Letterboxd film slug as routes accept it. */
+export const FILM_SLUG_PATTERN = /^[A-Za-z0-9._-]{1,200}$/;

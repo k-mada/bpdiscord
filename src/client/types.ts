@@ -485,6 +485,35 @@ export interface MFLNewMemberFilm {
   price: number | null;
   /** Null when the solve cannot separate this film. */
   points: number | null;
+  /** Null before box office reaches the cutoff. */
+  boxOffice: number | null;
+  /** Null also where points is null. */
+  awards: number | null;
+  thisWeek: number | null;
+}
+
+export interface MFLNewBoxOfficeFigures {
+  gross: number;
+  no1Weekends: number;
+  points: number;
+}
+
+export interface MFLNewFilmDetail {
+  filmSlug: string;
+  title: string;
+  vultureTitle: string;
+  price: number | null;
+  releaseDate: string | null;
+  snapshot: { id: number; vultureUpdatedOn: string | null; scoreCutoff: string } | null;
+  /** Solved points in the latest snapshot; null when unowned, unsolved or inseparable. */
+  official: number | null;
+  boxOffice: {
+    atCutoff: MFLNewBoxOfficeFigures | null;
+    now: (MFLNewBoxOfficeFigures & { through: string }) | null;
+  };
+  split: { boxOffice: number; awards: number | null } | null;
+  thisWeek: number | null;
+  owners: Array<{ playerId: number; displayName: string }>;
 }
 
 export interface MFLNewMemberRoster {

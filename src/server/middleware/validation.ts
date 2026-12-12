@@ -1,4 +1,5 @@
 import { body, param, query, ValidationChain } from 'express-validator';
+import { FILM_SLUG_PATTERN } from '../../shared/utilities';
 
 export const validateUser: ValidationChain[] = [
   body('name')
@@ -56,7 +57,7 @@ export const validateIntParam = (name: string): ValidationChain[] => [
 
 // Deliberately permissive — a stricter charset would 400 on legitimate
 // Letterboxd slugs, and a real miss is better served by the 404.
-export const FILM_SLUG_PATTERN = /^[A-Za-z0-9._-]{1,200}$/;
+export { FILM_SLUG_PATTERN };
 
 const filmSlugParam = param('filmSlug')
   .matches(FILM_SLUG_PATTERN)

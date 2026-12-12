@@ -11,7 +11,12 @@ const film = (
   points: number | null,
   filmSlug: string | null = null,
   price: number | null = null,
-): MFLNewMemberFilm => ({ vultureTitle, filmSlug, price, points });
+  split: Pick<MFLNewMemberFilm, "boxOffice" | "awards" | "thisWeek"> = {
+    boxOffice: null,
+    awards: null,
+    thisWeek: null,
+  },
+): MFLNewMemberFilm => ({ vultureTitle, filmSlug, price, points, ...split });
 
 function roster(over: Partial<MFLNewMemberRoster> = {}): MFLNewMemberRoster {
   return {
@@ -88,19 +93,19 @@ describe("MflNewMemberPage", () => {
       roster({
         films: [
           film("NAZA", null),
-          film("Hamnet", 40, "hamnet", 25),
-          film("Sinners", 120, "sinners", 30),
+          film("Hamnet", 40, "hamnet", 25, { boxOffice: 10, awards: 30, thisWeek: 0 }),
+          film("Sinners", 120, "sinners", 30, { boxOffice: 100, awards: 20, thisWeek: 12 }),
         ],
       }),
     );
     expect(bodyCells()).toEqual([
-      ["Sinners", "$30", "120"],
-      ["Hamnet", "$25", "40"],
-      ["NAZA", "—", "—"],
+      ["Sinners", "$30", "120", "100", "20", "+12"],
+      ["Hamnet", "$25", "40", "10", "30", "—"],
+      ["NAZA", "—", "—", "—", "—", "—"],
     ]);
     expect(screen.getByRole("link", { name: "Sinners" })).toHaveAttribute(
       "href",
-      "/mfl/film/sinners",
+      "/mfl-new/film/sinners",
     );
     expect(screen.queryByRole("link", { name: "NAZA" })).not.toBeInTheDocument();
   });

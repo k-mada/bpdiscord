@@ -16,7 +16,17 @@ const mockRoster: MFLNewMemberRoster = {
   snapshot: { id: 3, vultureUpdatedOn: "2026-12-04" },
   officialTotal: 143,
   pointsAvailable: true,
-  films: [{ vultureTitle: "Hamnet", filmSlug: "hamnet", price: 25, points: 143 }],
+  films: [
+    {
+      vultureTitle: "Hamnet",
+      filmSlug: "hamnet",
+      price: 25,
+      points: 143,
+      boxOffice: null,
+      awards: null,
+      thisWeek: null,
+    },
+  ],
 };
 
 describe("useMflNewMember", () => {

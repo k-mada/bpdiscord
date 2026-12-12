@@ -286,7 +286,7 @@ export const mflNewRosterColumns: ColumnDef<MFLNewMemberFilm>[] = [
     customSort: (a, b) => a.vultureTitle.localeCompare(b.vultureTitle),
     renderColumn: (film) =>
       film.filmSlug ? (
-        <Link to={`/mfl/film/${film.filmSlug}`}>{film.vultureTitle}</Link>
+        <Link to={`/mfl-new/film/${film.filmSlug}`}>{film.vultureTitle}</Link>
       ) : (
         film.vultureTitle
       ),
@@ -305,5 +305,27 @@ export const mflNewRosterColumns: ColumnDef<MFLNewMemberFilm>[] = [
     customSort: (a, b) => compareNullable(a.points, b.points),
     renderColumn: ({ points }) =>
       points === null ? emptyCell : points.toLocaleString(),
+  },
+  {
+    key: "boxOffice",
+    label: "Box office",
+    sortKey: "boxOffice",
+    customSort: (a, b) => compareNullable(a.boxOffice, b.boxOffice),
+    renderColumn: ({ boxOffice }) =>
+      boxOffice === null ? emptyCell : boxOffice.toLocaleString(),
+  },
+  {
+    key: "awards",
+    label: "Awards",
+    sortKey: "awards",
+    customSort: (a, b) => compareNullable(a.awards, b.awards),
+    renderColumn: ({ awards }) => (awards === null ? emptyCell : awards.toLocaleString()),
+  },
+  {
+    key: "thisWeek",
+    label: "This week",
+    sortKey: "thisWeek",
+    customSort: (a, b) => compareNullable(a.thisWeek, b.thisWeek),
+    renderColumn: ({ thisWeek }) => gainOrEmpty(thisWeek),
   },
 ];
