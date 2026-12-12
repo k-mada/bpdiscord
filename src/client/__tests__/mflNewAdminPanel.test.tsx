@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import MflNewAdminPanel from "../components/MflNew/MflNewAdminPanel";
 import { useMflvJob } from "../hooks/useMflvJob";
@@ -40,15 +40,21 @@ const hookState = (over: Partial<HookState> = {}): HookState => ({
   ...over,
 });
 
-function mockHook(state: HookState) {
-  vi.mocked(useMflvJob).mockReturnValue(state);
+let hookStates: Partial<Record<MflvJobKind, HookState>> = {};
+let idle: HookState;
+
+function mockHook(state: HookState, kind: MflvJobKind = "vulture_snapshot") {
+  hookStates[kind] = state;
+  vi.mocked(useMflvJob).mockImplementation((k) => hookStates[k] ?? idle);
 }
 
 function mockLatest(latest: Partial<Record<MflvJobKind, MflvJob | null>> = {}) {
   vi.mocked(apiService.getLatestMflvJobs).mockResolvedValue({
-    data: { vulture_snapshot: null, ...latest },
+    data: { vulture_snapshot: null, box_office: null, ...latest },
   });
 }
+
+const section = (name: string) => screen.getByRole("region", { name });
 
 function mockUnmapped(titles: string[]) {
   vi.mocked(apiService.getMflNewUnmappedTitles).mockResolvedValue({ data: titles });
@@ -63,6 +69,8 @@ const asRole = (role: string | null) =>
 describe("MflNewAdminPanel", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    hookStates = {};
+    idle = hookState();
     asRole("admin");
     mockHook(hookState());
     mockLatest();
@@ -78,7 +86,7 @@ describe("MflNewAdminPanel", () => {
 
   it('shows "Last run: never" when no job has run', async () => {
     render(<MflNewAdminPanel onCompleted={vi.fn()} />);
-    expect(await screen.findByText("Last run: never")).toBeInTheDocument();
+    expect(await screen.findAllByText("Last run: never")).toHaveLength(2);
     expect(screen.queryByText(/wayback/i)).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Ingest" })).toBeInTheDocument();
   });
@@ -122,7 +130,7 @@ describe("MflNewAdminPanel", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Capture Vulture snapshot" }),
     );
-    expect(trigger).toHaveBeenCalledWith("vulture_snapshot");
+    expect(trigger).toHaveBeenCalledTimes(1);
 
     mockHook(hookState({ job: makeJob() }));
     rerender(<MflNewAdminPanel onCompleted={vi.fn()} />);
@@ -229,7 +237,7 @@ describe("MflNewAdminPanel", () => {
   it('shows "Last run: unavailable" when loading the latest jobs fails', async () => {
     vi.mocked(apiService.getLatestMflvJobs).mockRejectedValue(new Error("x"));
     render(<MflNewAdminPanel onCompleted={vi.fn()} />);
-    expect(await screen.findByText("Last run: unavailable")).toBeInTheDocument();
+    expect(await screen.findAllByText("Last run: unavailable")).toHaveLength(2);
   });
 
   it("lists Vulture titles with no MFLFilms match", async () => {
@@ -264,5 +272,75 @@ describe("MflNewAdminPanel", () => {
     expect(
       await screen.findByText("1 Vulture title has no MFLFilms match: NAZA"),
     ).toBeInTheDocument();
+  });
+
+  it("Fetch box office triggers box_office", async () => {
+    const trigger = vi.fn().mockResolvedValue(undefined);
+    mockHook(hookState({ trigger }), "box_office");
+    render(<MflNewAdminPanel onCompleted={vi.fn()} />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Fetch box office" }));
+
+    expect(trigger).toHaveBeenCalledTimes(1);
+    expect(useMflvJob).toHaveBeenCalledWith("box_office");
+  });
+
+  it("shows a last-run line per kind", async () => {
+    mockLatest({
+      box_office: makeJob({
+        kind: "box_office",
+        status: "completed",
+        finishedAt: new Date(Date.now() - 2 * 3600_000).toISOString(),
+      }),
+    });
+    render(<MflNewAdminPanel onCompleted={vi.fn()} />);
+
+    expect(
+      await within(section("Box office")).findByText("Last run: Completed · 2 hours ago"),
+    ).toBeInTheDocument();
+    expect(within(section("Vulture snapshot")).getByText("Last run: never")).toBeInTheDocument();
+  });
+
+  it("a running box_office job leaves the snapshot button enabled and shows its counters", async () => {
+    mockHook(
+      hookState({
+        job: makeJob({
+          kind: "box_office",
+          phase: "box_office",
+          progress: { box_office: { pages: 12, unchanged: 3, rows: 140 } },
+        }),
+      }),
+      "box_office",
+    );
+    render(<MflNewAdminPanel onCompleted={vi.fn()} />);
+
+    const box = section("Box office");
+    expect(within(box).getByRole("button", { name: "Fetch box office" })).toBeDisabled();
+    expect(within(box).getByText("pages").nextElementSibling).toHaveTextContent("12");
+    expect(within(box).getByText("rows").nextElementSibling).toHaveTextContent("140");
+    expect(
+      screen.getByRole("button", { name: "Capture Vulture snapshot" }),
+    ).toBeEnabled();
+  });
+
+  it("shows counters before the worker sets a phase", async () => {
+    mockHook(hookState({ job: makeJob({ progress: { store: { stored: 40 } } }) }));
+    render(<MflNewAdminPanel onCompleted={vi.fn()} />);
+    await waitFor(() => expect(apiService.getLatestMflvJobs).toHaveBeenCalled());
+
+    expect(screen.getByText("stored").nextElementSibling).toHaveTextContent("40");
+  });
+
+  it("keeps a loaded never-run kind as never when a reload fails", async () => {
+    mockHook(hookState({ job: makeJob() }));
+    const { rerender } = render(<MflNewAdminPanel onCompleted={vi.fn()} />);
+    await within(section("Box office")).findByText("Last run: never");
+
+    vi.mocked(apiService.getLatestMflvJobs).mockRejectedValue(new Error("x"));
+    mockHook(hookState({ job: makeJob({ status: "completed" }) }));
+    rerender(<MflNewAdminPanel onCompleted={vi.fn()} />);
+    await waitFor(() => expect(apiService.getLatestMflvJobs).toHaveBeenCalledTimes(2));
+
+    expect(within(section("Box office")).getByText("Last run: never")).toBeInTheDocument();
   });
 });

@@ -42,13 +42,13 @@ describe("useMflvJob", () => {
         },
       },
     } as never);
-    const { result } = renderHook(() => useMflvJob());
+    const { result } = renderHook(() => useMflvJob("vulture_snapshot"));
     await act(async () => {
-      await result.current.trigger("vulture_snapshot");
+      await result.current.trigger();
     });
     await waitFor(() => expect(result.current.job?.id).toBe("running-1"));
     expect(result.current.job?.kind).toBe("vulture_snapshot");
     expect(result.current.error).toBeNull();
-    expect(localStorage.getItem("mflv-job")).toBe("running-1");
+    expect(localStorage.getItem("mflv-job:vulture_snapshot")).toBe("running-1");
   });
 });

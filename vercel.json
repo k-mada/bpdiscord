@@ -52,6 +52,10 @@
     "vulture-snapshot": {
       "schedule": "0 * * * *",
       "path": "/api/mfl-new/internal/schedule/vulture-snapshot"
+    },
+    "box-office": {
+      "schedule": "0 16 * * *",
+      "path": "/api/mfl-new/internal/schedule/box-office"
     }
   }
 }

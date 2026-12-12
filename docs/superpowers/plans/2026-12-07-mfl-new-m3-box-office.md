@@ -78,7 +78,7 @@ Against snapshot 1 (Vulture update Dec 4) and BOM pages fetched today:
 
 **Interfaces — Produces** (SQL, mirrored in Drizzle):
 - `mflv_bom_pages`
-  - Columns: `id bigserial PK`, `kind text CHECK IN ('daily','weekend')`, `page_key text NOT NULL` (`2026-11-29`, or `2026W48`: ISO year + `W` + two-digit ISO week of the weekend's Sunday, as BOM numbers it; W48 = Nov 27–29), `url text NOT NULL`, `fetched_at timestamptz NOT NULL DEFAULT now()`, `content_hash text NOT NULL`, `raw_path text NOT NULL`.
+  - Columns: `id bigserial PK`, `kind text CHECK IN ('daily','weekend')`, `page_key text NOT NULL` (`2026-11-29`, or `2026W48`: the Friday's year + `W` + its two-digit week of that year, Jan 1–7 = W01, as BOM numbers it (not ISO; Fri Jan 1 2027 = 2027W01); W48 = Nov 27–29), `url text NOT NULL`, `fetched_at timestamptz NOT NULL DEFAULT now()`, `content_hash text NOT NULL` (SHA-256 of the parsed chart; the HTML has per-request ids), `raw_path text NOT NULL`.
   - `UNIQUE (kind, page_key, content_hash)`.
 - `mflv_bom_releases`
   - Columns: `release_id text PK` (`rl2490269697`), `title text NOT NULL`, `release_start date NOT NULL`.

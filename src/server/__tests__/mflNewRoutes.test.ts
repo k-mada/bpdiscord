@@ -5,7 +5,7 @@ import mflNewRoutes from "../routes/mflNewRoutes";
 import { routeStacks } from "./helpers/routerStack";
 import { db } from "../db";
 import { mflvJobs } from "../db/schema";
-import { scheduleVultureSnapshot } from "../controllers/mflNewJobsController";
+import { scheduleBoxOffice, scheduleVultureSnapshot } from "../controllers/mflNewJobsController";
 import { mockReqRes } from "./helpers/mockReqRes";
 
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
@@ -34,6 +34,7 @@ describe("mflNewRoutes wiring", () => {
       "GET /standings",
       "POST /admin/jobs/:id/cancel",
       "POST /admin/jobs/:kind",
+      "POST /internal/schedule/box-office",
       "POST /internal/schedule/vulture-snapshot",
     ]);
   });
@@ -88,13 +89,16 @@ describe("mflNewRoutes wiring", () => {
     expect(middleware.indexOf("authorizeAdmin")).toBeGreaterThan(-1);
   });
 
-  it("the schedule route carries verifyCronSecret and no JWT middleware", () => {
-    const { middleware } = find("POST", "/internal/schedule/vulture-snapshot");
+  it.each(["/internal/schedule/vulture-snapshot", "/internal/schedule/box-office"])(
+    "%s carries verifyCronSecret and no JWT middleware",
+    (path) => {
+      const { middleware } = find("POST", path);
 
-    expect(middleware).toContain("verifyCronSecret");
-    expect(middleware).not.toContain("authenticateToken");
-    expect(middleware).not.toContain("authorizeAdmin");
-  });
+      expect(middleware).toContain("verifyCronSecret");
+      expect(middleware).not.toContain("authenticateToken");
+      expect(middleware).not.toContain("authorizeAdmin");
+    },
+  );
 });
 
 describe("schedule handler", () => {
@@ -119,6 +123,19 @@ describe("schedule handler", () => {
 
     const { req, res, statusCalls, jsonCalls } = mockReqRes();
     await scheduleVultureSnapshot(req, res);
+
+    expect(statusCalls).toEqual([200]);
+    expect(jsonCalls).toEqual([{ data: { skipped: "already_running" } }]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("answers 200 skipped when a box_office job is already running", async () => {
+    await db.insert(mflvJobs).values({ kind: "box_office", trigger: "schedule", status: "running" });
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { req, res, statusCalls, jsonCalls } = mockReqRes();
+    await scheduleBoxOffice(req, res);
 
     expect(statusCalls).toEqual([200]);
     expect(jsonCalls).toEqual([{ data: { skipped: "already_running" } }]);

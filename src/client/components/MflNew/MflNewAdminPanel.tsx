@@ -7,12 +7,35 @@ import { Notification } from "../ui/Notification";
 import { useAuth } from "../../contexts/AuthContext";
 import { useMflvJob } from "../../hooks/useMflvJob";
 import { apiService } from "../../services/api";
-import type { MflvJob, MflvJobKind } from "../../types";
+import type { MflvJob, MflvJobKind, MflvJobProgress } from "../../types";
 
-const COUNTERS = ["stored", "duplicates", "players", "skipped"] as const;
+type Phase = keyof MflvJobProgress;
 
-const KIND: MflvJobKind = "vulture_snapshot";
-const LABEL = "Capture Vulture snapshot";
+interface KindConfig<P extends Phase> {
+  title: string;
+  label: string;
+  phase: P;
+  counters: ReadonlyArray<keyof NonNullable<MflvJobProgress[P]>>;
+}
+
+type AnyKindConfig = { [P in Phase]: KindConfig<P> }[Phase];
+
+const KINDS: Record<MflvJobKind, AnyKindConfig> = {
+  vulture_snapshot: {
+    title: "Vulture snapshot",
+    label: "Capture Vulture snapshot",
+    phase: "store",
+    counters: ["stored", "duplicates", "players", "skipped"],
+  },
+  box_office: {
+    title: "Box office",
+    label: "Fetch box office",
+    phase: "box_office",
+    counters: ["pages", "unchanged", "rows"],
+  },
+};
+
+const KIND_ORDER = Object.keys(KINDS) as MflvJobKind[];
 
 const UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
   ["day", 86_400_000],
@@ -38,22 +61,24 @@ type LatestJobs = Record<MflvJobKind, MflvJob | null>;
 
 const RunningJob = ({
   job,
+  config,
   cancelling,
   onCancel,
 }: {
   job: MflvJob;
+  config: AnyKindConfig;
   cancelling: boolean;
   onCancel: () => void;
 }) => {
-  const store = job.progress.store ?? {};
-  const counters = COUNTERS.flatMap((key) => {
-    const value = store[key];
+  const progress: Partial<Record<string, number>> = job.progress[config.phase] ?? {};
+  const counters = config.counters.flatMap((key) => {
+    const value = progress[key];
     return typeof value === "number" ? [{ key, value }] : [];
   });
   return (
     <div className="border-t border-letterboxd-border pt-4 space-y-2">
       <p className="type-body-strong text-letterboxd-text-primary">
-        Running: {LABEL}
+        Running: {config.label}
       </p>
       <dl className="grid grid-cols-2 gutter-sm type-body-sm">
         {job.phase && (
@@ -80,10 +105,92 @@ const RunningJob = ({
   );
 };
 
+const JobSection = ({
+  kind,
+  latestJob,
+  latestUnavailable,
+  onFinished,
+}: {
+  kind: MflvJobKind;
+  latestJob: MflvJob | null | undefined;
+  latestUnavailable: boolean;
+  onFinished: (status: string) => void;
+}) => {
+  const config = KINDS[kind];
+  const active = useMflvJob(kind);
+  const { adopt } = active;
+
+  const runningId = latestJob?.status === "running" ? latestJob.id : undefined;
+  const hasActiveJob = active.job !== null;
+
+  useEffect(() => {
+    if (runningId && !hasActiveJob) void adopt(runningId);
+  }, [runningId, hasActiveJob, adopt]);
+
+  const onFinishedRef = useRef(onFinished);
+  onFinishedRef.current = onFinished;
+  const prevStatus = useRef<string | undefined>(undefined);
+  const status = active.job?.status;
+
+  useEffect(() => {
+    if (prevStatus.current === "running" && status && status !== "running") {
+      onFinishedRef.current(status);
+    }
+    prevStatus.current = status;
+  }, [status]);
+
+  const running = active.job?.status === "running" ? active.job : null;
+  const job = active.job ?? latestJob;
+  const headingId = `mflv-job-${kind}`;
+
+  return (
+    <section aria-labelledby={headingId} className="space-y-2">
+      <h3 id={headingId} className="type-body-strong text-letterboxd-text-primary">
+        {config.title}
+      </h3>
+      <Button
+        variant="secondary"
+        disabled={running !== null}
+        loading={active.isTriggering}
+        onClick={() => void active.trigger()}
+      >
+        {config.label}
+      </Button>
+      <p role="status" className="type-body-sm text-letterboxd-text-secondary">
+        {latestUnavailable && !active.job
+          ? "Last run: unavailable"
+          : lastRunText(job)}
+      </p>
+      {job && job.status !== "running" && job.errors.length > 0 && (
+        <ul className="space-y-1 code-text">
+          {job.errors.map((e, i) => (
+            <li
+              key={`${e.at}-${i}`}
+              className="border-l-2 border-letterboxd-error-surface/60 pl-3 text-letterboxd-error"
+            >
+              {e.phase}
+              {e.item ? `/${e.item}` : ""}: {e.error}
+            </li>
+          ))}
+        </ul>
+      )}
+      {active.error && (
+        <Notification status={{ type: "error", message: active.error }} />
+      )}
+      {running && (
+        <RunningJob
+          job={running}
+          config={config}
+          cancelling={active.isCancelling}
+          onCancel={() => void active.cancel()}
+        />
+      )}
+    </section>
+  );
+};
+
 const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
   const { token } = useAuth();
-  const active = useMflvJob();
-  const { adopt } = active;
 
   const [latest, setLatest] = useState<LatestJobs | null>(null);
   const [latestFailed, setLatestFailed] = useState(false);
@@ -116,69 +223,24 @@ const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
     return () => ac.abort();
   }, [token, reloadKey]);
 
-  const latestJob = latest?.[KIND];
-  const runningId =
-    latestJob?.status === "running" ? latestJob.id : undefined;
-  const hasActiveJob = active.job !== null;
-
-  useEffect(() => {
-    if (runningId && !hasActiveJob) void adopt(runningId);
-  }, [runningId, hasActiveJob, adopt]);
-
-  const onCompletedRef = useRef(onCompleted);
-  onCompletedRef.current = onCompleted;
-  const prevStatus = useRef<string | undefined>(undefined);
-  const status = active.job?.status;
-
-  useEffect(() => {
-    if (prevStatus.current === "running" && status && status !== "running") {
-      setReloadKey((k) => k + 1);
-      if (status === "completed") onCompletedRef.current();
-    }
-    prevStatus.current = status;
-  }, [status]);
-
-  const running = active.job?.status === "running" ? active.job : null;
-  const job = active.job ?? latestJob;
+  const onFinished = (status: string) => {
+    setReloadKey((k) => k + 1);
+    if (status === "completed") onCompleted();
+  };
 
   return (
     <Card className="mb-6 space-y-4">
       <h2 className="type-h3 text-letterboxd-text-primary">Ingest</h2>
 
-      <div>
-        <Button
-          variant="secondary"
-          disabled={running !== null}
-          loading={active.isTriggering}
-          onClick={() => void active.trigger(KIND)}
-        >
-          {LABEL}
-        </Button>
-      </div>
-
-      <div>
-        <p
-          role="status"
-          className="type-body-sm text-letterboxd-text-secondary"
-        >
-          {latestFailed && !latest && !active.job
-            ? "Last run: unavailable"
-            : lastRunText(job)}
-        </p>
-        {job && job.status !== "running" && job.errors.length > 0 && (
-          <ul className="mt-2 space-y-1 code-text">
-            {job.errors.map((e, i) => (
-              <li
-                key={`${e.at}-${i}`}
-                className="border-l-2 border-letterboxd-error-surface/60 pl-3 text-letterboxd-error"
-              >
-                {e.phase}
-                {e.item ? `/${e.item}` : ""}: {e.error}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      {KIND_ORDER.map((kind) => (
+        <JobSection
+          key={kind}
+          kind={kind}
+          latestJob={latest?.[kind]}
+          latestUnavailable={latestFailed && !latest}
+          onFinished={onFinished}
+        />
+      ))}
 
       {unmapped.length > 0 && (
         <p className="type-body-sm text-letterboxd-text-secondary">
@@ -187,18 +249,6 @@ const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
             : `${unmapped.length} Vulture titles have`}{" "}
           no MFLFilms match: {unmapped.join(", ")}
         </p>
-      )}
-
-      {active.error && (
-        <Notification status={{ type: "error", message: active.error }} />
-      )}
-
-      {running && (
-        <RunningJob
-          job={running}
-          cancelling={active.isCancelling}
-          onCancel={() => void active.cancel()}
-        />
       )}
     </Card>
   );

@@ -31,20 +31,19 @@ const TABLE_BY_NAME = {
   mflv_jobs: mflvJobs,
 } as const;
 
-// Constraint names from the migrations — must match exactly for the 23505
-// classification to fire on the right unique violation.
-const RUNNING_CONSTRAINT: Record<JobTable, string> = {
-  refresh_jobs: "refresh_jobs_one_running",
-  user_scrape_jobs: "user_scrape_jobs_one_running_per_user",
-  mflv_jobs: "mflv_jobs_one_running_snapshot",
+// Running-row partial unique index names from the migrations; a 23505 on
+// one of them means the job slot is taken.
+const RUNNING_INDEXES: Record<JobTable, readonly string[]> = {
+  refresh_jobs: ["refresh_jobs_one_running"],
+  user_scrape_jobs: ["user_scrape_jobs_one_running_per_user"],
+  mflv_jobs: ["mflv_jobs_one_running_snapshot", "mflv_jobs_one_running_box_office"],
 };
 
-// Scopes the conflicting-row lookup: refresh_jobs and mflv_jobs are globally
-// single-flight, user_scrape_jobs is per-username.
+// Scopes the conflicting-row lookup: user_scrape_jobs per username, mflv_jobs per kind.
 const CONFLICT_FILTER_COLUMNS: Record<JobTable, readonly string[]> = {
   refresh_jobs: [],
   user_scrape_jobs: ["lbusername"],
-  mflv_jobs: [],
+  mflv_jobs: ["kind"],
 };
 
 export type InsertResult =
@@ -202,7 +201,8 @@ export type WorkerEndpoint =
   | "/start"
   | "/scrape-user"
   | "/refresh-user"
-  | "/mfl/vulture-snapshot";
+  | "/mfl/vulture-snapshot"
+  | "/mfl/box-office";
 
 /**
  * POST to the moviemaestro worker and return its parsed JSON body. Times out
@@ -254,5 +254,5 @@ export async function callWorker(
 }
 
 function isUniqueViolationOnRunningIndex(e: unknown, table: JobTable): boolean {
-  return isUniqueViolation(e, RUNNING_CONSTRAINT[table]);
+  return RUNNING_INDEXES[table].some((name) => isUniqueViolation(e, name));
 }
