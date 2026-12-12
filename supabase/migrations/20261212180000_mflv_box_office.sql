@@ -1,4 +1,4 @@
--- page_key is the chart date (2026-11-29) or BOM's weekend id (2026W48, the ISO week of its Sunday).
+-- page_key is the chart date (2026-11-29) or BOM's weekend id (2026W48: the week of its Friday in that year, Jan 1-7 = W01).
 CREATE TABLE public.mflv_bom_pages (
   id bigserial PRIMARY KEY,
   kind text NOT NULL CHECK (kind IN ('daily','weekend')),
