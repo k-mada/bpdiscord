@@ -127,15 +127,30 @@ describe("mflvBoxOffice", () => {
       expect((await dbBoxOfficeAt("2026-11-29")).get(title)?.no1Weekends).toBe(2);
     });
 
-    it("the window clamps to the cutoff when BOM lags it", async () => {
+    it("the window is null while BOM lags the cutoff", async () => {
       await seedDaily("rl1", "2026-11-26", 100_000_000);
-      await seedOverride("hunger", "2026-11-29", 110_000_000);
+
+      expect(await dbBoxOfficeWindow("2026-11-29")).toBeNull();
+    });
+
+    it("an override dated after the last BOM fact extends the window", async () => {
+      await seedDaily("rl1", "2026-11-29", 100_000_000);
+      await seedOverride("hunger", "2026-12-01", 110_000_000);
 
       const window = await dbBoxOfficeWindow("2026-11-29");
 
-      expect(window?.through).toBe("2026-11-26");
+      expect(window?.through).toBe("2026-12-01");
       const title = "The Hunger Games: Sunrise on the Reaping";
       expect(window?.atThrough.get(title)?.gross).toBe(110_000_000);
+    });
+
+    it("two releases on one day resolve to the larger gross", async () => {
+      await seedRelease("rl5", "The Hunger Games: Sunrise on the Reaping", "2026-11-21");
+      await seedDaily("rl1", "2026-11-29", 40_000_000);
+      await seedDaily("rl5", "2026-11-29", 12_000_000);
+
+      const title = "The Hunger Games: Sunrise on the Reaping";
+      expect((await dbBoxOfficeAt("2026-11-29")).get(title)?.gross).toBe(40_000_000);
     });
 
     it("leaves out films with no box-office row", async () => {

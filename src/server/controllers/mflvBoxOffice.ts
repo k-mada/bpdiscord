@@ -86,7 +86,7 @@ export async function dbBoxOfficeAt(
           FROM mflv_box_office_overrides
           WHERE on_date <= ${date}
         ) g
-        ORDER BY film_slug, date DESC, rank
+        ORDER BY film_slug, date DESC, rank, gross DESC
       ),
       no1 AS (
         SELECT rel.film_slug, count(*) AS n
@@ -116,11 +116,14 @@ export async function dbBoxOfficeAt(
   return films;
 }
 
-/** The latest date with BOM facts; null before the first ingest. */
+/** The latest box-office date, BOM fact or override; null before the first. */
 export async function dbBoxOfficeThrough(): Promise<string | null> {
-  const [row] = await db.execute<{ through: string | null }>(
-    sql`SELECT max(date)::text AS through FROM mflv_box_office`,
-  );
+  const [row] = await db.execute<{ through: string | null }>(sql`
+    SELECT greatest(
+      (SELECT max(date) FROM mflv_box_office),
+      (SELECT max(on_date) FROM mflv_box_office_overrides)
+    )::text AS through
+  `);
   return row?.through ?? null;
 }
 
@@ -142,15 +145,15 @@ export interface BoxOfficeWindow {
   atThrough: Map<string, FilmBoxOffice>;
 }
 
-/** Box office at an update's cutoff and now; null before the first ingest. */
+/** Box office at an update's cutoff and now; null until box office reaches the cutoff. */
 export async function dbBoxOfficeWindow(cutoff: string): Promise<BoxOfficeWindow | null> {
   const [through, rules] = await Promise.all([dbBoxOfficeThrough(), dbBoxOfficeRules()]);
-  if (!through) return null;
+  if (!through || through < cutoff) return null;
   const [atCutoff, atThrough] = await Promise.all([
     dbBoxOfficeAt(cutoff, rules),
-    dbBoxOfficeAt(through > cutoff ? through : cutoff, rules),
+    through === cutoff ? null : dbBoxOfficeAt(through, rules),
   ]);
-  return { cutoff, through, atCutoff, atThrough };
+  return { cutoff, through, atCutoff, atThrough: atThrough ?? atCutoff };
 }
 
 /** Splits an official total over Vulture titles, plus the box office gained since the cutoff. */
