@@ -456,10 +456,15 @@ export interface MFLNewStandingsRow {
   officialTotal: number;
   /** Previous rank minus current rank; null with no previous league row. */
   movement: number | null;
-  /** The three split fields are null until box office is ingested. */
+  /** The split and current* fields are null until box office is ingested. */
   boxOffice: number | null;
   awards: number | null;
   thisWeek: number | null;
+  /** officialTotal plus thisWeek. */
+  currentTotal: number | null;
+  /** Rank by currentTotal; ties share a rank. */
+  currentRank: number | null;
+  currentBoxOffice: number | null;
 }
 
 export interface MFLNewSnapshot {

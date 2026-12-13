@@ -30,6 +30,11 @@ export interface LeagueStandings {
     awards: number | null;
     /** Box-office points gained since the cutoff. */
     thisWeek: number | null;
+    /** officialTotal plus thisWeek; the current* fields are null with the split. */
+    currentTotal: number | null;
+    /** Rank by currentTotal; ties share a rank. */
+    currentRank: number | null;
+    currentBoxOffice: number | null;
   }>;
 }
 
@@ -92,6 +97,15 @@ async function previousLeagueUpdate(latestId: number): Promise<number | null> {
   return row ? Number(row.id) : null;
 }
 
+function withCurrentRank<R extends { currentTotal: number | null }>(rows: R[]) {
+  const totals = rows.map((r) => r.currentTotal);
+  return rows.map((r) => {
+    const total = r.currentTotal;
+    const above = totals.filter((t) => t !== null && total !== null && t > total).length;
+    return { ...r, currentRank: total === null ? null : 1 + above };
+  });
+}
+
 export async function dbGetLeagueStandings(): Promise<LeagueStandings> {
   const latest = await dbLatestCompleteSnapshot();
 
@@ -117,12 +131,22 @@ export async function dbGetLeagueStandings(): Promise<LeagueStandings> {
       source: latest.source as "live" | "wayback",
     },
     boxOfficeThrough: window?.through ?? null,
-    rows: rows.map(({ films, ...r }) => {
-      const before = previousRank.get(r.playerId);
-      const movement = before === undefined ? null : before - r.rank;
-      const { boxOffice, awards, thisWeek } = splitTitles(films, r.officialTotal, window);
-      return { ...r, movement, boxOffice, awards, thisWeek };
-    }),
+    rows: withCurrentRank(
+      rows.map(({ films, ...r }) => {
+        const before = previousRank.get(r.playerId);
+        const movement = before === undefined ? null : before - r.rank;
+        const { boxOffice, awards, thisWeek } = splitTitles(films, r.officialTotal, window);
+        return {
+          ...r,
+          movement,
+          boxOffice,
+          awards,
+          thisWeek,
+          currentTotal: thisWeek === null ? null : r.officialTotal + thisWeek,
+          currentBoxOffice: thisWeek === null || boxOffice === null ? null : boxOffice + thisWeek,
+        };
+      }),
+    ),
   };
 }
 

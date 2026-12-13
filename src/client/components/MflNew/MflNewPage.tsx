@@ -1,9 +1,14 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import Spinner from "../Spinner";
 import { DataTable } from "../DataTable/DataTable";
-import { mflNewStandingsColumns } from "../DataTable/columns";
+import {
+  mflNewStandingsColumns,
+  standingsFigures,
+  type StandingsMode,
+} from "../DataTable/columns";
+import { SegmentedControl } from "../ui/SegmentedControl";
 import { useMflNewStandings } from "../../hooks/useMflNewStandings";
 import { useAuth } from "../../contexts/AuthContext";
 import { formatMonthDay } from "../../utilities";
@@ -15,14 +20,16 @@ const MflNewPage = () => {
   const { data, loading, error } = useMflNewStandings();
   const { user } = useAuth();
 
+  const [mode, setMode] = useState<StandingsMode>("official");
+
   const showSpinner = loading && !data;
-  const columns = useMemo(
-    () =>
-      mflNewStandingsColumns(
-        data?.boxOfficeThrough ? Math.max(0, ...data.rows.map((r) => r.officialTotal)) : null,
-      ),
-    [data],
-  );
+  const hasBoxOffice = Boolean(data?.boxOfficeThrough);
+  const shown: StandingsMode = hasBoxOffice ? mode : "official";
+  const columns = useMemo(() => {
+    const rows = data?.rows ?? [];
+    const scale = Math.max(0, ...rows.map((r) => standingsFigures(r, shown).total));
+    return mflNewStandingsColumns(hasBoxOffice ? scale : null, shown);
+  }, [data, hasBoxOffice, shown]);
 
   return (
     <div>
@@ -49,11 +56,25 @@ const MflNewPage = () => {
 
       {!showSpinner && !error && data?.snapshot && (
         <>
-          <p className="text-letterboxd-text-secondary mb-4">
+          <p className="text-letterboxd-text-secondary mb-2">
             Scored through {formatMonthDay(data.snapshot.scoreCutoff)}
           </p>
+          {hasBoxOffice && (
+            <SegmentedControl
+              label="Score"
+              className="mb-4"
+              optionClassName="px-3 py-1 type-body-sm"
+              options={[
+                { value: "official", label: `As of ${formatMonthDay(data.snapshot.scoreCutoff)}` },
+                { value: "current", label: "Including this week" },
+              ]}
+              value={mode}
+              onChange={setMode}
+            />
+          )}
           <div className="overflow-x-auto max-h-[50vh]">
             <DataTable
+              key={shown}
               data={data.rows}
               columns={columns}
               enableSort

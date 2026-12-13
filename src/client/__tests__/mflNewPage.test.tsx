@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import MflNewPage from "../components/MflNew/MflNewPage";
 import { useMflNewStandings } from "../hooks/useMflNewStandings";
@@ -33,17 +33,19 @@ const row = (
   displayName: string,
   officialTotal: number,
   movement: number | null = null,
-  split: Pick<MFLNewStandingsRow, "boxOffice" | "awards" | "thisWeek"> = {
-    boxOffice: null,
-    awards: null,
-    thisWeek: null,
-  },
+  split: Partial<MFLNewStandingsRow> = {},
 ): MFLNewStandingsRow => ({
   rank,
   playerId,
   displayName,
   officialTotal,
   movement,
+  boxOffice: null,
+  awards: null,
+  thisWeek: null,
+  currentTotal: null,
+  currentRank: null,
+  currentBoxOffice: null,
   ...split,
 });
 
@@ -201,12 +203,107 @@ describe("MflNewPage", () => {
 
     it("draws a split bar per row, scaled to the top total", () => {
       renderPage(withBoxOffice());
-      const ada = screen.getByRole("img", { name: "40 box office, 60 awards" });
-      const [box, awards] = Array.from(ada.children) as HTMLElement[];
+      const ada = screen.getByRole("img", { name: "Box office: 40 points, awards: 60 points" });
+      const [box, awards] = Array.from(ada.querySelectorAll("[data-segment]")) as HTMLElement[];
       expect(box?.style.width).toBe("40%");
       expect(awards?.style.width).toBe("60%");
-      const bo = screen.getByRole("img", { name: "50 box office, 0 awards" });
-      expect((bo.children[0] as HTMLElement).style.width).toBe("50%");
+      const bo = screen.getByRole("img", { name: "Box office: 50 points, awards: 0 points" });
+      expect((bo.querySelector("[data-segment]") as HTMLElement).style.width).toBe("50%");
+    });
+
+    const bodyText = (col: number) =>
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((r) => within(r).getAllByRole("cell")[col]?.textContent);
+
+    it("defaults to the official score as of the cutoff", () => {
+      renderPage(withBoxOffice());
+      expect(screen.getByRole("radio", { name: "As of Nov 29" })).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+      expect(screen.getByRole("columnheader", { name: "Official" })).toBeInTheDocument();
+      expect(bodyText(3)).toEqual(["100", "50"]);
+    });
+
+    it("including this week shows the current totals, ranks and split, without rank change", () => {
+      renderPage(
+        standings({
+          ...withBoxOffice(),
+          rows: [
+            row(1, 1, "Ada", 100, 2, {
+              boxOffice: 40, awards: 60, thisWeek: 0,
+              currentTotal: 100, currentRank: 2, currentBoxOffice: 40,
+            }),
+            row(2, 2, "Bo", 95, null, {
+              boxOffice: 50, awards: 45, thisWeek: 10,
+              currentTotal: 105, currentRank: 1, currentBoxOffice: 60,
+            }),
+          ],
+        }),
+      );
+      fireEvent.click(screen.getByRole("radio", { name: "Including this week" }));
+
+      expect(screen.getByRole("radio", { name: "Including this week" })).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+      expect(screen.getByRole("columnheader", { name: "Current" })).toBeInTheDocument();
+      expect(screen.queryByRole("columnheader", { name: /rank change/i })).not.toBeInTheDocument();
+      expect(bodyText(0)).toEqual(["1", "2"]);
+      expect(bodyText(1)).toEqual(["Bo", "Ada"]);
+      expect(bodyText(2)).toEqual(["105", "100"]);
+      expect(
+        screen.getByRole("img", { name: "Box office: 60 points, awards: 45 points" }),
+      ).toBeInTheDocument();
+    });
+
+    const twoModes = () =>
+      standings({
+        ...withBoxOffice(),
+        rows: [
+          row(1, 1, "Ada", 100, -1, {
+            boxOffice: 40, awards: 60, thisWeek: 0,
+            currentTotal: 100, currentRank: 2, currentBoxOffice: 40,
+          }),
+          row(2, 2, "Bo", 95, 3, {
+            boxOffice: 50, awards: 45, thisWeek: 10,
+            currentTotal: 105, currentRank: 1, currentBoxOffice: 60,
+          }),
+        ],
+      });
+
+    it("a mode switch drops a sort on the hidden rank-change column", () => {
+      renderPage(twoModes());
+      const delta = screen.getByRole("columnheader", { name: /rank change/i });
+      fireEvent.click(within(delta).getByRole("button"));
+      fireEvent.click(within(delta).getByRole("button"));
+      expect(bodyText(2)).toEqual(["Bo", "Ada"]);
+
+      fireEvent.click(screen.getByRole("radio", { name: "Including this week" }));
+      fireEvent.click(screen.getByRole("radio", { name: "As of Nov 29" }));
+      expect(bodyText(2)).toEqual(["Ada", "Bo"]);
+    });
+
+    it("falls back to official when a refetch drops box office", () => {
+      const view = renderPage(twoModes());
+      fireEvent.click(screen.getByRole("radio", { name: "Including this week" }));
+
+      vi.mocked(useMflNewStandings).mockReturnValue({
+        data: standings({ rows: [row(1, 1, "Ada", 100, -1)] }),
+        loading: false,
+        error: null,
+        refetch: vi.fn(),
+      });
+      view.rerender(
+        <MemoryRouter>
+          <MflNewPage />
+        </MemoryRouter>,
+      );
+
+      expect(screen.getByRole("columnheader", { name: "Official" })).toBeInTheDocument();
+      expect(screen.getByRole("columnheader", { name: /rank change/i })).toBeInTheDocument();
     });
 
     it("hides the split and This week before any box office", () => {
@@ -214,6 +311,7 @@ describe("MflNewPage", () => {
       expect(screen.queryByRole("columnheader", { name: "This week" })).not.toBeInTheDocument();
       expect(screen.queryByRole("columnheader", { name: "Split" })).not.toBeInTheDocument();
       expect(screen.getByText("Scored through Nov 29")).toBeInTheDocument();
+      expect(screen.queryByRole("radio", { name: "Including this week" })).not.toBeInTheDocument();
     });
   });
 });

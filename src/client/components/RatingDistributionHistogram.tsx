@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ALL_RATINGS } from "../constants";
+import { isKeyboardFocus } from "../lib/isKeyboardFocus";
+import { useDocumentEscape } from "../hooks/useDocumentEscape";
 
 interface RatingDistributionHistogramProps {
   distribution: Array<{ rating: number; count: number }>;
@@ -16,15 +18,6 @@ const formatShare = (count: number, totalCount: number): string =>
 const ratingLabel = (rating: number): string =>
   `${rating} ${rating === 1 ? "star" : "stars"}`;
 
-// jsdom's selector engine does not implement :focus-visible and throws on it.
-const isKeyboardFocus = (element: HTMLElement): boolean => {
-  try {
-    return element.matches(":focus-visible");
-  } catch {
-    return false;
-  }
-};
-
 const RatingDistributionHistogram = ({
   distribution,
   size = "sm",
@@ -36,14 +29,7 @@ const RatingDistributionHistogram = ({
 
   // A hovering pointer user has no focus to receive Escape, and 1.4.13
   // requires dismissal without moving the pointer.
-  useEffect(() => {
-    if (hovered === null) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setDismissed(true);
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [hovered]);
+  useDocumentEscape(hovered !== null, () => setDismissed(true));
 
   if (!distribution || distribution.length === 0) {
     return (

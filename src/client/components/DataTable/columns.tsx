@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import SplitBar from "../MflNew/SplitBar";
 import type { ColumnDef } from "./types";
 import type {
   MovieInCommon,
@@ -185,97 +186,103 @@ const emptyCell = <span className="text-letterboxd-text-muted">—</span>;
 /** A points gain as "+N"; a dash for none. */
 export const gainOrEmpty = (n: number | null) => (n ? formatGain(n) : emptyCell);
 
-const mflNewBaseColumns: ColumnDef<MFLNewStandingsRow>[] = [
-  {
+export type StandingsMode = "official" | "current";
+
+const movementColumn: ColumnDef<MFLNewStandingsRow> = {
+  key: "movement",
+  label: "Rank change",
+  customLabel: () => (
+    <>
+      <span aria-hidden="true">Δ</span>
+      <span className="sr-only">Rank change</span>
+    </>
+  ),
+  sortKey: "movement",
+  customSort: (a, b) => compareNullable(a.movement, b.movement),
+  renderColumn: ({ movement }) => {
+    if (!movement) return emptyCell;
+    const up = movement > 0;
+    return (
+      <span
+        role="img"
+        aria-label={`${up ? "up" : "down"} ${Math.abs(movement)}`}
+        className={up ? "text-letterboxd-success" : "text-letterboxd-error"}
+      >
+        {up ? "▲" : "▼"}
+        {Math.abs(movement)}
+      </span>
+    );
+  },
+};
+
+const memberColumn: ColumnDef<MFLNewStandingsRow> = {
+  key: "displayName",
+  label: "Member",
+  sortKey: "displayName",
+  customSort: (a, b) => a.displayName.localeCompare(b.displayName),
+  renderColumn: (row) => <Link to={`/mfl-new/member/${row.playerId}`}>{row.displayName}</Link>,
+};
+
+const thisWeekColumn: ColumnDef<MFLNewStandingsRow> = {
+  key: "thisWeek",
+  label: "This week",
+  sortKey: "thisWeek",
+  customSort: (a, b) => compareNullable(a.thisWeek, b.thisWeek),
+  renderColumn: ({ thisWeek }) => gainOrEmpty(thisWeek),
+};
+
+/** The rank, total and split a row shows in a mode; "current" falls back to official before box office. */
+export const standingsFigures = (row: MFLNewStandingsRow, mode: StandingsMode) =>
+  mode === "current" && row.currentTotal !== null
+    ? {
+        rank: row.currentRank ?? row.rank,
+        total: row.currentTotal,
+        boxOffice: row.currentBoxOffice ?? 0,
+        awards: row.awards ?? 0,
+      }
+    : { rank: row.rank, total: row.officialTotal, boxOffice: row.boxOffice ?? 0, awards: row.awards ?? 0 };
+
+/**
+ * Standings columns for a mode. The box-office columns (bars scaled to `scale`)
+ * appear once box office is ingested; rank change is the official update-to-update move,
+ * so "current" mode leaves it out.
+ */
+export const mflNewStandingsColumns = (
+  scale: number | null,
+  mode: StandingsMode = "official",
+): ColumnDef<MFLNewStandingsRow>[] => {
+  const figures = (row: MFLNewStandingsRow) => standingsFigures(row, mode);
+  const rank: ColumnDef<MFLNewStandingsRow> = {
     key: "rank",
     label: "#",
     sortKey: "rank",
-    customSort: (a, b) => a.rank - b.rank,
-  },
-  {
-    key: "movement",
-    label: "Rank change",
-    customLabel: () => (
-      <>
-        <span aria-hidden="true">Δ</span>
-        <span className="sr-only">Rank change</span>
-      </>
-    ),
-    sortKey: "movement",
-    customSort: (a, b) => compareNullable(a.movement, b.movement),
-    renderColumn: ({ movement }) => {
-      if (!movement) return emptyCell;
-      const up = movement > 0;
-      return (
-        <span
-          role="img"
-          aria-label={`${up ? "up" : "down"} ${Math.abs(movement)}`}
-          className={up ? "text-letterboxd-success" : "text-letterboxd-error"}
-        >
-          {up ? "▲" : "▼"}
-          {Math.abs(movement)}
-        </span>
-      );
+    customSort: (a, b) => figures(a).rank - figures(b).rank,
+    renderColumn: (row) => figures(row).rank,
+  };
+  const total: ColumnDef<MFLNewStandingsRow> = {
+    key: "total",
+    label: mode === "current" ? "Current" : "Official",
+    sortKey: "total",
+    customSort: (a, b) => figures(a).total - figures(b).total,
+    renderColumn: (row) => figures(row).total.toLocaleString(),
+  };
+  const base = mode === "current" ? [rank, memberColumn, total] : [rank, movementColumn, memberColumn, total];
+  if (scale === null) return base;
+  return [
+    ...base,
+    thisWeekColumn,
+    {
+      key: "split",
+      label: "Split",
+      sortKey: "split",
+      customSort: (a, b) => figures(a).boxOffice - figures(b).boxOffice,
+      renderColumn: (row) => {
+        const { boxOffice, awards } = figures(row);
+        return <SplitBar boxOffice={boxOffice} awards={awards} scale={scale} />;
+      },
     },
-  },
-  {
-    key: "displayName",
-    label: "Member",
-    sortKey: "displayName",
-    customSort: (a, b) => a.displayName.localeCompare(b.displayName),
-    renderColumn: (row) => (
-      <Link to={`/mfl-new/member/${row.playerId}`}>{row.displayName}</Link>
-    ),
-  },
-  {
-    key: "officialTotal",
-    label: "Official",
-    sortKey: "officialTotal",
-    customSort: (a, b) => a.officialTotal - b.officialTotal,
-    renderColumn: (row) => row.officialTotal.toLocaleString(),
-  },
-];
-
-const pct = (value: number, of: number) => `${of > 0 ? (value / of) * 100 : 0}%`;
-
-const SplitBar = ({ row, scale }: { row: MFLNewStandingsRow; scale: number }) => {
-  const boxOffice = row.boxOffice ?? 0;
-  const awards = row.awards ?? 0;
-  return (
-    <span
-      role="img"
-      aria-label={`${boxOffice} box office, ${awards} awards`}
-      className="flex h-2 w-32 overflow-hidden rounded-full bg-letterboxd-bg-tertiary"
-    >
-      <span className="bg-letterboxd-accent" style={{ width: pct(boxOffice, scale) }} />
-      <span className="bg-letterboxd-warning" style={{ width: pct(awards, scale) }} />
-    </span>
-  );
+  ];
 };
-
-/** Standings columns; the box-office columns (bars scaled to `scale`) only once box office is ingested. */
-export const mflNewStandingsColumns = (
-  scale: number | null,
-): ColumnDef<MFLNewStandingsRow>[] =>
-  scale === null
-    ? mflNewBaseColumns
-    : [
-        ...mflNewBaseColumns,
-        {
-          key: "thisWeek",
-          label: "This week",
-          sortKey: "thisWeek",
-          customSort: (a, b) => compareNullable(a.thisWeek, b.thisWeek),
-          renderColumn: ({ thisWeek }) => gainOrEmpty(thisWeek),
-        },
-        {
-          key: "split",
-          label: "Split",
-          sortKey: "boxOffice",
-          customSort: (a, b) => compareNullable(a.boxOffice, b.boxOffice),
-          renderColumn: (row) => <SplitBar row={row} scale={scale} />,
-        },
-      ];
 
 const countColumn = (
   key: "points" | "boxOffice" | "awards",
