@@ -25,6 +25,8 @@ Anything else under `.claude/` is local-only. Do not rely on it in docs or tooli
 
 Full-stack TypeScript app for Letterboxd rating data: React 19 + Vite client, Express server, Supabase Postgres and auth, Yarn workspaces. The Vite dev proxy fronts the API.
 
+**Node 24**, pinned once in `.nvmrc`. CI reads it (`node-version-file`) and `engines` matches the Vercel runtime (24.x). Run locally on the same major: `Intl` output differs between majors, so a test can pass on one and fail on another.
+
 ## Architecture
 
 - **Read path**: every client-facing endpoint is a DB query. No Letterboxd calls, no browser, no fallback scraping in a request.
