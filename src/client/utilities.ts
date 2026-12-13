@@ -68,6 +68,23 @@ export function formatReleaseDate(isoDate: string): string {
   });
 }
 
+/** "Dec 4" for a YYYY-MM-DD date. */
+export const formatMonthDay = (isoDate: string): string =>
+  formatPlainDate(isoDate, { month: "short", day: "numeric" });
+
+/** A points gain with its sign and thousands separators: "+1,200". */
+export const formatGain = (n: number): string => `${n > 0 ? "+" : ""}${n.toLocaleString()}`;
+
+/** Box-office dollars, compact: "$231.2M", "$32K". */
+export const formatGross = (usd: number): string =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    notation: "compact",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+  }).format(usd);
+
 /** Films released before this date earn no box-office points. */
 export const BOX_OFFICE_CUTOFF = MFL_SEASON_START;
 

@@ -1,5 +1,5 @@
 import { dbGetFilmDetail } from "../controllers/dataController";
-import { FILM_SLUG_PATTERN } from "../middleware/validation";
+import { FILM_SLUG_PATTERN } from "../../shared/utilities";
 import { CARD_HEIGHT, CARD_WIDTH, filmCardVersion } from "./filmCard";
 import { EmbedPage, SITE_TITLE } from "./registry";
 

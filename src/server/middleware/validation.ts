@@ -1,4 +1,5 @@
 import { body, param, query, ValidationChain } from 'express-validator';
+import { FILM_SLUG_PATTERN } from '../../shared/utilities';
 
 export const validateUser: ValidationChain[] = [
   body('name')
@@ -53,10 +54,6 @@ export const validateIntParam = (name: string): ValidationChain[] => [
     .isInt({ min: 1, max: Number.MAX_SAFE_INTEGER })
     .withMessage(`Invalid ${name} — expected a positive integer`)
 ];
-
-// Deliberately permissive — a stricter charset would 400 on legitimate
-// Letterboxd slugs, and a real miss is better served by the 404.
-export const FILM_SLUG_PATTERN = /^[A-Za-z0-9._-]{1,200}$/;
 
 const filmSlugParam = param('filmSlug')
   .matches(FILM_SLUG_PATTERN)

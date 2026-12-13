@@ -18,6 +18,7 @@ import {
   MFLRosterView,
   MFLLeaderboards,
   MFLNewStandings,
+  MFLNewFilmDetail,
   MFLNewMemberRoster,
   AwardShow,
   EventSummary,
@@ -308,6 +309,16 @@ class ApiService {
   ): Promise<ApiResponse<MFLNewStandings>> {
     return this.request<MFLNewStandings>(
       "/mfl-new/standings",
+      signal ? { signal } : {},
+    );
+  }
+
+  async getMflNewFilm(
+    filmSlug: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<MFLNewFilmDetail>> {
+    return this.request<MFLNewFilmDetail>(
+      `/mfl-new/films/${encodeURIComponent(filmSlug)}`,
       signal ? { signal } : {},
     );
   }

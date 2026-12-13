@@ -5,24 +5,22 @@ import { DataTable } from "../DataTable/DataTable";
 import { mflNewStandingsColumns } from "../DataTable/columns";
 import MflNewAdminPanel from "./MflNewAdminPanel";
 import { useMflNewStandings } from "../../hooks/useMflNewStandings";
-import { formatPlainDate } from "../../utilities";
+import { formatMonthDay } from "../../utilities";
 import type { MFLNewStandings } from "../../types";
 
-const MONTH_DAY = { month: "short", day: "numeric" } as const;
-
 export const vultureUpdateLabel = (isoDate: string) =>
-  `Vulture update ${formatPlainDate(isoDate, MONTH_DAY)}`;
+  `Vulture update ${formatMonthDay(isoDate)}`;
 
 const subline = ({ snapshot, boxOfficeThrough }: MFLNewStandings) => {
   if (!snapshot) return "";
   const update = snapshot.vultureUpdatedOn
     ? vultureUpdateLabel(snapshot.vultureUpdatedOn)
-    : `Captured ${new Date(snapshot.capturedAt).toLocaleDateString("en-US", MONTH_DAY)}`;
+    : `Captured ${new Date(snapshot.capturedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
   if (!boxOfficeThrough) return update;
   return [
     update,
-    `scored through ${formatPlainDate(snapshot.scoreCutoff, MONTH_DAY)}`,
-    `box office through ${formatPlainDate(boxOfficeThrough, MONTH_DAY)}`,
+    `scored through ${formatMonthDay(snapshot.scoreCutoff)}`,
+    `box office through ${formatMonthDay(boxOfficeThrough)}`,
   ].join(" · ");
 };
 
