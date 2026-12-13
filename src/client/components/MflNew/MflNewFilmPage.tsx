@@ -2,7 +2,12 @@ import { Link, useParams } from "react-router-dom";
 import MflNewDetailShell from "./MflNewDetailShell";
 import { useMflNewFilm } from "../../hooks/useMflNewFilm";
 import { vultureUpdateLabel } from "./MflNewPage";
-import { formatGain, formatGross, formatMonthDay } from "../../utilities";
+import {
+  formatGain,
+  formatGross,
+  formatMonthDay,
+  isBoxOfficeEligible,
+} from "../../utilities";
 import type { MFLNewBoxOfficeFigures, MFLNewFilmDetail } from "../../types";
 
 const figures = ({ gross, no1Weekends, points }: MFLNewBoxOfficeFigures) =>
@@ -23,7 +28,13 @@ const summary = ({ official, split, thisWeek, snapshot }: MFLNewFilmDetail) => {
 const BoxOffice = ({ film }: { film: MFLNewFilmDetail }) => {
   const { atCutoff, now } = film.boxOffice;
   if (!atCutoff && !now) {
-    return <p className="text-letterboxd-text-secondary">No box office yet</p>;
+    return (
+      <p className="text-letterboxd-text-secondary">
+        {film.releaseDate && !isBoxOfficeEligible(film.releaseDate)
+          ? "Released before the season: no box-office points"
+          : "No box office yet"}
+      </p>
+    );
   }
   return (
     <ul className="text-letterboxd-text-secondary space-y-1">

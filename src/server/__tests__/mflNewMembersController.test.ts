@@ -162,6 +162,7 @@ describe("box-office flags", () => {
       { filmSlug: "o", title: "Overridden", releaseDate: "2026-11-01" },
       { filmSlug: "later", title: "Later", releaseDate: "2026-12-25" },
       { filmSlug: "undated", title: "Undated" },
+      { filmSlug: "spidey", title: "Spider-Man: Brand New Day", releaseDate: "2026-07-31" },
     ]);
     await seedRelease("rlm", "Matched", "2026-11-01");
     await seedDaily("rlm", "2026-11-29", 5_000_000);
