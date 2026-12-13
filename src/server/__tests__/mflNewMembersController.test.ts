@@ -8,10 +8,15 @@ import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
 
 import { db } from "../db";
 import { mflFilms } from "../db/schema";
-import { dbGetMember, dbUnmappedTitles, getMember } from "../controllers/mflNewMembersController";
+import {
+  dbBoxOfficeFlags,
+  dbGetMember,
+  dbUnmappedTitles,
+  getMember,
+} from "../controllers/mflNewMembersController";
 import { mockReqRes } from "./helpers/mockReqRes";
 import { seedPlayer, seedSnapshot, seedSolve as solve } from "./helpers/mflvSeed";
-import { seedDaily, seedRelease } from "./helpers/bomSeed";
+import { seedDaily, seedOverride, seedRelease } from "./helpers/bomSeed";
 
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
 
@@ -141,5 +146,50 @@ describe("unmapped titles", () => {
     await seedPlayer(snap, "Cy", null, 0, ["NAZA", "The Further Misadventures of Cliff Booth"]);
 
     expect(await dbUnmappedTitles()).toEqual(["NAZA", "Terrestrial"]);
+  });
+});
+
+describe("box-office flags", () => {
+  it("is empty before the first capture", async () => {
+    expect(await dbBoxOfficeFlags()).toEqual({ unmatched: [], overshoot: [] });
+  });
+
+  it("lists released films with no BOM match", async () => {
+    await db.insert(mflFilms).values([
+      { filmSlug: "b", title: "Bravo", releaseDate: "2026-11-20" },
+      { filmSlug: "a", title: "Alpha", releaseDate: "2026-10-10" },
+      { filmSlug: "m", title: "Matched", releaseDate: "2026-11-01" },
+      { filmSlug: "o", title: "Overridden", releaseDate: "2026-11-01" },
+      { filmSlug: "later", title: "Later", releaseDate: "2026-12-25" },
+      { filmSlug: "undated", title: "Undated" },
+    ]);
+    await seedRelease("rlm", "Matched", "2026-11-01");
+    await seedDaily("rlm", "2026-11-29", 5_000_000);
+    await seedOverride("o", "2026-11-29", 1_000_000);
+    await seedSnapshot("2026-12-04T12:00:00Z");
+
+    expect((await dbBoxOfficeFlags()).unmatched).toEqual(["Alpha", "Bravo"]);
+  });
+
+  it("lists films whose box office exceeds official, by gap", async () => {
+    await db.insert(mflFilms).values([
+      { filmSlug: "p", title: "Primetime" },
+      { filmSlug: "q", title: "Quiet" },
+      { filmSlug: "r", title: "Rocket" },
+    ]);
+    await seedRelease("rlp", "Primetime", "2026-11-06");
+    await seedDaily("rlp", "2026-11-29", 47_000_000);
+    await seedRelease("rlq", "Quiet", "2026-11-06");
+    await seedDaily("rlq", "2026-11-29", 10_000_000);
+    await seedRelease("rlr", "Rocket", "2026-11-06");
+    await seedDaily("rlr", "2026-11-29", 60_000_000);
+    const snap = await seedSnapshot("2026-12-04T12:00:00Z");
+    await seedPlayer(snap, "Ada", "bigpicdiscord", 0, ["Primetime", "Quiet", "Rocket"]);
+    await solve(snap, { Primetime: 55, Quiet: 40, Rocket: 70 });
+
+    expect((await dbBoxOfficeFlags()).overshoot).toEqual([
+      { title: "Rocket", official: 70, boxOffice: 85 },
+      { title: "Primetime", official: 55, boxOffice: 57 },
+    ]);
   });
 });

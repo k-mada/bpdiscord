@@ -18,6 +18,7 @@ import {
   MFLRosterView,
   MFLLeaderboards,
   MFLNewStandings,
+  MFLNewBoxOfficeFlags,
   MFLNewFilmDetail,
   MFLNewMemberRoster,
   AwardShow,
@@ -375,6 +376,17 @@ class ApiService {
         ...(signal ? { signal } : {}),
       },
     );
+  }
+
+  async getMflNewBoxOfficeFlags(
+    token: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<MFLNewBoxOfficeFlags>> {
+    return this.request<MFLNewBoxOfficeFlags>("/mfl-new/admin/box-office-flags", {
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}` },
+      ...(signal ? { signal } : {}),
+    });
   }
 
   async getMflNewUnmappedTitles(

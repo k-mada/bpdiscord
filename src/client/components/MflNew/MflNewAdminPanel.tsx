@@ -7,7 +7,12 @@ import { Notification } from "../ui/Notification";
 import { useAuth } from "../../contexts/AuthContext";
 import { useMflvJob } from "../../hooks/useMflvJob";
 import { apiService } from "../../services/api";
-import type { MflvJob, MflvJobKind, MflvJobProgress } from "../../types";
+import type {
+  MFLNewBoxOfficeFlags,
+  MflvJob,
+  MflvJobKind,
+  MflvJobProgress,
+} from "../../types";
 
 type Phase = keyof MflvJobProgress;
 
@@ -58,6 +63,32 @@ const lastRunText = (job: MflvJob | null | undefined): string =>
     : "Last run: never";
 
 type LatestJobs = Record<MflvJobKind, MflvJob | null>;
+
+const BoxOfficeFlags = ({ unmatched, overshoot }: MFLNewBoxOfficeFlags) => {
+  if (unmatched.length === 0 && overshoot.length === 0) return null;
+  return (
+    <div className="type-body-sm text-letterboxd-text-secondary space-y-1">
+      {unmatched.length > 0 && (
+        <p>
+          {unmatched.length === 1
+            ? "1 released film has"
+            : `${unmatched.length} released films have`}{" "}
+          no box office: {unmatched.join(", ")}
+        </p>
+      )}
+      {overshoot.length > 0 && (
+        <ul>
+          {overshoot.map((f) => (
+            <li key={f.title}>
+              {f.title}: box office {f.boxOffice} &gt; official {f.official}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p>Fix in Studio: set bom_title, or add a mflv_box_office_overrides row.</p>
+    </div>
+  );
+};
 
 const RunningJob = ({
   job,
@@ -195,6 +226,7 @@ const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
   const [latest, setLatest] = useState<LatestJobs | null>(null);
   const [latestFailed, setLatestFailed] = useState(false);
   const [unmapped, setUnmapped] = useState<string[]>([]);
+  const [flags, setFlags] = useState<MFLNewBoxOfficeFlags | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -218,8 +250,17 @@ const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
         // A failed load hides the list; it is advisory.
       }
     }
+    async function loadFlags() {
+      try {
+        const res = await apiService.getMflNewBoxOfficeFlags(token!, ac.signal);
+        setFlags(res.data ?? null);
+      } catch {
+        // Advisory, like the unmapped list.
+      }
+    }
     void loadLatest();
     void loadUnmapped();
+    void loadFlags();
     return () => ac.abort();
   }, [token, reloadKey]);
 
@@ -250,6 +291,8 @@ const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
           no MFLFilms match: {unmapped.join(", ")}
         </p>
       )}
+
+      {flags && <BoxOfficeFlags {...flags} />}
     </Card>
   );
 };

@@ -13,6 +13,7 @@ import { getFilm } from "../controllers/mflNewFilmsController";
 import {
   getMember,
   getUnmappedTitles,
+  getBoxOfficeFlags,
 } from "../controllers/mflNewMembersController";
 import {
   cancelMflvJob,
@@ -65,6 +66,13 @@ router.get(
   authenticateToken,
   authorizeAdmin,
   getUnmappedTitles,
+);
+
+router.get(
+  "/admin/box-office-flags",
+  authenticateToken,
+  authorizeAdmin,
+  getBoxOfficeFlags,
 );
 
 router.get(

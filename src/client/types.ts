@@ -498,6 +498,11 @@ export interface MFLNewBoxOfficeFigures {
   points: number;
 }
 
+export interface MFLNewBoxOfficeFlags {
+  unmatched: string[];
+  overshoot: Array<{ title: string; official: number; boxOffice: number }>;
+}
+
 export interface MFLNewFilmDetail {
   filmSlug: string;
   title: string;

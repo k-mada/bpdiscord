@@ -27,6 +27,7 @@ describe("mflNewRoutes wiring", () => {
 
   it("exposes exactly the routes it means to", () => {
     expect(routes.map((r) => `${r.method} ${r.path}`).sort()).toEqual([
+      "GET /admin/box-office-flags",
       "GET /admin/jobs",
       "GET /admin/jobs/:id",
       "GET /admin/unmapped-titles",
@@ -85,6 +86,7 @@ describe("mflNewRoutes wiring", () => {
     ["GET", "/admin/jobs"],
     ["GET", "/admin/jobs/:id"],
     ["GET", "/admin/unmapped-titles"],
+    ["GET", "/admin/box-office-flags"],
     ["POST", "/admin/jobs/:id/cancel"],
     ["POST", "/admin/jobs/:kind"],
   ])("%s %s authenticates before authorizing admin", (method, path) => {
