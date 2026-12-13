@@ -2,7 +2,13 @@ import { Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../db";
 import { dbLatestCompleteSnapshot } from "./mflNewController";
-import { dbBoxOfficeWindow, scoreCutoff, splitTitles } from "./mflvBoxOffice";
+import {
+  dbBoxOfficeAt,
+  dbBoxOfficeRules,
+  dbBoxOfficeWindow,
+  scoreCutoff,
+  splitTitles,
+} from "./mflvBoxOffice";
 
 export interface MemberRoster {
   playerId: number;
@@ -123,5 +129,57 @@ export async function getUnmappedTitles(_req: Request, res: Response): Promise<v
   } catch (error) {
     console.error("Error loading unmapped Vulture titles:", error);
     res.status(500).json({ error: "Failed to load unmapped titles" });
+  }
+}
+
+export interface BoxOfficeFlags {
+  /** Films released by the cutoff with no box office: fix `bom_title` or add an override. */
+  unmatched: string[];
+  /** Films whose box-office points at the cutoff exceed their official points, largest gap first. */
+  overshoot: Array<{ title: string; official: number; boxOffice: number }>;
+}
+
+/** Box-office problems an admin fixes in Studio, as of the latest complete snapshot's cutoff. */
+export async function dbBoxOfficeFlags(): Promise<BoxOfficeFlags> {
+  const latest = await dbLatestCompleteSnapshot();
+  if (!latest) return { unmatched: [], overshoot: [] };
+  const cutoff = scoreCutoff(latest);
+
+  const [boxOffice, released, solved] = await Promise.all([
+    dbBoxOfficeRules().then((rules) => dbBoxOfficeAt(cutoff, rules)),
+    db.execute<{ film_slug: string; title: string }>(sql`
+      SELECT film_slug, title FROM "MFLFilms"
+      WHERE release_date <= ${cutoff}
+      ORDER BY title
+    `),
+    db.execute<{ vulture_title: string; points: number }>(sql`
+      SELECT vulture_title, points FROM mflv_snapshot_film_points
+      WHERE snapshot_id = ${latest.id} AND points IS NOT NULL
+    `),
+  ]);
+
+  const matched = new Set(Array.from(boxOffice.values(), (f) => f.filmSlug));
+  const unmatched = Array.from(released)
+    .filter((f) => !matched.has(f.film_slug))
+    .map((f) => f.title);
+
+  const gap = (f: BoxOfficeFlags["overshoot"][number]) => f.boxOffice - f.official;
+  const overshoot = Array.from(solved, (r) => ({
+    title: r.vulture_title,
+    official: Number(r.points),
+    boxOffice: boxOffice.get(r.vulture_title)?.points ?? 0,
+  }))
+    .filter((f) => gap(f) > 0)
+    .sort((a, b) => gap(b) - gap(a) || a.title.localeCompare(b.title));
+
+  return { unmatched, overshoot };
+}
+
+export async function getBoxOfficeFlags(_req: Request, res: Response): Promise<void> {
+  try {
+    res.json({ data: await dbBoxOfficeFlags() });
+  } catch (error) {
+    console.error("Error loading box-office flags:", error);
+    res.status(500).json({ error: "Failed to load box-office flags" });
   }
 }

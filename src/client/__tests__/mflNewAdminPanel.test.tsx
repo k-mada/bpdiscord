@@ -4,12 +4,16 @@ import MflNewAdminPanel from "../components/MflNew/MflNewAdminPanel";
 import { useMflvJob } from "../hooks/useMflvJob";
 import { useAuth } from "../contexts/AuthContext";
 import { apiService } from "../services/api";
-import type { MflvJob, MflvJobKind } from "../types";
+import type { MFLNewBoxOfficeFlags, MflvJob, MflvJobKind } from "../types";
 
 vi.mock("../hooks/useMflvJob");
 vi.mock("../contexts/AuthContext", () => ({ useAuth: vi.fn() }));
 vi.mock("../services/api", () => ({
-  apiService: { getLatestMflvJobs: vi.fn(), getMflNewUnmappedTitles: vi.fn() },
+  apiService: {
+    getLatestMflvJobs: vi.fn(),
+    getMflNewUnmappedTitles: vi.fn(),
+    getMflNewBoxOfficeFlags: vi.fn(),
+  },
 }));
 
 const makeJob = (over: Partial<MflvJob> = {}): MflvJob => ({
@@ -54,10 +58,19 @@ function mockLatest(latest: Partial<Record<MflvJobKind, MflvJob | null>> = {}) {
   });
 }
 
+const BOX_OFFICE_HINT =
+  "Fix in Studio: set bom_title, or add a mflv_box_office_overrides row.";
+
 const section = (name: string) => screen.getByRole("region", { name });
 
 function mockUnmapped(titles: string[]) {
   vi.mocked(apiService.getMflNewUnmappedTitles).mockResolvedValue({ data: titles });
+}
+
+function mockFlags(flags: Partial<MFLNewBoxOfficeFlags> = {}) {
+  vi.mocked(apiService.getMflNewBoxOfficeFlags).mockResolvedValue({
+    data: { unmatched: [], overshoot: [], ...flags },
+  });
 }
 
 const asRole = (role: string | null) =>
@@ -75,6 +88,7 @@ describe("MflNewAdminPanel", () => {
     mockHook(hookState());
     mockLatest();
     mockUnmapped([]);
+    mockFlags();
   });
 
   it("is hidden for non-admins", () => {
@@ -248,6 +262,31 @@ describe("MflNewAdminPanel", () => {
         "2 Vulture titles have no MFLFilms match: NAZA, Terrestrial",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("lists released films with no box office", async () => {
+    mockFlags({ unmatched: ["A", "B"] });
+    render(<MflNewAdminPanel onCompleted={vi.fn()} />);
+    expect(
+      await screen.findByText("2 released films have no box office: A, B"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(BOX_OFFICE_HINT)).toBeInTheDocument();
+  });
+
+  it("lists films whose box office exceeds official", async () => {
+    mockFlags({ overshoot: [{ title: "Primetime", official: 55, boxOffice: 57 }] });
+    render(<MflNewAdminPanel onCompleted={vi.fn()} />);
+    expect(
+      await screen.findByText("Primetime: box office 57 > official 55"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(BOX_OFFICE_HINT)).toBeInTheDocument();
+  });
+
+  it("says nothing about box office when there are no flags", async () => {
+    render(<MflNewAdminPanel onCompleted={vi.fn()} />);
+    await waitFor(() => expect(apiService.getMflNewBoxOfficeFlags).toHaveBeenCalled());
+    expect(screen.queryByText(/have no box office|> official/)).not.toBeInTheDocument();
+    expect(screen.queryByText(BOX_OFFICE_HINT)).not.toBeInTheDocument();
   });
 
   it("says nothing about unmapped titles when every title matches", async () => {
