@@ -139,7 +139,7 @@ export const mflScoringTally = pgTable(
     scoringId: bigserial('scoring_id', { mode: 'number' }).primaryKey(),
   },
   (table) => [
-    unique('mfl_scoring_tally_film_metric_key').on(table.filmSlug, table.metricId),
+    index('idx_mfl_scoring_tally_film_metric').on(table.filmSlug, table.metricId),
   ]
 );
 

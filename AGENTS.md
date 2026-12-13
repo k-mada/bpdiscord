@@ -64,7 +64,7 @@ Columns live in `src/server/db/schema.ts`; the SQL migrations are the source of 
 - `MFLRosters`: many per user, cap **10** enforced in `dbCreateRoster` under a per-user `pg_advisory_xact_lock`. At most one `is_official` per user (partial unique index); `setOfficialRoster` clears then sets in one transaction.
 - `MFLUserPicks` keyed `(roster_id, film_slug)`. `roster_id` cascades; `film_slug` → `MFLFilms` is **`ON DELETE RESTRICT`**, so fixing a mistyped slug cannot wipe rosters. No `lbusername` column; ownership goes through `MFLRosters`.
 - `MFLScoringMetrics.award_date` is required when `is_event_dated` by a `NOT VALID` CHECK: old undated rows stay, but any update to one must supply a date.
-- `MFLScoringTally`: one award per film per metric; both columns `NOT NULL` so the unique key holds. A repeat is 409. `points_awarded = 0` is valid, so validate types, not truthiness.
+- `MFLScoringTally`: a film may hold one metric more than once (two nominees in one category), so `(film_slug, metric_id)` is not unique and each row scores. The admin UI notes a repeat but does not block it. `points_awarded = 0` is valid, so validate types, not truthiness.
 - Roster routes resolve identity from the JWT and return **404** for an unowned `:rosterId` so ids cannot be probed. Writes under `/mfl/admin/*` need editor or admin (`authorizeEditor`).
 
 **`mflv_*` (`/mfl-new`, scored from Vulture's leaderboard feed)** — written only by the worker (service role); RLS on, no policies.

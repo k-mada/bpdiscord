@@ -229,10 +229,6 @@ export async function upsertMflMovieScore(
   );
   if (dbResult.success) {
     res.status(200).json({ message: "MFL movie score upserted successfully" });
-  } else if (dbResult.conflict) {
-    res
-      .status(409)
-      .json({ error: dbResult.error || "This film already has that award" });
   } else {
     res
       .status(500)
