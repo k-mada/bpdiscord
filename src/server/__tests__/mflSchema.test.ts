@@ -3,7 +3,7 @@
  *
  * These guard decisions that are invisible in the Drizzle declarations and
  * exist only in the migration: the two ON DELETE behaviours differ on purpose,
- * and the unique constraint is what bpdiscord-6c7 maps to a 409.
+ * and a film may hold the same metric more than once.
  *
  * Run with: NODE_ENV=test yarn test
  */
@@ -73,19 +73,19 @@ afterAll(async () => {
   await closeDatabase();
 });
 
-describe("MFLScoringTally uniqueness", () => {
-  it("rejects a second award of the same metric to the same film", async () => {
-    await db
-      .insert(mflScoringTally)
-      .values({ filmSlug: SLUG, metricId: METRIC_GOTHAM, pointsAwarded: 15 });
+describe("MFLScoringTally repeat awards", () => {
+  it("allows a second award of the same metric to the same film", async () => {
+    await db.insert(mflScoringTally).values([
+      { filmSlug: SLUG, metricId: METRIC_GOTHAM, pointsAwarded: 15 },
+      { filmSlug: SLUG, metricId: METRIC_GOTHAM, pointsAwarded: 15 },
+    ]);
 
-    const constraint = await violatedConstraint(
-      db
-        .insert(mflScoringTally)
-        .values({ filmSlug: SLUG, metricId: METRIC_GOTHAM, pointsAwarded: 15 }),
-    );
+    const rows = await db
+      .select()
+      .from(mflScoringTally)
+      .where(eq(mflScoringTally.filmSlug, SLUG));
 
-    expect(constraint).toBe("mfl_scoring_tally_film_metric_key");
+    expect(rows).toHaveLength(2);
   });
 
   it("allows the same metric on a different film", async () => {

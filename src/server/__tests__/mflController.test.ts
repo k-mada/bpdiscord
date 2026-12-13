@@ -408,22 +408,6 @@ describe('upsertMflMovieScore', () => {
     expect(dbUpsertMflMovieScore).not.toHaveBeenCalled();
   });
 
-  it('409s on a duplicate film/metric award and names the conflict', async () => {
-    vi.mocked(dbUpsertMflMovieScore).mockResolvedValue({
-      success: false,
-      conflict: true,
-      error: 'Film zulu-dawn already has an award for metric 9001.',
-    });
-
-    const { req, res, statusCalls, jsonCalls } = mockReqRes({ body: award });
-    await upsertMflMovieScore(req, res);
-
-    expect(statusCalls).toEqual([409]);
-    expect(jsonCalls[0]).toEqual({
-      error: 'Film zulu-dawn already has an award for metric 9001.',
-    });
-  });
-
   it('500s on any other DB failure', async () => {
     vi.mocked(dbUpsertMflMovieScore).mockResolvedValue({
       success: false,

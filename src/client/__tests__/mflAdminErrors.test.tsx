@@ -98,21 +98,6 @@ beforeEach(() => {
 });
 
 describe("MFL admin surfaces write failures", () => {
-  it("shows the server's message for a 409 duplicate award", async () => {
-    vi.mocked(apiService.deleteMflMovieScore).mockRejectedValue(
-      new ApiError("That film already has this scoring metric", 409),
-    );
-
-    renderPage();
-    await selectFilm();
-    await userEvent.click(screen.getByRole("button", { name: /^Delete / }));
-    await confirmDelete();
-
-    expect(
-      await screen.findByText("That film already has this scoring metric"),
-    ).toBeInTheDocument();
-  });
-
   it("shows the server's message for a 400", async () => {
     vi.mocked(apiService.deleteMflMovieScore).mockRejectedValue(
       new ApiError("scoringId must be a positive integer", 400),

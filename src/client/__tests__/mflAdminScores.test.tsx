@@ -138,6 +138,64 @@ describe("MFL admin score management", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("names repeat awards of one metric apart, one row each", async () => {
+    vi.mocked(apiService.getMflMovieScore).mockResolvedValue({
+      data: [score(101, 2, "Best Picture"), score(104, 2, "Best Picture")],
+    });
+
+    renderPage();
+    await selectFilm();
+
+    expect(
+      screen.getByRole("button", { name: /^Delete .*\(1 of 2\)$/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^Delete .*\(2 of 2\)$/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("adds a metric the film already holds, with a note that it counts again", async () => {
+    vi.mocked(apiService.getMflMovieScore).mockResolvedValue({
+      data: [score(101, 2, "Best Picture")],
+    });
+    vi.mocked(apiService.upsertMflMovieScore).mockResolvedValue({ data: {} });
+
+    renderPage();
+    await selectFilm();
+
+    const metricSelect = screen.getByRole("combobox", {
+      name: /scoring metric/i,
+    });
+    await userEvent.selectOptions(metricSelect, "2");
+
+    expect(metricSelect).toHaveAccessibleDescription(
+      /already has this award/i,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /add score/i }));
+
+    expect(apiService.upsertMflMovieScore).toHaveBeenCalledWith(
+      { filmSlug: "anora", pointsAwarded: 10, metricId: 2 },
+      TOKEN,
+    );
+    expect(await screen.findByText("Score saved.")).toBeInTheDocument();
+  });
+
+  it("gives no repeat note for a metric the film does not hold", async () => {
+    vi.mocked(apiService.getMflMovieScore).mockResolvedValue({
+      data: [score(101, 2, "Best Picture")],
+    });
+
+    renderPage();
+    await selectFilm();
+
+    const metricSelect = screen.getByRole("combobox", {
+      name: /scoring metric/i,
+    });
+    await userEvent.selectOptions(metricSelect, "3");
+
+    expect(metricSelect).not.toHaveAccessibleDescription();
+  });
+
   it("renders scores in the dropdown's metric order regardless of API order", async () => {
     vi.mocked(apiService.getMflMovieScore).mockResolvedValue({
       data: [
@@ -257,6 +315,7 @@ describe("MFL admin score management", () => {
       { filmSlug: "anora", pointsAwarded: 40, metricId: 50 },
       TOKEN,
     );
+    expect(await screen.findByText("Score saved.")).toBeInTheDocument();
   });
 
   it("disables Add score until a week is chosen for weeks-at-#1", async () => {

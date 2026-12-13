@@ -71,6 +71,7 @@ const MFLAdmin = () => {
   const [editingScoringId, setEditingScoringId] = useState<number | null>(null);
   const [editPoints, setEditPoints] = useState(0);
   const [editSaving, setEditSaving] = useState(false);
+  const [adding, setAdding] = useState(false);
   const customizableMetricIds = [1, 10, 338];
 
   // Scores render in the dropdown's order, keyed by each metric's position in
@@ -85,6 +86,31 @@ const MFLAdmin = () => {
         (rank.get(a.metricId) ?? fallback) - (rank.get(b.metricId) ?? fallback),
     );
   }, [movieScore, scoringMetrics]);
+
+  // A film can hold one metric more than once; the ordinal keeps each repeat
+  // row's Edit/Delete name distinct.
+  const repeatOrdinals = useMemo(() => {
+    const totals = new Map<number, number>();
+    for (const score of orderedMovieScore) {
+      totals.set(score.metricId, (totals.get(score.metricId) ?? 0) + 1);
+    }
+    const seen = new Map<number, number>();
+    const ordinals = new Map<number, string>();
+    for (const score of orderedMovieScore) {
+      const total = totals.get(score.metricId) ?? 1;
+      const nth = (seen.get(score.metricId) ?? 0) + 1;
+      seen.set(score.metricId, nth);
+      if (total > 1) ordinals.set(score.scoringId, ` (${nth} of ${total})`);
+    }
+    return ordinals;
+  }, [orderedMovieScore]);
+
+  const selectedMetricRepeats = useMemo(
+    () =>
+      !!selectedMetric &&
+      movieScore.some((score) => score.metricId === selectedMetric.metricId),
+    [movieScore, selectedMetric],
+  );
 
   const totalPoints = useMemo(
     () => movieScore.reduce((acc, curr) => acc + curr.pointsAwarded, 0),
@@ -142,8 +168,9 @@ const MFLAdmin = () => {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!selectedMetric?.metricId || !currentSelectedMovie) return;
+    if (!selectedMetric?.metricId || !currentSelectedMovie || adding) return;
 
+    setAdding(true);
     setFormStatus({ type: "idle" });
     try {
       await upsertMovieScore(
@@ -162,6 +189,8 @@ const MFLAdmin = () => {
       await refreshScores(currentSelectedMovie);
     } catch (error) {
       setFormStatus({ type: "error", message: failureMessage(error) });
+    } finally {
+      setAdding(false);
     }
   };
 
@@ -364,6 +393,9 @@ const MFLAdmin = () => {
                 className="input-field w-1/2"
                 value={selectedMetric?.metricId || "-1"}
                 onChange={handleMetricSelect}
+                aria-describedby={
+                  selectedMetricRepeats ? "lst-metric-repeat" : undefined
+                }
               >
                 <option value="-1">select a scoring metric</option>
                 {scoringMetrics.map((metric) => {
@@ -375,6 +407,15 @@ const MFLAdmin = () => {
                   );
                 })}
               </select>
+              {selectedMetricRepeats && (
+                <p
+                  id="lst-metric-repeat"
+                  className="mt-2 type-body-sm text-letterboxd-text-secondary"
+                >
+                  This film already has this award. Adding it again counts it
+                  a second time.
+                </p>
+              )}
             </div>
             {selectedMetric && isWeeksMetric(selectedMetric.metricName) ? (
               <div className="my-8">
@@ -422,6 +463,7 @@ const MFLAdmin = () => {
 
             <Button
               type="submit"
+              loading={adding}
               disabled={
                 !currentSelectedMovie ||
                 (!!selectedMetric &&
@@ -474,6 +516,7 @@ const MFLAdmin = () => {
                       } else {
                         scoringMetric = `${score.metricName}  -${score.category} (${score.scoringCondition})`;
                       }
+                      const rowLabel = `${scoringMetric}${repeatOrdinals.get(score.scoringId) ?? ""}`;
                       const isEditing = editingScoringId === score.scoringId;
                       const metricPointValue =
                         getMetricById(scoringMetrics, score.metricId)
@@ -488,7 +531,7 @@ const MFLAdmin = () => {
                             {isEditing && editAsWeeks ? (
                               <select
                                 className="input-field w-24"
-                                aria-label={`Weeks for ${scoringMetric}`}
+                                aria-label={`Weeks for ${rowLabel}`}
                                 value={pointsToWeeks(
                                   editPoints,
                                   metricPointValue,
@@ -513,7 +556,7 @@ const MFLAdmin = () => {
                               <Input
                                 type="text"
                                 value={editPoints}
-                                aria-label={`Points for ${scoringMetric}`}
+                                aria-label={`Points for ${rowLabel}`}
                                 onChange={handleEditPointsChange}
                                 className="w-24"
                               />
@@ -551,7 +594,7 @@ const MFLAdmin = () => {
                                       type="button"
                                       variant="secondary"
                                       size="sm"
-                                      aria-label={`Edit ${scoringMetric}`}
+                                      aria-label={`Edit ${rowLabel}`}
                                       onClick={() => handleStartEdit(score)}
                                     >
                                       Edit
@@ -559,7 +602,7 @@ const MFLAdmin = () => {
                                   )}
                                   <DeleteMetric
                                     scoringId={score.scoringId}
-                                    label={scoringMetric}
+                                    label={rowLabel}
                                   />
                                 </>
                               )}

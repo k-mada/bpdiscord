@@ -1635,15 +1635,13 @@ export async function dbGetMFLLeaderboard(): Promise<{
   });
 }
 
-const MFL_TALLY_FILM_METRIC_CONSTRAINT = "mfl_scoring_tally_film_metric_key";
-
 export async function dbUpsertMflMovieScore(
   filmSlug: string,
   pointsAwarded: number,
   metricId: number,
   scoringId?: number,
-): Promise<{ success: boolean; error?: string; conflict?: boolean }> {
-  try {
+): Promise<{ success: boolean; error?: string }> {
+  return dbMutation(async () => {
     if (scoringId !== undefined) {
       await db
         .update(mflScoringTally)
@@ -1661,21 +1659,7 @@ export async function dbUpsertMflMovieScore(
         pointsAwarded,
       });
     }
-    return { success: true };
-  } catch (error) {
-    if (isUniqueViolation(error, MFL_TALLY_FILM_METRIC_CONSTRAINT)) {
-      return {
-        success: false,
-        conflict: true,
-        error: `Film ${filmSlug} already has an award for metric ${metricId}.`,
-      };
-    }
-    console.error("Database operation error:", error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown database error",
-    };
-  }
+  });
 }
 
 export async function dbDeleteMflMovieScore(scoringId: number): Promise<{

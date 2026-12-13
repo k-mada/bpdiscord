@@ -973,6 +973,20 @@ describe('dataController', () => {
         ]);
       });
 
+      it('counts a repeat award of one metric to one film twice', async () => {
+        const [repeat] = await db
+          .insert(mflScoringTally)
+          .values({ filmSlug: 'lb-worth-20', metricId: 8002, pointsAwarded: 20 })
+          .returning({ scoringId: mflScoringTally.scoringId });
+        try {
+          const result = await dc.dbGetMFLLeaderboard();
+          const alpha = result.data!.find((r) => r.lbusername === ALPHA)!;
+          expect(alpha.total_points).toBe(70);
+        } finally {
+          await dc.dbDeleteMflMovieScore(repeat.scoringId);
+        }
+      });
+
       it('ranks each of a user\'s rosters as its own row', async () => {
         const { data: extra } = await dc.dbCreateRoster(BRAVO, 'Bravo Backup', ['lb-worth-20'], 10, false);
         try {
