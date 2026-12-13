@@ -145,7 +145,7 @@ const JobSection = ({
   kind: MflvJobKind;
   latestJob: MflvJob | null | undefined;
   latestUnavailable: boolean;
-  onFinished: (status: string) => void;
+  onFinished: () => void;
 }) => {
   const config = KINDS[kind];
   const active = useMflvJob(kind);
@@ -165,7 +165,7 @@ const JobSection = ({
 
   useEffect(() => {
     if (prevStatus.current === "running" && status && status !== "running") {
-      onFinishedRef.current(status);
+      onFinishedRef.current();
     }
     prevStatus.current = status;
   }, [status]);
@@ -220,7 +220,7 @@ const JobSection = ({
   );
 };
 
-const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
+const MflNewAdminPanelBody = () => {
   const { token } = useAuth();
 
   const [latest, setLatest] = useState<LatestJobs | null>(null);
@@ -264,10 +264,7 @@ const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
     return () => ac.abort();
   }, [token, reloadKey]);
 
-  const onFinished = (status: string) => {
-    setReloadKey((k) => k + 1);
-    if (status === "completed") onCompleted();
-  };
+  const onFinished = () => setReloadKey((k) => k + 1);
 
   return (
     <Card className="mb-6 space-y-4">
@@ -297,10 +294,10 @@ const MflNewAdminPanelBody = ({ onCompleted }: { onCompleted: () => void }) => {
   );
 };
 
-const MflNewAdminPanel = ({ onCompleted }: { onCompleted: () => void }) => {
+const MflNewAdminPanel = () => {
   const { user } = useAuth();
   if (user?.role !== "admin") return null;
-  return <MflNewAdminPanelBody onCompleted={onCompleted} />;
+  return <MflNewAdminPanelBody />;
 };
 
 export default MflNewAdminPanel;

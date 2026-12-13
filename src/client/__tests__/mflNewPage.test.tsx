@@ -2,11 +2,13 @@ import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import MflNewPage from "../components/MflNew/MflNewPage";
 import { useMflNewStandings } from "../hooks/useMflNewStandings";
+import { useAuth } from "../contexts/AuthContext";
 import type { MFLNewStandings, MFLNewStandingsRow } from "../types";
 
 vi.mock("../hooks/useMflNewStandings");
-vi.mock("../contexts/AuthContext", () => ({
-  useAuth: () => ({ token: null, user: null }),
+vi.mock("../contexts/AuthContext", () => ({ useAuth: vi.fn() }));
+vi.mock("../components/MflNew/MflNewAdminPanel", () => ({
+  default: () => <h2>Ingest</h2>,
 }));
 
 function standings(over: Partial<MFLNewStandings> = {}): MFLNewStandings {
@@ -50,7 +52,9 @@ type HookResult = ReturnType<typeof useMflNewStandings>;
 function renderPage(
   data: MFLNewStandings | null,
   over: Partial<HookResult> = {},
+  role: string | null = null,
 ) {
+  vi.mocked(useAuth).mockReturnValue({ token: null, user: role ? { role } : null } as never);
   vi.mocked(useMflNewStandings).mockReturnValue({
     data,
     loading: false,
@@ -129,24 +133,21 @@ describe("MflNewPage", () => {
     ).toBeInTheDocument();
   });
 
-  it('shows "Vulture update Dec 3" when vultureUpdatedOn is 2026-12-03', () => {
+  it("the subline shows only the score cutoff", () => {
     renderPage(standings());
-    expect(screen.getByText("Vulture update Dec 3")).toBeInTheDocument();
+    expect(screen.getByText("Scored through Nov 29")).toBeInTheDocument();
+    expect(screen.queryByText(/Vulture update/)).not.toBeInTheDocument();
   });
 
-  it('falls back to "Captured Nov 25" when vultureUpdatedOn is null', () => {
-    renderPage(
-      standings({
-        snapshot: {
-          id: 1,
-          capturedAt: "2026-11-25T12:00:00.000Z",
-          vultureUpdatedOn: null,
-          scoreCutoff: "2026-11-23",
-          source: "wayback",
-        },
-      }),
-    );
-    expect(screen.getByText("Captured Nov 25")).toBeInTheDocument();
+  it("links admins to the admin page and keeps ingest off the standings", () => {
+    renderPage(standings(), {}, "admin");
+    expect(screen.getByRole("link", { name: "Admin" })).toHaveAttribute("href", "/mfl-new/admin");
+    expect(screen.queryByRole("heading", { name: "Ingest" })).not.toBeInTheDocument();
+  });
+
+  it("shows no admin link to members", () => {
+    renderPage(standings(), {}, "member");
+    expect(screen.queryByRole("link", { name: "Admin" })).not.toBeInTheDocument();
   });
 
   it("shows the hook's error message", () => {
@@ -188,13 +189,6 @@ describe("MflNewPage", () => {
         ],
       });
 
-    it("the subline names the cutoff and the box-office date", () => {
-      renderPage(withBoxOffice());
-      expect(
-        screen.getByText("Vulture update Dec 4 · scored through Nov 29 · box office through Dec 6"),
-      ).toBeInTheDocument();
-    });
-
     it('"This week" shows gains with a plus and a dash for none', () => {
       renderPage(withBoxOffice());
       expect(screen.getByRole("columnheader", { name: "This week" })).toBeInTheDocument();
@@ -219,7 +213,7 @@ describe("MflNewPage", () => {
       renderPage(standings({ rows: [row(1, 1, "Ada", 100)] }));
       expect(screen.queryByRole("columnheader", { name: "This week" })).not.toBeInTheDocument();
       expect(screen.queryByRole("columnheader", { name: "Split" })).not.toBeInTheDocument();
-      expect(screen.getByText("Vulture update Dec 3")).toBeInTheDocument();
+      expect(screen.getByText("Scored through Nov 29")).toBeInTheDocument();
     });
   });
 });

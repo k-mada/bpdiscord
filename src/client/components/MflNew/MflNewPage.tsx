@@ -1,31 +1,19 @@
 import { useMemo } from "react";
+import { Link } from "react-router-dom";
 
 import Spinner from "../Spinner";
 import { DataTable } from "../DataTable/DataTable";
 import { mflNewStandingsColumns } from "../DataTable/columns";
-import MflNewAdminPanel from "./MflNewAdminPanel";
 import { useMflNewStandings } from "../../hooks/useMflNewStandings";
+import { useAuth } from "../../contexts/AuthContext";
 import { formatMonthDay } from "../../utilities";
-import type { MFLNewStandings } from "../../types";
 
 export const vultureUpdateLabel = (isoDate: string) =>
   `Vulture update ${formatMonthDay(isoDate)}`;
 
-const subline = ({ snapshot, boxOfficeThrough }: MFLNewStandings) => {
-  if (!snapshot) return "";
-  const update = snapshot.vultureUpdatedOn
-    ? vultureUpdateLabel(snapshot.vultureUpdatedOn)
-    : `Captured ${new Date(snapshot.capturedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
-  if (!boxOfficeThrough) return update;
-  return [
-    update,
-    `scored through ${formatMonthDay(snapshot.scoreCutoff)}`,
-    `box office through ${formatMonthDay(boxOfficeThrough)}`,
-  ].join(" · ");
-};
-
 const MflNewPage = () => {
-  const { data, loading, error, refetch } = useMflNewStandings();
+  const { data, loading, error } = useMflNewStandings();
+  const { user } = useAuth();
 
   const showSpinner = loading && !data;
   const columns = useMemo(
@@ -38,11 +26,14 @@ const MflNewPage = () => {
 
   return (
     <div>
-      <h1 className="type-h1 text-letterboxd-text-primary mb-4">
-        MFL · bigpicdiscord
-      </h1>
-
-      <MflNewAdminPanel onCompleted={refetch} />
+      <div className="flex items-baseline justify-between gap-4 mb-4">
+        <h1 className="type-h1 text-letterboxd-text-primary">MFL · bigpicdiscord</h1>
+        {user?.role === "admin" && (
+          <Link to="/mfl-new/admin" className="underline hover:no-underline">
+            Admin
+          </Link>
+        )}
+      </div>
 
       {showSpinner && <Spinner />}
 
@@ -59,7 +50,7 @@ const MflNewPage = () => {
       {!showSpinner && !error && data?.snapshot && (
         <>
           <p className="text-letterboxd-text-secondary mb-4">
-            {subline(data)}
+            Scored through {formatMonthDay(data.snapshot.scoreCutoff)}
           </p>
           <div className="overflow-x-auto max-h-[50vh]">
             <DataTable
