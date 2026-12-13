@@ -146,8 +146,10 @@ Env templates: `src/server/.env.example`, `src/server/.env.smoke.example`, `src/
 **Every change reaches `main` through a PR from a feature branch. No exceptions**, not for tiny or docs-only changes.
 
 1. Branch first: `git checkout -b <topic>` (kebab-case, include the beads id, e.g. `feat/scrape-removal-bpdiscord-5rn`).
-2. Commit, `git push -u origin <branch>`, `gh pr create`, reference the beads issue.
-3. Committed on `main` by mistake? Before pushing: `git branch <topic>`, `git reset --hard origin/main`, push the branch.
+2. Implement the issue, with tests, until the quality gates pass.
+3. **Self-review, every issue, no exceptions:** first a simplification pass (reuse, simplification, efficiency, altitude), then a correctness review of the whole diff. In Claude Code: `/simplify`, then `/code-review`. Fix what they find (a bug fix gets a test that fails first), skip false positives, and re-run the quality gates.
+4. Commit, `git push -u origin <branch>`, `gh pr create`, reference the beads issue. Say in the PR body what the self-review fixed and what it skipped.
+5. Committed on `main` by mistake? Before pushing: `git branch <topic>`, `git reset --hard origin/main`, push the branch.
 
 ### Resolving PR conflicts
 
@@ -221,7 +223,7 @@ bd close <id>
 Work is NOT complete until `git push` succeeds.
 
 1. File issues for remaining work.
-2. Run quality gates if code changed (tests, lint, build).
+2. Run quality gates if code changed (tests, lint, build), and the self-review (Git workflow step 3).
 3. Update issue status.
 4. Push — mandatory:
    ```bash
