@@ -48,7 +48,7 @@ function App() {
           <Route
             path="/mfl-new/admin"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute adminOnly>
                 <MflNewAdminPage />
               </ProtectedRoute>
             }

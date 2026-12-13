@@ -112,7 +112,7 @@ Chat unfurlers do not run JS. A `vercel.json` route matches bot user agents (exa
 
 - **Role lives in `app_metadata.role` only.** `user_metadata` is user-writable, so a role there is a self-promotion hole. Read it only through `resolveRole` (`src/server/middleware/auth.ts`). Absent means `member`. `getUser(token)` revalidates each request, so role changes apply at once.
 - An admin cannot change their own role (403): this prevents last-admin lockout. Admin self-delete is disabled in the UI because the cascade would kill the in-flight JWT. Editing one's own email returns `requiresReauth: true`.
-- Client role checks are UX only. The real gates are `authorizeAdmin`/`authorizeEditor`.
+- Client role checks are UX only. The real gates are `authorizeAdmin`/`authorizeEditor`. An admin-only page uses `<ProtectedRoute adminOnly>`: a non-admin gets "Page not found" and the page never mounts.
 - **Password reset is client-direct.** The email link lands at `/reset-password#access_token=…&type=recovery`; the SDK makes an in-memory session (`persistSession: false`). After `updateUser({ password })`, **sign out the recovery session** before going to `/login`, so the link alone never grants a session. Needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 - In the admin table, the unclaimed-lbusername datalist excludes only **account** rows; profile rows stay linkable (linking makes them Discord).
 
