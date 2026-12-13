@@ -82,6 +82,21 @@ describe("MflNewFilmPage", () => {
     expect(screen.getByText("Official 401 · Vulture update Dec 4")).toBeInTheDocument();
   });
 
+  it("says a pre-season film earns no box office", () => {
+    renderPage(
+      film({
+        releaseDate: "2026-07-31",
+        boxOffice: { atCutoff: null, now: null },
+        split: null,
+        thisWeek: null,
+      }),
+    );
+    expect(
+      screen.getByText("Released before the season: no box-office points"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No box office yet")).not.toBeInTheDocument();
+  });
+
   it("says nobody in the league owns an unowned film", () => {
     renderPage(film({ official: null, owners: [], split: null, thisWeek: null }));
     expect(screen.getByText("No one in the league owns this film.")).toBeInTheDocument();

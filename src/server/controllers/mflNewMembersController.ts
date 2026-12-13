@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { sql } from "drizzle-orm";
+import { MFL_SEASON_START } from "../../shared/utilities";
 import { db } from "../db";
 import { dbLatestCompleteSnapshot } from "./mflNewController";
 import {
@@ -133,7 +134,7 @@ export async function getUnmappedTitles(_req: Request, res: Response): Promise<v
 }
 
 export interface BoxOfficeFlags {
-  /** Films released by the cutoff with no box office: fix `bom_title` or add an override. */
+  /** In-season films released by the cutoff with no box office: fix `bom_title` or add an override. */
   unmatched: string[];
   /** Films whose box-office points at the cutoff exceed their official points, largest gap first. */
   overshoot: Array<{ title: string; official: number; boxOffice: number }>;
@@ -149,7 +150,7 @@ export async function dbBoxOfficeFlags(): Promise<BoxOfficeFlags> {
     dbBoxOfficeRules().then((rules) => dbBoxOfficeAt(cutoff, rules)),
     db.execute<{ film_slug: string; title: string }>(sql`
       SELECT film_slug, title FROM "MFLFilms"
-      WHERE release_date <= ${cutoff}
+      WHERE release_date BETWEEN ${MFL_SEASON_START} AND ${cutoff}
       ORDER BY title
     `),
     db.execute<{ vulture_title: string; points: number }>(sql`
