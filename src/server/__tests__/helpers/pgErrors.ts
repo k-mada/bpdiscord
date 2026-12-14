@@ -1,6 +1,3 @@
-import { db } from "../../db";
-import { mflvJobs } from "../../db/schema";
-
 export const pgCode = (e: unknown): unknown =>
   (e as { code?: unknown })?.code ?? (e as { cause?: { code?: unknown } })?.cause?.code;
 
@@ -10,6 +7,3 @@ export const failure = (p: Promise<unknown>) =>
     () => null,
     (e: unknown) => e
   );
-
-export const insertRunning = (kind: string) =>
-  db.insert(mflvJobs).values({ kind, trigger: "schedule", status: "running" });

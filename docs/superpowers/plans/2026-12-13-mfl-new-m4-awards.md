@@ -113,7 +113,7 @@
 - **`mflv_award_events`**
   - Columns:
     - `id serial PK`
-    - `season text NOT NULL`, `name text NOT NULL`
+    - `season text NOT NULL CHECK (season ~ '^[0-9]{4}-[0-9]{2}$')`, `name text NOT NULL`
     - `kind text NOT NULL CHECK IN ('nominations','winners')`
     - `announced_on date NOT NULL`
     - `wiki_page text` (nullable; null means manual entry)
@@ -137,7 +137,7 @@
     - `source text NOT NULL CHECK IN ('wikipedia','manual')`
     - `note text`
     - `created_at timestamptz NOT NULL DEFAULT now()`
-  - Index on `(event_id, source)` (the worker's replace and the event join). No film-title indexes: the tables are small, so add them only if EXPLAIN shows a need.
+  - `UNIQUE (event_id, source, category, nominee_text)` (`mflv_award_results_nominee_key`): it blocks a double insert and serves the worker's replace. No film-title indexes: the tables are small. The worker drops duplicate parse rows before insert.
 - **`mflv_award_suppressions`**
   - Columns:
     - `event_id int REFERENCES mflv_award_events ON DELETE CASCADE`
@@ -318,7 +318,7 @@ E1 and E2 together pass the PR size limit (~15 files). Ship E1 as its own PR (`f
 - `normCategory(s: string): string`, as defined in Global Constraints.
 - `interface AwardLine { eventId: number; event: string; kind: "nominations" | "winners"; announcedOn: string; category: string; nominee: string; isWin: boolean; points: number; via: "label" | "catchAll" | "none"; source: "wikipedia" | "manual" }`
 - `dbAwardLines(through: string): Promise<Map<string /* film_slug */, AwardLine[]>>`. One SQL statement:
-  - Join results to events (`season = MFL_SEASON`, `announced_on <= through`), anti-joined to suppressions.
+  - Join results to events (`season = MFL_SEASON`, `announced_on <= through`), anti-joined to suppressions **for `source = 'wikipedia'` rows only** (a manual replacement with the same text must still score).
   - Keep `is_win` rows only for winners events.
   - Join to `MFLFilms` on `lower(coalesce(award_title,title)) IN (lower(film_title), lower(film_link))`.
   - Load the categories of those events.
@@ -341,6 +341,7 @@ E1 and E2 together pass the PR size limit (~15 files). Ship E1 as its own PR (`f
   - `"a wiki_categories alias maps one label to two Wikipedia categories"`.
   - `"film_link matches when the display text differs"`, and `"award_title maps a differently spelt film"` (Review Focus 3).
   - `"a suppressed result does not score; a manual row does"` (Review Focus 5).
+  - `"a suppression does not hide a manual row with the same text"`.
   - `"awardGain counts only events after the cutoff through today"`: events on cutoff, cutoff+1 and today+1 → only cutoff+1.
   - `"an event after the cutoff with no results adds nothing"` (Review Focus 4).
 - [ ] **Step 2:** Run `mflvAwards` and `normCategory`. Expected: FAIL.

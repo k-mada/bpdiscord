@@ -11,9 +11,9 @@ import { db } from "../db";
 import { mflFilms } from "../db/schema";
 import { isUniqueViolation } from "../db/utils";
 
-import { failure, insertRunning, pgCode } from "./helpers/pgErrors";
+import { failure, pgCode } from "./helpers/pgErrors";
+import { insertRunning } from "./helpers/mflvSeed";
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
-
 
 describe("mflv box-office schema", () => {
   beforeAll(assertTestEnvironment);

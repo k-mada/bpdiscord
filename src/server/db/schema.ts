@@ -734,7 +734,8 @@ export const mflvAwardEvents = pgTable(
     resultsFetchedAt: timestamp('results_fetched_at', { withTimezone: true }),
   },
   (table) => [
-    unique().on(table.season, table.name, table.kind),
+    unique('mflv_award_events_season_name_kind_key').on(table.season, table.name, table.kind),
+    check('mflv_award_events_season_check', sql`${table.season} ~ '^[0-9]{4}-[0-9]{2}$'`),
     check('mflv_award_events_kind_check', sql`${table.kind} IN ('nominations', 'winners')`),
   ]
 );
@@ -772,7 +773,12 @@ export const mflvAwardResults = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
-    index('mflv_award_results_event_source').on(table.eventId, table.source),
+    uniqueIndex('mflv_award_results_nominee_key').on(
+      table.eventId,
+      table.source,
+      table.category,
+      table.nomineeText
+    ),
     check('mflv_award_results_source_check', sql`${table.source} IN ('wikipedia', 'manual')`),
   ]
 );

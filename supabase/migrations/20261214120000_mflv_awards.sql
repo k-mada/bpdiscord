@@ -1,7 +1,7 @@
 -- Parsed from Vulture's hub calendar once per season; the worker inserts, Studio edits.
 CREATE TABLE public.mflv_award_events (
   id serial PRIMARY KEY,
-  season text NOT NULL,
+  season text NOT NULL CHECK (season ~ '^[0-9]{4}-[0-9]{2}$'),
   name text NOT NULL,
   kind text NOT NULL CHECK (kind IN ('nominations','winners')),
   announced_on date NOT NULL,
@@ -35,9 +35,11 @@ CREATE TABLE public.mflv_award_results (
   note text,
   created_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX mflv_award_results_event_source ON public.mflv_award_results (event_id, source);
+CREATE UNIQUE INDEX mflv_award_results_nominee_key
+  ON public.mflv_award_results (event_id, source, category, nominee_text);
 ALTER TABLE public.mflv_award_results ENABLE ROW LEVEL SECURITY;
 
+-- Hides one Wikipedia row; manual rows are deleted in Studio instead.
 CREATE TABLE public.mflv_award_suppressions (
   event_id integer NOT NULL REFERENCES public.mflv_award_events(id) ON DELETE CASCADE,
   category text NOT NULL,

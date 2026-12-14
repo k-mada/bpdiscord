@@ -5,7 +5,8 @@ import { db } from "../db";
 import { mflFilms } from "../db/schema";
 import { isUniqueViolation } from "../db/utils";
 
-import { failure, insertRunning, pgCode } from "./helpers/pgErrors";
+import { failure, pgCode } from "./helpers/pgErrors";
+import { insertRunning } from "./helpers/mflvSeed";
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
 
 const insertEvent = async (name = "Gotham Awards", kind = "nominations") => {
@@ -25,7 +26,29 @@ describe("mflv awards schema", () => {
     await insertEvent("Gotham Awards", "winners");
 
     const err = await failure(insertEvent());
-    expect(pgCode(err)).toBe("23505");
+    expect(isUniqueViolation(err, "mflv_award_events_season_name_kind_key")).toBe(true);
+  });
+
+  it("rejects a season not shaped like 2026-27", async () => {
+    const err = await failure(
+      db.execute(sql`
+        INSERT INTO mflv_award_events (season, name, kind, announced_on)
+        VALUES ('2026-2027', 'Gotham Awards', 'winners', '2026-11-30')`)
+    );
+    expect(pgCode(err)).toBe("23514");
+  });
+
+  it("rejects the same nominee twice in one category from one source", async () => {
+    const eventId = await insertEvent();
+    const insert = (source: string) =>
+      db.execute(sql`
+        INSERT INTO mflv_award_results (event_id, category, nominee_text, is_win, source)
+        VALUES (${eventId}, 'Best Feature', 'Hamnet', false, ${source})`);
+    await insert("wikipedia");
+    await insert("manual");
+
+    const err = await failure(insert("wikipedia"));
+    expect(isUniqueViolation(err, "mflv_award_results_nominee_key")).toBe(true);
   });
 
   it("rejects a non-positive category points value", async () => {

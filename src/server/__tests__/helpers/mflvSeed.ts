@@ -1,6 +1,7 @@
 import { db } from "../../db";
 import { eq } from "drizzle-orm";
 import {
+  mflvJobs,
   mflvSnapshots,
   mflvPlayers,
   mflvSnapshotPlayers,
@@ -87,3 +88,6 @@ export async function seedSolve(
     .set({ solvedAt: new Date() })
     .where(eq(mflvSnapshots.id, snapshotId));
 }
+
+export const insertRunning = (kind: string) =>
+  db.insert(mflvJobs).values({ kind, trigger: "schedule", status: "running" });
