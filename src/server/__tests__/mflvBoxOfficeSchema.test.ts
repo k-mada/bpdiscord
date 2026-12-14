@@ -8,22 +8,12 @@ import { describe, it, expect, beforeEach, beforeAll, afterAll } from "vitest";
 import { sql } from "drizzle-orm";
 
 import { db } from "../db";
-import { mflFilms, mflvJobs } from "../db/schema";
+import { mflFilms } from "../db/schema";
 import { isUniqueViolation } from "../db/utils";
 
+import { failure, insertRunning, pgCode } from "./helpers/pgErrors";
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
 
-const pgCode = (e: unknown): unknown =>
-  (e as { code?: unknown })?.code ?? (e as { cause?: { code?: unknown } })?.cause?.code;
-
-const failure = (p: Promise<unknown>) =>
-  p.then(
-    () => null,
-    (e: unknown) => e
-  );
-
-const insertRunning = (kind: string) =>
-  db.insert(mflvJobs).values({ kind, trigger: "schedule", status: "running" });
 
 describe("mflv box-office schema", () => {
   beforeAll(assertTestEnvironment);

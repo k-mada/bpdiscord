@@ -14,12 +14,11 @@ ALTER TABLE public.mflv_award_events ENABLE ROW LEVEL SECURITY;
 
 -- label '*' is the event's catch-all ("any other category").
 CREATE TABLE public.mflv_award_categories (
-  id serial PRIMARY KEY,
   event_id integer NOT NULL REFERENCES public.mflv_award_events(id) ON DELETE CASCADE,
   label text NOT NULL,
   points integer NOT NULL CHECK (points > 0),
   wiki_categories text[] NOT NULL DEFAULT '{}',
-  UNIQUE (event_id, label)
+  PRIMARY KEY (event_id, label)
 );
 ALTER TABLE public.mflv_award_categories ENABLE ROW LEVEL SECURITY;
 
@@ -36,9 +35,7 @@ CREATE TABLE public.mflv_award_results (
   note text,
   created_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX mflv_award_results_event ON public.mflv_award_results (event_id);
-CREATE INDEX mflv_award_results_film_title ON public.mflv_award_results (lower(film_title));
-CREATE INDEX mflv_award_results_film_link ON public.mflv_award_results (lower(film_link));
+CREATE INDEX mflv_award_results_event_source ON public.mflv_award_results (event_id, source);
 ALTER TABLE public.mflv_award_results ENABLE ROW LEVEL SECURITY;
 
 CREATE TABLE public.mflv_award_suppressions (

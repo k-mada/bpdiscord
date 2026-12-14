@@ -742,7 +742,6 @@ export const mflvAwardEvents = pgTable(
 export const mflvAwardCategories = pgTable(
   'mflv_award_categories',
   {
-    id: serial('id').primaryKey(),
     eventId: integer('event_id')
       .notNull()
       .references(() => mflvAwardEvents.id, { onDelete: 'cascade' }),
@@ -751,7 +750,7 @@ export const mflvAwardCategories = pgTable(
     wikiCategories: text('wiki_categories').array().notNull().default(sql`'{}'`),
   },
   (table) => [
-    unique().on(table.eventId, table.label),
+    primaryKey({ columns: [table.eventId, table.label] }),
     check('mflv_award_categories_points_check', sql`${table.points} > 0`),
   ]
 );
@@ -773,9 +772,7 @@ export const mflvAwardResults = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
-    index('mflv_award_results_event').on(table.eventId),
-    index('mflv_award_results_film_title').on(sql`lower(${table.filmTitle})`),
-    index('mflv_award_results_film_link').on(sql`lower(${table.filmLink})`),
+    index('mflv_award_results_event_source').on(table.eventId, table.source),
     check('mflv_award_results_source_check', sql`${table.source} IN ('wikipedia', 'manual')`),
   ]
 );

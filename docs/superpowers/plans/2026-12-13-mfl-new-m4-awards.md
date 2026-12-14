@@ -122,12 +122,11 @@
   - `UNIQUE (season, name, kind)`.
 - **`mflv_award_categories`**
   - Columns:
-    - `id serial PK`
     - `event_id int NOT NULL REFERENCES mflv_award_events ON DELETE CASCADE`
     - `label text NOT NULL` (Vulture's text, or `'*'` for the catch-all)
     - `points int NOT NULL CHECK > 0`
     - `wiki_categories text[] NOT NULL DEFAULT '{}'` (Studio aliases)
-  - `UNIQUE (event_id, label)`.
+  - `PK (event_id, label)`.
 - **`mflv_award_results`**
   - Columns:
     - `id bigserial PK`
@@ -138,7 +137,7 @@
     - `source text NOT NULL CHECK IN ('wikipedia','manual')`
     - `note text`
     - `created_at timestamptz NOT NULL DEFAULT now()`
-  - Index on `event_id`, and an index on `lower(film_title)` and `lower(film_link)`.
+  - Index on `(event_id, source)` (the worker's replace and the event join). No film-title indexes: the tables are small, so add them only if EXPLAIN shows a need.
 - **`mflv_award_suppressions`**
   - Columns:
     - `event_id int REFERENCES mflv_award_events ON DELETE CASCADE`

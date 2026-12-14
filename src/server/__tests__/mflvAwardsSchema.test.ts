@@ -2,35 +2,17 @@ import { describe, it, expect, beforeEach, beforeAll, afterAll } from "vitest";
 import { sql } from "drizzle-orm";
 
 import { db } from "../db";
-import { mflFilms, mflvJobs } from "../db/schema";
+import { mflFilms } from "../db/schema";
 import { isUniqueViolation } from "../db/utils";
 
+import { failure, insertRunning, pgCode } from "./helpers/pgErrors";
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
-
-const pgCode = (e: unknown): unknown =>
-  (e as { code?: unknown })?.code ?? (e as { cause?: { code?: unknown } })?.cause?.code;
-
-const failure = (p: Promise<unknown>) =>
-  p.then(
-    () => null,
-    (e: unknown) => e
-  );
-
-const insertRunning = (kind: string) =>
-  db.insert(mflvJobs).values({ kind, trigger: "schedule", status: "running" });
 
 const insertEvent = async (name = "Gotham Awards", kind = "nominations") => {
   const [row] = await db.execute<{ id: number }>(sql`
     INSERT INTO mflv_award_events (season, name, kind, announced_on)
     VALUES ('2026-27', ${name}, ${kind}, '2026-10-27') RETURNING id`);
   return row.id;
-};
-
-const count = async (table: string, eventId: number) => {
-  const [row] = await db.execute<{ n: number }>(
-    sql`SELECT count(*)::int AS n FROM ${sql.identifier(table)} WHERE event_id = ${eventId}`
-  );
-  return row.n;
 };
 
 describe("mflv awards schema", () => {
@@ -70,9 +52,12 @@ describe("mflv awards schema", () => {
 
     await db.execute(sql`DELETE FROM mflv_award_events WHERE id = ${eventId}`);
 
-    expect(await count("mflv_award_categories", eventId)).toBe(0);
-    expect(await count("mflv_award_results", eventId)).toBe(0);
-    expect(await count("mflv_award_suppressions", eventId)).toBe(0);
+    const [left] = await db.execute<{ c: number; r: number; s: number }>(sql`
+      SELECT
+        (SELECT count(*)::int FROM mflv_award_categories WHERE event_id = ${eventId}) AS c,
+        (SELECT count(*)::int FROM mflv_award_results WHERE event_id = ${eventId}) AS r,
+        (SELECT count(*)::int FROM mflv_award_suppressions WHERE event_id = ${eventId}) AS s`);
+    expect(left).toEqual({ c: 0, r: 0, s: 0 });
   });
 
   it("allows one running awards job beside running snapshot and box_office jobs", async () => {
