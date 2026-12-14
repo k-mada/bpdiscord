@@ -28,6 +28,9 @@ const mockStandings: MFLNewStandings = {
       boxOffice: null,
       awards: null,
       thisWeek: null,
+    currentTotal: null,
+    currentRank: null,
+    currentBoxOffice: null,
     },
   ],
 };

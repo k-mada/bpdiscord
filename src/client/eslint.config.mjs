@@ -146,4 +146,15 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Stays at `error`; options widened so the role="img" split bar can take
+    // keyboard focus, which opens its tooltip (AGENTS.md tooltip rule).
+    files: ["components/MflNew/SplitBar.tsx"],
+    rules: {
+      "jsx-a11y/no-noninteractive-tabindex": [
+        "error",
+        { tags: [], roles: ["tabpanel", "img"], allowExpressionValues: true },
+      ],
+    },
+  },
 );

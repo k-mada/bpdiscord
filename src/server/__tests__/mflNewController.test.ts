@@ -169,6 +169,27 @@ describe("league standings", () => {
       expect(standings.rows[0]).toMatchObject({ boxOffice: 40, awards: 60, thisWeek: 10 });
     });
 
+    it("rows carry the current total, box office and rank with this week's gains", async () => {
+      await seedRelease("rly", "Film Y", "2026-11-06");
+      await seedDaily("rlx", "2026-11-29", 30_000_000);
+      await seedDaily("rlx", "2026-12-06", 50_000_000);
+      await seedDaily("rly", "2026-11-29", 30_000_000);
+      const snap = await seedSnapshot("2026-12-04T12:00:00Z");
+      await seedPlayer(snap, "Ada", "bigpicdiscord", 100, ["Film Y"]);
+      await seedPlayer(snap, "Bo", "bigpicdiscord", 90, ["Film X"]);
+      await seedPlayer(snap, "Cy", "bigpicdiscord", 80, []);
+
+      const rows = (await dbGetLeagueStandings()).rows;
+
+      expect(rows.map(({ displayName, rank, currentTotal, currentRank, currentBoxOffice }) => ({
+        displayName, rank, currentTotal, currentRank, currentBoxOffice,
+      }))).toEqual([
+        { displayName: "Ada", rank: 1, currentTotal: 100, currentRank: 2, currentBoxOffice: 40 },
+        { displayName: "Bo", rank: 2, currentTotal: 125, currentRank: 1, currentBoxOffice: 75 },
+        { displayName: "Cy", rank: 3, currentTotal: 80, currentRank: 3, currentBoxOffice: 0 },
+      ]);
+    });
+
     it("member box office never exceeds the official total", async () => {
       await seedDaily("rlx", "2026-11-29", 30_000_000);
       const snap = await seedSnapshot("2026-12-04T12:00:00Z");
@@ -186,7 +207,14 @@ describe("league standings", () => {
       const standings = await dbGetLeagueStandings();
 
       expect(standings.boxOfficeThrough).toBeNull();
-      expect(standings.rows[0]).toMatchObject({ boxOffice: null, awards: null, thisWeek: null });
+      expect(standings.rows[0]).toMatchObject({
+        boxOffice: null,
+        awards: null,
+        thisWeek: null,
+        currentTotal: null,
+        currentRank: null,
+        currentBoxOffice: null,
+      });
     });
 
     it("snapshot carries the score cutoff", async () => {
