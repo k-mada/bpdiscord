@@ -59,10 +59,12 @@ export const normCategory = (s: string): string =>
     .toLowerCase()
     .replace(/[–—\-/&(),]/g, " ")
     .replace(/['.\u2019]/g, "")
-    .replace(/\b(?:motion picture|film)\b/g, " ")
     .replace(/\s+/g, " ")
     .trim()
-    .replace(/^best\s+/, "");
+    .replace(/^best\b/, "")
+    .replace(/\b(?:motion picture|film)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
 // Deliberately permissive — a stricter charset would 400 on legitimate
 // Letterboxd slugs, and a real miss is better served by the 404.

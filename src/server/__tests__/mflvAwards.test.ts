@@ -115,6 +115,55 @@ describe("mflvAwards", () => {
     expect((await linesOf("ebenezer")).length).toBe(1);
   });
 
+  it("a row whose title and link match two films scores only the link's film", async () => {
+    await seedFilm("frank", "Frank");
+    await seedFilm("frankenstein", "Frankenstein");
+    const e = await seedEvent("Critics' Choice Awards", "nominations", "2026-12-04");
+    await seedCategory(e, "Best Picture", 15);
+    await seedResult(e, {
+      category: "Best Picture",
+      nominee: "Frank",
+      filmTitle: "Frank",
+      filmLink: "Frankenstein",
+    });
+
+    const lines = await dbAwardLines(THROUGH);
+    expect(lines.get("frank")).toBeUndefined();
+    expect(lines.get("frankenstein")?.length).toBe(1);
+  });
+
+  it("a manual row with no link, or a row with only a link, still matches", async () => {
+    const e = await seedEvent("New York Film Critics Circle Awards", "winners", "2026-12-01");
+    await seedCategory(e, "Best Film", 20);
+    await seedResult(e, {
+      category: "Best Film",
+      nominee: "Hamnet",
+      filmTitle: "Hamnet",
+      isWin: true,
+      source: "manual",
+    });
+    await seedResult(e, {
+      category: "Best Film",
+      nominee: "Sinners",
+      filmTitle: null,
+      filmLink: "Sinners",
+      isWin: true,
+    });
+
+    const lines = await dbAwardLines(THROUGH);
+    expect(lines.get("hamnet")?.length).toBe(1);
+    expect(lines.get("sinners")?.length).toBe(1);
+  });
+
+  it("a label wins over another label's alias that normalises the same", async () => {
+    const e = await seedEvent("BAFTA Awards", "nominations", "2027-01-19");
+    await seedCategory(e, "Craft", 10, ["Best Picture"]);
+    await seedCategory(e, "Best Picture", 20);
+    await seedResult(e, { category: "Best Picture", nominee: "Hamnet", filmTitle: "Hamnet" });
+
+    expect((await linesOf("hamnet")).map((l) => l.points)).toEqual([20]);
+  });
+
   it("award_title maps a differently spelt film", async () => {
     await seedFilm("wild-horse-9", "Wild Horse 9", "Wild Horse Nine");
     const e = await seedEvent("Critics' Choice Awards", "nominations", "2026-12-04");
@@ -170,6 +219,7 @@ describe("mflvAwards", () => {
     const w = await dbAwardsWindow("2026-12-06", "2026-12-10");
 
     expect(awardGain(["hamnet", "sinners"], w)).toBe(10);
+    expect(awardGain(["hamnet", "hamnet"], w)).toBe(10);
     expect(awardPointsAt(w.byFilm.get("hamnet") ?? [], w.cutoff)).toBe(15);
   });
 

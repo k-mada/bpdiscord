@@ -25,6 +25,10 @@ export const todayEt = (): string => etDate.format(new Date());
 
 const DAY_MS = 86_400_000;
 
+/** The day of a Vulture update: its stated date, else the capture day in New York. */
+export const updateDay = (s: { vultureUpdatedOn: string | null; capturedAt: Date }): string =>
+  s.vultureUpdatedOn ?? etDate.format(s.capturedAt);
+
 /**
  * The box-office date an update scored through: the manual cutoff if set, else
  * the Sunday on or before the day before the update (captured_at in ET when
@@ -36,7 +40,7 @@ export function scoreCutoff(s: {
   capturedAt: Date;
 }): string {
   if (s.scoreCutoff) return s.scoreCutoff;
-  const asOf = s.vultureUpdatedOn ?? etDate.format(s.capturedAt);
+  const asOf = updateDay(s);
   const dayBefore = new Date(Date.parse(`${asOf}T00:00:00Z`) - DAY_MS);
   return new Date(dayBefore.getTime() - dayBefore.getUTCDay() * DAY_MS)
     .toISOString()

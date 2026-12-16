@@ -18,7 +18,6 @@ export interface AwardLine {
   source: "wikipedia" | "manual";
 }
 
-
 interface EventPoints {
   byCategory: Map<string, number>;
   catchAll: number | null;
@@ -35,13 +34,25 @@ async function dbEventPoints(through: string): Promise<Map<number, EventPoints>>
     FROM mflv_award_categories c
     JOIN mflv_award_events e ON e.id = c.event_id
     WHERE e.season = ${MFL_SEASON} AND e.announced_on <= ${through}
+    ORDER BY c.event_id, c.label
   `);
   const events = new Map<number, EventPoints>();
+  const event = (id: number) => {
+    const found = events.get(id) ?? { byCategory: new Map<string, number>(), catchAll: null };
+    events.set(id, found);
+    return found;
+  };
+  const claim = (id: number, name: string, points: number) => {
+    const key = normCategory(name);
+    if (!event(id).byCategory.has(key)) event(id).byCategory.set(key, points);
+  };
+  // Labels claim their key before any alias, so a colliding alias never overrides one.
+  for (const { eventId, label, points } of rows) {
+    if (label === "*") event(eventId).catchAll = points;
+    else claim(eventId, label, points);
+  }
   for (const { eventId, label, points, aliases } of rows) {
-    const event = events.get(eventId) ?? { byCategory: new Map(), catchAll: null };
-    events.set(eventId, event);
-    if (label === "*") event.catchAll = points;
-    else for (const name of [label, ...aliases]) event.byCategory.set(normCategory(name), points);
+    if (label !== "*") for (const alias of aliases) claim(eventId, alias, points);
   }
   return events;
 }
@@ -62,27 +73,32 @@ function score(
  */
 export async function dbAwardLines(through: string): Promise<Map<string, AwardLine[]>> {
   const [rows, events] = await Promise.all([
-    db.execute<Omit<AwardLine, "points" | "via"> & { filmSlug: string }>(sql`
-      SELECT f.film_slug AS "filmSlug", e.id AS "eventId", e.name AS event, e.kind,
-             e.announced_on::text AS "announcedOn", r.category, r.nominee_text AS nominee,
-             r.is_win AS "isWin", r.source
-      FROM mflv_award_results r
-      JOIN mflv_award_events e ON e.id = r.event_id
-      JOIN "MFLFilms" f
-        ON lower(coalesce(f.award_title, f.title)) IN (lower(r.film_title), lower(r.film_link))
-      WHERE e.season = ${MFL_SEASON}
-        AND e.announced_on <= ${through}
-        AND (e.kind = 'nominations' OR r.is_win)
-        AND NOT (r.source = 'wikipedia' AND EXISTS (
-          SELECT 1 FROM mflv_award_suppressions s
-          WHERE s.event_id = r.event_id AND s.category = r.category
-            AND s.nominee_text = r.nominee_text))
-      ORDER BY e.announced_on, e.id, r.id
+    db.execute<Omit<AwardLine, "points" | "via"> & { filmSlug: string; resultId: number }>(sql`
+      SELECT * FROM (
+        SELECT DISTINCT ON (r.id)
+               f.film_slug AS "filmSlug", e.id AS "eventId", e.name AS event, e.kind,
+               e.announced_on::text AS "announcedOn", r.category, r.nominee_text AS nominee,
+               r.is_win AS "isWin", r.source, r.id AS "resultId"
+        FROM mflv_award_results r
+        JOIN mflv_award_events e ON e.id = r.event_id
+        JOIN "MFLFilms" f
+          ON lower(coalesce(f.award_title, f.title)) IN (lower(r.film_title), lower(r.film_link))
+        WHERE e.season = ${MFL_SEASON}
+          AND e.announced_on <= ${through}
+          AND (e.kind = 'nominations' OR r.is_win)
+          AND NOT (r.source = 'wikipedia' AND EXISTS (
+            SELECT 1 FROM mflv_award_suppressions s
+            WHERE s.event_id = r.event_id AND s.category = r.category
+              AND s.nominee_text = r.nominee_text))
+        ORDER BY r.id,
+                 lower(coalesce(f.award_title, f.title)) = lower(r.film_link) DESC NULLS LAST
+      ) one_film_per_result
+      ORDER BY "announcedOn", "eventId", "resultId"
     `),
     dbEventPoints(through),
   ]);
   const byFilm = new Map<string, AwardLine[]>();
-  for (const { filmSlug, ...row } of rows) {
+  for (const { filmSlug, resultId, ...row } of rows) {
     const lines = byFilm.get(filmSlug) ?? [];
     byFilm.set(filmSlug, lines);
     lines.push({ ...row, ...score(row, events.get(row.eventId)) });
@@ -105,6 +121,6 @@ export async function dbAwardsWindow(cutoff: string, today = todayEt()): Promise
 
 /** Award points the films gained after the cutoff, through today. */
 export const awardGain = (slugs: string[], w: AwardsWindow): number =>
-  slugs
+  [...new Set(slugs)]
     .flatMap((slug) => w.byFilm.get(slug) ?? [])
     .reduce((total, l) => (l.announcedOn > w.cutoff ? total + l.points : total), 0);

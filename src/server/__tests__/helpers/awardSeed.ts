@@ -34,8 +34,8 @@ export async function seedResult(
   r: {
     category: string;
     nominee: string;
-    filmTitle: string;
-    filmLink?: string;
+    filmTitle: string | null;
+    filmLink?: string | null;
     isWin?: boolean;
     source?: "wikipedia" | "manual";
   }
@@ -45,7 +45,7 @@ export async function seedResult(
     category: r.category,
     nomineeText: r.nominee,
     filmTitle: r.filmTitle,
-    filmLink: r.filmLink ?? r.filmTitle,
+    filmLink: r.filmLink ?? null,
     isWin: r.isWin ?? false,
     source: r.source ?? "wikipedia",
   });
