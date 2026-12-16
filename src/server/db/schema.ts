@@ -159,6 +159,7 @@ export const mflFilms = pgTable(
     price: integer('price'),
     vultureTitle: text('vulture_title'),
     bomTitle: text('bom_title'),
+    awardTitle: text('award_title'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
@@ -166,6 +167,7 @@ export const mflFilms = pgTable(
     check('mfl_films_price_non_negative', sql`${table.price} >= 0`),
     uniqueIndex('mfl_films_vulture_key').on(sql`coalesce(${table.vultureTitle}, ${table.title})`),
     uniqueIndex('mfl_films_bom_key').on(sql`coalesce(${table.bomTitle}, ${table.title})`),
+    uniqueIndex('mfl_films_award_key').on(sql`lower(coalesce(${table.awardTitle}, ${table.title}))`),
   ]
 );
 
@@ -536,6 +538,9 @@ export const mflvJobs = pgTable(
     uniqueIndex('mflv_jobs_one_running_box_office')
       .on(sql`(true)`)
       .where(sql`${table.status} = 'running' AND ${table.kind} = 'box_office'`),
+    uniqueIndex('mflv_jobs_one_running_awards')
+      .on(sql`(true)`)
+      .where(sql`${table.status} = 'running' AND ${table.kind} = 'awards'`),
   ]
 );
 
@@ -714,6 +719,83 @@ export const mflvBoxOfficeOverrides = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [primaryKey({ columns: [table.filmSlug, table.onDate] })]
+);
+
+export const mflvAwardEvents = pgTable(
+  'mflv_award_events',
+  {
+    id: serial('id').primaryKey(),
+    season: text('season').notNull(),
+    name: text('name').notNull(),
+    kind: text('kind').notNull(),
+    announcedOn: date('announced_on').notNull(),
+    wikiPage: text('wiki_page'),
+    wikiRevid: bigint('wiki_revid', { mode: 'number' }),
+    resultsFetchedAt: timestamp('results_fetched_at', { withTimezone: true }),
+  },
+  (table) => [
+    unique('mflv_award_events_season_name_kind_key').on(table.season, table.name, table.kind),
+    check('mflv_award_events_season_check', sql`${table.season} ~ '^[0-9]{4}-[0-9]{2}$'`),
+    check('mflv_award_events_kind_check', sql`${table.kind} IN ('nominations', 'winners')`),
+  ]
+);
+
+export const mflvAwardCategories = pgTable(
+  'mflv_award_categories',
+  {
+    eventId: integer('event_id')
+      .notNull()
+      .references(() => mflvAwardEvents.id, { onDelete: 'cascade' }),
+    label: text('label').notNull(),
+    points: integer('points').notNull(),
+    wikiCategories: text('wiki_categories').array().notNull().default(sql`'{}'`),
+  },
+  (table) => [
+    primaryKey({ columns: [table.eventId, table.label] }),
+    check('mflv_award_categories_points_check', sql`${table.points} > 0`),
+  ]
+);
+
+export const mflvAwardResults = pgTable(
+  'mflv_award_results',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    eventId: integer('event_id')
+      .notNull()
+      .references(() => mflvAwardEvents.id, { onDelete: 'cascade' }),
+    category: text('category').notNull(),
+    nomineeText: text('nominee_text').notNull(),
+    filmTitle: text('film_title'),
+    filmLink: text('film_link'),
+    isWin: boolean('is_win').notNull(),
+    source: text('source').notNull(),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('mflv_award_results_nominee_key').on(
+      table.eventId,
+      table.source,
+      table.category,
+      table.nomineeText
+    ),
+    check('mflv_award_results_source_check', sql`${table.source} IN ('wikipedia', 'manual')`),
+  ]
+);
+
+export const mflvAwardSuppressions = pgTable(
+  'mflv_award_suppressions',
+  {
+    eventId: integer('event_id')
+      .notNull()
+      .references(() => mflvAwardEvents.id, { onDelete: 'cascade' }),
+    category: text('category').notNull(),
+    nomineeText: text('nominee_text').notNull(),
+    reason: text('reason').notNull(),
+    createdBy: text('created_by').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.eventId, table.category, table.nomineeText] })]
 );
 
 export type MflvJob = typeof mflvJobs.$inferSelect;

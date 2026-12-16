@@ -35,6 +35,7 @@ import {
   mflvBoxOffice,
   mflvBoxOfficeWeekends,
   mflvBoxOfficeOverrides,
+  mflvAwardEvents,
 } from '../db/schema';
 import {
   testUsers,
@@ -55,6 +56,7 @@ export async function cleanDatabase(): Promise<void> {
   await db.delete(mflvBomReleases).where(sql`1=1`);
   await db.delete(mflvBomPages).where(sql`1=1`);
   await db.delete(mflvBoxOfficeOverrides).where(sql`1=1`);
+  await db.delete(mflvAwardEvents).where(sql`1=1`);
   await db.delete(mflvSnapshotPlayers).where(sql`1=1`);
   await db.delete(mflvPlayerAliases).where(sql`1=1`);
   await db.delete(mflvPlayers).where(sql`1=1`);
