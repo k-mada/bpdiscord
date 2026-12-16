@@ -324,7 +324,7 @@ E1 and E2 together pass the PR size limit (~15 files). Ship E1 as its own PR (`f
   - Load the categories of those events.
   - Assign points in TS: an exact `normCategory` match on the label or any `wiki_categories` alias first, then `'*'` (`via: "catchAll"`), else `points: 0, via: "none"`.
 - `awardPointsAt(lines: AwardLine[], date: string): number`: the sum of `points` where `announcedOn <= date`.
-- `interface AwardsWindow { cutoff: string; today: string; byFilm: Map<string, AwardLine[]> }`
+- `interface AwardsWindow { cutoff: string; byFilm: Map<string, AwardLine[]> }` (lines through today)
 - `dbAwardsWindow(cutoff: string): Promise<AwardsWindow>`. `today` comes from a new exported `todayEt(): string` in `mflvBoxOffice.ts`, built on its existing `etDate` formatter (do not make a second one).
 - `awardGain(slugs: string[], w: AwardsWindow): number`: points from events with `cutoff < announcedOn <= today`.
 

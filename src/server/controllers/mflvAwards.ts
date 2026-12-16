@@ -18,7 +18,6 @@ export interface AwardLine {
   source: "wikipedia" | "manual";
 }
 
-type ResultRow = Omit<AwardLine, "points" | "via"> & { filmSlug: string };
 
 interface EventPoints {
   byCategory: Map<string, number>;
@@ -47,7 +46,10 @@ async function dbEventPoints(through: string): Promise<Map<number, EventPoints>>
   return events;
 }
 
-function score(row: ResultRow, event: EventPoints | undefined): Pick<AwardLine, "points" | "via"> {
+function score(
+  row: { category: string },
+  event: EventPoints | undefined,
+): Pick<AwardLine, "points" | "via"> {
   const labelled = event?.byCategory.get(normCategory(row.category));
   if (labelled !== undefined) return { points: labelled, via: "label" };
   if (event?.catchAll != null) return { points: event.catchAll, via: "catchAll" };
@@ -60,7 +62,7 @@ function score(row: ResultRow, event: EventPoints | undefined): Pick<AwardLine, 
  */
 export async function dbAwardLines(through: string): Promise<Map<string, AwardLine[]>> {
   const [rows, events] = await Promise.all([
-    db.execute<ResultRow>(sql`
+    db.execute<Omit<AwardLine, "points" | "via"> & { filmSlug: string }>(sql`
       SELECT f.film_slug AS "filmSlug", e.id AS "eventId", e.name AS event, e.kind,
              e.announced_on::text AS "announcedOn", r.category, r.nominee_text AS nominee,
              r.is_win AS "isWin", r.source
@@ -83,7 +85,7 @@ export async function dbAwardLines(through: string): Promise<Map<string, AwardLi
   for (const { filmSlug, ...row } of rows) {
     const lines = byFilm.get(filmSlug) ?? [];
     byFilm.set(filmSlug, lines);
-    lines.push({ ...row, ...score({ filmSlug, ...row }, events.get(row.eventId)) });
+    lines.push({ ...row, ...score(row, events.get(row.eventId)) });
   }
   return byFilm;
 }
@@ -91,14 +93,14 @@ export async function dbAwardLines(through: string): Promise<Map<string, AwardLi
 export const awardPointsAt = (lines: AwardLine[], date: string): number =>
   lines.reduce((total, l) => (l.announcedOn <= date ? total + l.points : total), 0);
 
+/** Award lines through today, with the cutoff that splits official from gained. */
 export interface AwardsWindow {
   cutoff: string;
-  today: string;
   byFilm: Map<string, AwardLine[]>;
 }
 
 export async function dbAwardsWindow(cutoff: string, today = todayEt()): Promise<AwardsWindow> {
-  return { cutoff, today, byFilm: await dbAwardLines(today) };
+  return { cutoff, byFilm: await dbAwardLines(today) };
 }
 
 /** Award points the films gained after the cutoff, through today. */

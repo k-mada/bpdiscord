@@ -1,3 +1,4 @@
+import { MFL_SEASON } from "../../../shared/utilities";
 import { db } from "../../db";
 import {
   mflvAwardCategories,
@@ -13,7 +14,7 @@ export async function seedEvent(
 ): Promise<number> {
   const [row] = await db
     .insert(mflvAwardEvents)
-    .values({ season: "2026-27", name, kind, announcedOn })
+    .values({ season: MFL_SEASON, name, kind, announcedOn })
     .returning({ id: mflvAwardEvents.id });
   if (!row) throw new Error("Seed failed: mflvAwardEvents insert returned no row");
   return row.id;
