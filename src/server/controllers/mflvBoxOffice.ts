@@ -21,6 +21,8 @@ export interface FilmBoxOffice {
 
 const etDate = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
 
+export const todayEt = (): string => etDate.format(new Date());
+
 const DAY_MS = 86_400_000;
 
 /**
