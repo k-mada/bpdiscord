@@ -14,7 +14,7 @@ import {
   users,
 } from "../db/schema";
 import { ensureActor, ensureMovieWithCast } from "../controllers/graphController";
-import { enrichOne, planEnrichment } from "../scripts/enrichFilms";
+import { enrichOne, parseArgs, planEnrichment } from "../scripts/enrichFilms";
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
 
 const FILM = 920001;
@@ -337,6 +337,14 @@ describe("film enrichment", () => {
       tmdbGet.mockRejectedValueOnce(new Error("TMDB down"));
       await expect(enrichOne(FILM)).rejects.toThrow("TMDB down");
       expect(await missingIds()).toEqual([]);
+    });
+  });
+
+  describe("parseArgs", () => {
+    it("asks for confirmation unless --yes, so the diary backfill can chain it", () => {
+      expect(parseArgs(["--year", "2026"])).toMatchObject({ year: 2026, yes: false });
+      expect(parseArgs(["--year", "2026", "--yes"]).yes).toBe(true);
+      expect(parseArgs(["-y"]).yes).toBe(true);
     });
   });
 });

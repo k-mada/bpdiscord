@@ -24,15 +24,17 @@ type Args = {
   concurrency: number;
   dryRun: boolean;
   retryMissing: boolean;
+  yes: boolean;
 };
 
-function parseArgs(argv: string[]): Args {
+export function parseArgs(argv: string[]): Args {
   const args: Args = {
     year: new Date().getUTCFullYear(),
     limit: null,
     concurrency: DEFAULT_CONCURRENCY,
     dryRun: false,
     retryMissing: false,
+    yes: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -42,9 +44,10 @@ function parseArgs(argv: string[]): Args {
       args.concurrency = parsePosInt(argv[++i], "concurrency");
     else if (arg === "--dry-run") args.dryRun = true;
     else if (arg === "--retry-missing") args.retryMissing = true;
+    else if (arg === "--yes" || arg === "-y") args.yes = true;
     else if (arg === "--help" || arg === "-h") {
       console.log(
-        "Usage: yarn enrich:films [--year YYYY] [--limit N] [--concurrency N] [--dry-run] [--retry-missing]",
+        "Usage: yarn enrich:films [--year YYYY] [--limit N] [--concurrency N] [--dry-run] [--retry-missing] [--yes]",
       );
       process.exit(0);
     } else {
@@ -144,7 +147,7 @@ async function main(): Promise<void> {
   console.log(`  To fetch:          ${ids.length} of ${plan.tmdbIds.length}`);
 
   if (args.dryRun || ids.length === 0) process.exit(0);
-  if (!(await confirm("\nProceed? [y/N] "))) {
+  if (!args.yes && !(await confirm("\nProceed? [y/N] "))) {
     console.log("Aborted.");
     process.exit(0);
   }
