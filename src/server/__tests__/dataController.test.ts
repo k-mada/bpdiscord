@@ -28,6 +28,7 @@ import {
   mflUserPicks,
   mflScoringMetrics,
   mflScoringTally,
+  userDiaryEntries,
 } from '../db/schema';
 
 beforeAll(async () => {
@@ -363,6 +364,21 @@ describe('dataController', () => {
 
       expect(result.success).toBe(true);
       expect(result.data).toContain('test-film-no-data');
+    });
+
+    it('dbGetMissingFilms includes diary-only slugs', async () => {
+      await db.insert(userDiaryEntries).values({
+        viewingId: 990001,
+        lbusername: 'test_user_active',
+        filmSlug: 'test-film-diary-only',
+        watchedOn: '2026-03-01',
+      });
+      try {
+        const result = await dc.dbGetMissingFilms();
+        expect(result.data).toContain('test-film-diary-only');
+      } finally {
+        await db.delete(userDiaryEntries).where(eq(userDiaryEntries.viewingId, 990001));
+      }
     });
   });
 

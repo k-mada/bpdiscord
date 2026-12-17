@@ -105,6 +105,10 @@ export const films = pgTable('Films', {
   banner: varchar('banner'),
   title: varchar('title'),
   releaseYear: integer('release_year'),
+  // Generated from tmdb_link; NULL for /tv/ links and the /tv/0 placeholder.
+  tmdbId: integer('tmdb_id').generatedAlwaysAs(
+    sql`substring(tmdb_link FROM '/movie/([1-9][0-9]*)/?$')::integer`
+  ),
 });
 
 export const mflScoringMetrics = pgTable(
@@ -346,7 +350,69 @@ export const agFilms = pgTable('ag_films', {
   genres: text('genres').array().default([]),
   castFullyFetched: boolean('cast_fully_fetched').default(false),
   fetchedAt: timestamp('fetched_at', { withTimezone: true }).defaultNow(),
+  runtimeMin: integer('runtime_min'),
+  originalLanguage: text('original_language'),
+  countries: text('countries').array().notNull().default([]),
+  // Set only by a full /movie/{id} fetch; lightweight upserts must never reset it.
+  detailsFetched: boolean('details_fetched').notNull().default(false),
 });
+
+export const agFilmDirectors = pgTable(
+  'ag_film_directors',
+  {
+    movieTmdbId: integer('movie_tmdb_id')
+      .notNull()
+      .references(() => agFilms.tmdbId, { onDelete: 'cascade' }),
+    personTmdbId: integer('person_tmdb_id').notNull(),
+    name: text('name').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.movieTmdbId, table.personTmdbId] }),
+    index('ag_film_directors_person').on(table.personTmdbId),
+  ]
+);
+
+export const userDiaryEntries = pgTable(
+  'user_diary_entries',
+  {
+    viewingId: bigint('viewing_id', { mode: 'number' }).primaryKey(),
+    lbusername: varchar('lbusername')
+      .notNull()
+      .references(() => users.lbusername, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    filmSlug: varchar('film_slug').notNull(),
+    watchedOn: date('watched_on').notNull(),
+    rating: real('rating'),
+    rewatch: boolean('rewatch').notNull().default(false),
+    hasReview: boolean('has_review'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      'user_diary_entries_rating_check',
+      sql`${table.rating} IS NULL OR ${table.rating} BETWEEN 0.5 AND 5`
+    ),
+    index('user_diary_entries_watched_on').on(table.watchedOn),
+    index('user_diary_entries_user_watched_on').on(table.lbusername, table.watchedOn),
+    index('user_diary_entries_film_slug').on(table.filmSlug),
+  ]
+);
+
+export const userDiarySyncs = pgTable(
+  'user_diary_syncs',
+  {
+    lbusername: varchar('lbusername')
+      .notNull()
+      .references(() => users.lbusername, { onDelete: 'cascade', onUpdate: 'cascade' }),
+    year: integer('year').notNull(),
+    status: text('status').notNull(),
+    entryCount: integer('entry_count').notNull().default(0),
+    pages: integer('pages').notNull().default(0),
+    scrapedAt: timestamp('scraped_at', { withTimezone: true }).defaultNow().notNull(),
+    error: text('error'),
+  },
+  (table) => [primaryKey({ columns: [table.lbusername, table.year] })]
+);
 
 // The reverse-direction index is required by the path-finder BFS, which joins
 // on movie_tmdb_id; without it each layer seq-scans the edge table.
