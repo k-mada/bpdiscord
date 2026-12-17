@@ -16,6 +16,7 @@
     "test:lite": "vitest run",
     "test:watch": "vitest",
     "seed:graph": "ts-node-dev --transpile-only --exit-child --no-notify scripts/seedActorGraph.ts",
+    "enrich:films": "ts-node-dev --transpile-only --exit-child --no-notify scripts/enrichFilms.ts",
     "seed:retry": "ts-node-dev --transpile-only --exit-child --no-notify scripts/retrySeedFailures.ts",
     "backfill:film-years": "ts-node-dev --transpile-only --exit-child --no-notify scripts/backfillFilmYears.ts",
     "backfill:roles": "ts-node-dev --transpile-only --exit-child --no-notify scripts/backfillRolesToAppMetadata.ts"

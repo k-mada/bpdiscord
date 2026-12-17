@@ -54,7 +54,7 @@ Columns live in `src/server/db/schema.ts`; the SQL migrations are the source of 
 **Actor graph**
 
 - `ag_actors`/`ag_films` carry `fully_fetched`/`cast_fully_fetched`. Lightweight inserts leave it `false`; only a full TMDB fetch sets `true`. **Never let a lightweight upsert clobber a richer row's flag back to `false`.**
-- `ag_films.details_fetched` marks a full `/movie/{id}` fetch with runtime, `original_language` and `countries`. It is separate from `cast_fully_fetched` because older full fetches never stored those columns; the same no-clobber rule applies. Directors live in `ag_film_directors`, never `ag_actors`, so they stay out of actor search and paths.
+- `ag_films.details_fetched` marks a full `/movie/{id}` fetch with runtime, `original_language` and `countries`. It is separate from `cast_fully_fetched` because older full fetches never stored those columns; the same no-clobber rule applies. Directors live in `ag_film_directors`, never `ag_actors`, so they stay out of actor search and paths. `ensureMovieWithCast` stores them on every TMDB fetch and treats a row as cached only when both flags are true, so an older cast-only film is refetched once on its next view. `yarn enrich:films` (local, after a diary backfill) does the same for every film members logged that year.
 - The path-finder BFS needs `idx_ag_acted_in_movie_actor` `(movie_tmdb_id, actor_tmdb_id)`; search needs the `pg_trgm` GIN indexes.
 - Error handling diverges on purpose: graph helpers throw and handlers route through `classifyError`; `dataController`/`eventDataController` use the `dbOperation` result type. Do not unify.
 - In-process coalescing dedupes same-id ingestion per instance; cross-instance races fall through to `ON CONFLICT DO UPDATE`. Harmless.

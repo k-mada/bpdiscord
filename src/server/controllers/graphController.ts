@@ -1,8 +1,8 @@
 import { Request, Response } from "express";
 import axios, { AxiosError, AxiosInstance } from "axios";
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, notInArray, sql } from "drizzle-orm";
 import { db } from "../db";
-import { agActors, agFilms, agActedIn } from "../db/schema";
+import { agActors, agFilms, agActedIn, agFilmDirectors } from "../db/schema";
 import { ApiResponse } from "../../shared/types";
 
 const DEFAULT_MAX_DEPTH = 8;
@@ -100,8 +100,12 @@ type TmdbMovieResponse = {
   overview: string | null;
   popularity: number | null;
   vote_average: number | null;
+  runtime?: number | null;
+  original_language?: string | null;
+  production_countries?: Array<{ iso_3166_1: string }>;
   genres?: Array<{ id: number; name: string }>;
   credits?: {
+    crew?: Array<{ id: number; name: string; job: string | null }>;
     cast?: Array<{
       id: number;
       name: string;
@@ -360,6 +364,10 @@ type MovieWithCast = FilmRow & {
  * /movie/:id?append_to_response=credits, trims to MAX_CAST_PER_MOVIE by
  * billing order, and upserts everything in one transaction. Lightweight
  * actor rows created here never clobber a prior fully_fetched=true.
+ *
+ * The same fetch stores runtime, language, countries and directors. A row
+ * cached before those columns existed (details_fetched=false) is refetched
+ * once, which upgrades it.
  */
 export function ensureMovieWithCast(tmdbId: number): Promise<MovieWithCast | null> {
   return coalesce(inflightMovie, tmdbId, () => ensureMovieWithCastImpl(tmdbId));
@@ -368,15 +376,15 @@ export function ensureMovieWithCast(tmdbId: number): Promise<MovieWithCast | nul
 async function ensureMovieWithCastImpl(
   tmdbId: number,
 ): Promise<MovieWithCast | null> {
-  const existing = await db
+  const [cached] = await db
     .select()
     .from(agFilms)
     .where(eq(agFilms.tmdbId, tmdbId))
     .limit(1);
 
   // Inline join rather than dbGetMovieWithCast — the film row is already in
-  // `existing`, so that path would re-SELECT it.
-  if (existing[0]?.castFullyFetched) {
+  // `cached`, so that path would re-SELECT it.
+  const fromCache = async (film: FilmRow): Promise<MovieWithCast> => {
     const cast = await db
       .select({
         tmdbId: agActors.tmdbId,
@@ -389,13 +397,22 @@ async function ensureMovieWithCastImpl(
       .innerJoin(agActors, eq(agActors.tmdbId, agActedIn.actorTmdbId))
       .where(eq(agActedIn.movieTmdbId, tmdbId))
       .orderBy(sql`${agActedIn.billingOrder} ASC NULLS LAST`);
+    return { ...film, cast };
+  };
 
-    return { ...existing[0], cast };
+  if (cached?.castFullyFetched && cached.detailsFetched) return fromCache(cached);
+
+  let movie: TmdbMovieResponse;
+  try {
+    movie = await tmdbGet<TmdbMovieResponse>(`/movie/${tmdbId}`, {
+      append_to_response: "credits",
+    });
+  } catch (err) {
+    // A details upgrade is optional: keep serving the cast already stored.
+    if (!cached?.castFullyFetched) throw err;
+    console.warn(`TMDB details refetch failed for movie ${tmdbId}; serving cache`);
+    return fromCache(cached);
   }
-
-  const movie = await tmdbGet<TmdbMovieResponse>(`/movie/${tmdbId}`, {
-    append_to_response: "credits",
-  });
 
   const rawCast = movie.credits?.cast ?? [];
   const trimmed = dedupeBy(
@@ -412,6 +429,14 @@ async function ensureMovieWithCastImpl(
 
   const releaseDate = movie.release_date;
   const genres = (movie.genres ?? []).map((g) => g.name);
+  const runtimeMin = movie.runtime && movie.runtime > 0 ? movie.runtime : null;
+  const countries = (movie.production_countries ?? []).map((c) => c.iso_3166_1);
+  const directors = dedupeBy(
+    (movie.credits?.crew ?? []).filter(
+      (c) => c.job === "Director" && Number.isInteger(c.id) && c.name,
+    ),
+    (c) => c.id,
+  );
   const now = new Date();
 
   const filmRow = await db.transaction(async (tx) => {
@@ -428,7 +453,11 @@ async function ensureMovieWithCastImpl(
         popularity: movie.popularity ?? null,
         voteAverage: movie.vote_average ?? null,
         genres,
+        runtimeMin,
+        originalLanguage: movie.original_language || null,
+        countries,
         castFullyFetched: true,
+        detailsFetched: true,
         fetchedAt: now,
       })
       .onConflictDoUpdate({
@@ -443,11 +472,39 @@ async function ensureMovieWithCastImpl(
           popularity: sql`excluded.popularity`,
           voteAverage: sql`excluded.vote_average`,
           genres: sql`excluded.genres`,
+          runtimeMin: sql`excluded.runtime_min`,
+          originalLanguage: sql`excluded.original_language`,
+          countries: sql`excluded.countries`,
           castFullyFetched: sql`true`,
+          detailsFetched: sql`true`,
           fetchedAt: sql`excluded.fetched_at`,
         },
       })
       .returning();
+
+    await tx
+      .delete(agFilmDirectors)
+      .where(
+        and(
+          eq(agFilmDirectors.movieTmdbId, movie.id),
+          notInArray(agFilmDirectors.personTmdbId, directors.map((d) => d.id)),
+        ),
+      );
+    if (directors.length > 0) {
+      await tx
+        .insert(agFilmDirectors)
+        .values(
+          directors.map((d) => ({
+            movieTmdbId: movie.id,
+            personTmdbId: d.id,
+            name: d.name,
+          })),
+        )
+        .onConflictDoUpdate({
+          target: [agFilmDirectors.movieTmdbId, agFilmDirectors.personTmdbId],
+          set: { name: sql`excluded.name` },
+        });
+    }
 
     if (trimmed.length > 0) {
       const actorRows = trimmed.map((m) => ({
