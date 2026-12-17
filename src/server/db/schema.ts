@@ -372,6 +372,16 @@ export const agFilmDirectors = pgTable(
   ]
 );
 
+// TMDB ids from Films.tmdb_link that TMDB answers 404 for; enrich:films skips them.
+export const tmdbMissingMovies = pgTable(
+  'tmdb_missing_movies',
+  {
+    tmdbId: integer('tmdb_id').primaryKey(),
+    checkedAt: timestamp('checked_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [check('tmdb_missing_movies_tmdb_id_check', sql`${table.tmdbId} > 0`)]
+);
+
 export const userDiaryEntries = pgTable(
   'user_diary_entries',
   {

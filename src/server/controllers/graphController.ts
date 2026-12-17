@@ -172,6 +172,11 @@ const extractReleaseYear = (
   return Number.isInteger(year) ? year : null;
 };
 
+// Concurrent fetches that share rows must take row locks in one order, or
+// Postgres deadlocks them; every multi-row upsert goes through this.
+const byId = <T>(rows: T[], id: (row: T) => number): T[] =>
+  [...rows].sort((a, b) => id(a) - id(b));
+
 const dedupeBy = <T, K>(items: T[], key: (item: T) => K): T[] => {
   const seen = new Set<K>();
   const out: T[] = [];
@@ -306,7 +311,7 @@ async function ensureActorImpl(tmdbId: number): Promise<ActorRow | null> {
 
     await tx
       .insert(agFilms)
-      .values(filmRows)
+      .values(byId(filmRows, (f) => f.tmdbId))
       .onConflictDoUpdate({
         target: agFilms.tmdbId,
         set: {
@@ -333,7 +338,7 @@ async function ensureActorImpl(tmdbId: number): Promise<ActorRow | null> {
 
     await tx
       .insert(agActedIn)
-      .values(edgeRows)
+      .values(byId(edgeRows, (e) => e.movieTmdbId))
       .onConflictDoUpdate({
         target: [agActedIn.actorTmdbId, agActedIn.movieTmdbId],
         set: {
@@ -448,6 +453,32 @@ async function ensureMovieWithCastImpl(
   const now = new Date();
 
   const filmRow = await db.transaction(async (tx) => {
+    // Actors before the film: ensureActor locks its actor before its films, and
+    // a crossed order deadlocks the two.
+    if (trimmed.length > 0) {
+      const actorRows = trimmed.map((m) => ({
+        tmdbId: m.id,
+        name: m.name,
+        profilePath: m.profile_path,
+        popularity: m.popularity ?? null,
+        fullyFetched: false,
+        fetchedAt: now,
+      }));
+
+      // Surface metadata only — must never clobber a prior fully_fetched=true.
+      await tx
+        .insert(agActors)
+        .values(byId(actorRows, (a) => a.tmdbId))
+        .onConflictDoUpdate({
+          target: agActors.tmdbId,
+          set: {
+            name: sql`excluded.name`,
+            profilePath: sql`excluded.profile_path`,
+            popularity: sql`excluded.popularity`,
+          },
+        });
+    }
+
     const insertedFilm = await tx
       .insert(agFilms)
       .values({
@@ -502,7 +533,7 @@ async function ensureMovieWithCastImpl(
       await tx
         .insert(agFilmDirectors)
         .values(
-          directors.map((d) => ({
+          byId(directors, (d) => d.id).map((d) => ({
             movieTmdbId: movie.id,
             personTmdbId: d.id,
             name: d.name,
@@ -515,28 +546,6 @@ async function ensureMovieWithCastImpl(
     }
 
     if (trimmed.length > 0) {
-      const actorRows = trimmed.map((m) => ({
-        tmdbId: m.id,
-        name: m.name,
-        profilePath: m.profile_path,
-        popularity: m.popularity ?? null,
-        fullyFetched: false,
-        fetchedAt: now,
-      }));
-
-      // Surface metadata only — must never clobber a prior fully_fetched=true.
-      await tx
-        .insert(agActors)
-        .values(actorRows)
-        .onConflictDoUpdate({
-          target: agActors.tmdbId,
-          set: {
-            name: sql`excluded.name`,
-            profilePath: sql`excluded.profile_path`,
-            popularity: sql`excluded.popularity`,
-          },
-        });
-
       const edgeRows = trimmed.map((m) => ({
         actorTmdbId: m.id,
         movieTmdbId: movie.id,
@@ -546,7 +555,7 @@ async function ensureMovieWithCastImpl(
 
       await tx
         .insert(agActedIn)
-        .values(edgeRows)
+        .values(byId(edgeRows, (e) => e.actorTmdbId))
         .onConflictDoUpdate({
           target: [agActedIn.actorTmdbId, agActedIn.movieTmdbId],
           set: {

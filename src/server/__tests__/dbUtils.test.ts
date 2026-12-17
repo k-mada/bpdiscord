@@ -9,6 +9,7 @@ vi.mock("../db", () => ({
 import { db } from "../db";
 import {
   dbOperation,
+  describeError,
   dbQueryWithCount,
   dbMutation,
   dbTransaction,
@@ -193,5 +194,15 @@ describe("isUniqueViolation", () => {
     expect(isUniqueViolation("boom", "films_pkey")).toBe(false);
     expect(isUniqueViolation(null, "films_pkey")).toBe(false);
     expect(isUniqueViolation(undefined, "films_pkey")).toBe(false);
+  });
+});
+
+describe("describeError", () => {
+  it("surfaces the Postgres error under drizzle's query wrapper", () => {
+    const pgError = Object.assign(new Error("deadlock detected"), { code: "40P01" });
+    const wrapped = new Error("Failed query: insert into ...", { cause: pgError });
+
+    expect(describeError(wrapped)).toBe("deadlock detected (40P01)");
+    expect(describeError(new Error("plain"))).toBe("plain");
   });
 });

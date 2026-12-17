@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, beforeAll, afterAll, vi } from "vitest";
-import axios, { type AxiosInstance } from "axios";
-import { asc, eq, inArray } from "drizzle-orm";
+import axios, { AxiosError, type AxiosInstance } from "axios";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "../db";
 import {
@@ -9,16 +9,20 @@ import {
   agFilmDirectors,
   agFilms,
   films,
+  tmdbMissingMovies,
   userDiaryEntries,
   users,
 } from "../db/schema";
 import { ensureActor, ensureMovieWithCast } from "../controllers/graphController";
-import { planEnrichment } from "../scripts/enrichFilms";
+import { enrichOne, planEnrichment } from "../scripts/enrichFilms";
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
 
 const FILM = 920001;
 const OTHER_FILM = 920002;
 const ACTOR = 920101;
+const LOW_ACTOR = 920102;
+const HIGH_ACTOR = 920103;
+const ACTOR_IDS = [ACTOR, LOW_ACTOR, HIGH_ACTOR];
 const DIRECTOR = 920201;
 const CO_DIRECTOR = 920202;
 const FILM_IDS = [FILM, OTHER_FILM, 920003, 920004];
@@ -63,9 +67,12 @@ const filmRow = async (tmdbId: number) => {
 
 const resetAgRows = async () => {
   await db.delete(agActedIn).where(inArray(agActedIn.movieTmdbId, FILM_IDS));
-  await db.delete(agActors).where(eq(agActors.tmdbId, ACTOR));
+  await db.delete(agActors).where(inArray(agActors.tmdbId, ACTOR_IDS));
   await db.delete(agFilms).where(inArray(agFilms.tmdbId, FILM_IDS));
+  await db.delete(tmdbMissingMovies).where(inArray(tmdbMissingMovies.tmdbId, FILM_IDS));
 };
+
+const notFound = () => Object.assign(new AxiosError("Not Found"), { response: { status: 404 } });
 
 describe("film enrichment", () => {
   beforeAll(() => {
@@ -180,6 +187,53 @@ describe("film enrichment", () => {
       expect(await directorsOf(FILM)).toEqual([]);
     });
 
+    const castMember = (id: number, order: number) => ({
+      id, name: `Actor ${id}`, profile_path: null, popularity: 1, character: null, order,
+    });
+    const lockWaiters = async () => {
+      const [row] = await db.execute<{ n: number }>(
+        sql`SELECT count(*)::int AS n FROM pg_stat_activity WHERE wait_event_type = 'Lock'`,
+      );
+      return row.n;
+    };
+
+    it("upserts cast in id order, so a transaction holding a lower id cannot deadlock it", async () => {
+      await db.insert(agActors).values([
+        { tmdbId: LOW_ACTOR, name: "Low" },
+        { tmdbId: HIGH_ACTOR, name: "High" },
+      ]);
+      tmdbGet.mockResolvedValueOnce({
+        data: movieResponse({ credits: { cast: [castMember(HIGH_ACTOR, 0), castMember(LOW_ACTOR, 1)], crew: [] } }),
+      });
+      let fetch: Promise<unknown> | undefined;
+      await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT 1 FROM ag_actors WHERE tmdb_id = ${LOW_ACTOR} FOR UPDATE`);
+        fetch = ensureMovieWithCast(FILM);
+        await vi.waitFor(async () => expect(await lockWaiters()).toBeGreaterThan(0), { timeout: 5000 });
+        await tx.execute(sql`UPDATE ag_actors SET name = 'High 2' WHERE tmdb_id = ${HIGH_ACTOR}`);
+      });
+
+      await expect(fetch).resolves.toMatchObject({ tmdbId: FILM });
+    });
+
+    it("locks cast before the film, the same order as an actor fetch, so the two cannot deadlock", async () => {
+      await db.insert(agActors).values({ tmdbId: LOW_ACTOR, name: "Low" });
+      await db.insert(agFilms).values({ tmdbId: FILM, title: "Old" });
+      tmdbGet.mockResolvedValueOnce({
+        data: movieResponse({ credits: { cast: [castMember(LOW_ACTOR, 0)], crew: [] } }),
+      });
+
+      let fetch: Promise<unknown> | undefined;
+      await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT 1 FROM ag_actors WHERE tmdb_id = ${LOW_ACTOR} FOR UPDATE`);
+        fetch = ensureMovieWithCast(FILM);
+        await vi.waitFor(async () => expect(await lockWaiters()).toBeGreaterThan(0), { timeout: 5000 });
+        await tx.execute(sql`UPDATE ag_films SET title = 'Old 2' WHERE tmdb_id = ${FILM}`);
+      });
+
+      await expect(fetch).resolves.toMatchObject({ tmdbId: FILM });
+    });
+
     it("keeps details when a later lightweight actor upsert touches the film", async () => {
       tmdbGet.mockResolvedValueOnce({ data: movieResponse() });
       await ensureMovieWithCast(FILM);
@@ -249,11 +303,40 @@ describe("film enrichment", () => {
         tmdbIds: [FILM],
         alreadyEnriched: 1,
         noTmdbId: 2,
+        notOnTmdb: 0,
       });
+    });
+
+    it("skips ids TMDB answered 404 for unless asked to retry them", async () => {
+      await db.insert(tmdbMissingMovies).values({ tmdbId: FILM });
+
+      expect(await planEnrichment(2026)).toMatchObject({ tmdbIds: [], notOnTmdb: 1 });
+      expect((await planEnrichment(2026, { retryMissing: true })).tmdbIds).toEqual([FILM]);
     });
 
     it("includes films with no ag_films row yet", async () => {
       expect((await planEnrichment(2025)).tmdbIds).toEqual([920004]);
+    });
+  });
+
+  describe("enrichOne", () => {
+    const missingIds = async () =>
+      (await db.select().from(tmdbMissingMovies)).map((r) => r.tmdbId);
+
+    it("records a TMDB 404 instead of failing, and clears it once the id resolves", async () => {
+      tmdbGet.mockRejectedValueOnce(notFound());
+      expect(await enrichOne(FILM)).toBe("not_on_tmdb");
+      expect(await missingIds()).toEqual([FILM]);
+
+      tmdbGet.mockResolvedValueOnce({ data: movieResponse() });
+      expect(await enrichOne(FILM)).toBe("enriched");
+      expect(await missingIds()).toEqual([]);
+    });
+
+    it("still throws other errors", async () => {
+      tmdbGet.mockRejectedValueOnce(new Error("TMDB down"));
+      await expect(enrichOne(FILM)).rejects.toThrow("TMDB down");
+      expect(await missingIds()).toEqual([]);
     });
   });
 });

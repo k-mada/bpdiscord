@@ -1,7 +1,12 @@
 import "dotenv/config";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "../db";
-import { ensureMovieWithCast } from "../controllers/graphController";
+import { describeError } from "../db/utils";
+import { tmdbMissingMovies } from "../db/schema";
+import {
+  TmdbNotFoundError,
+  ensureMovieWithCast,
+} from "../controllers/graphController";
 import {
   LiveRenderer,
   confirm,
@@ -18,6 +23,7 @@ type Args = {
   limit: number | null;
   concurrency: number;
   dryRun: boolean;
+  retryMissing: boolean;
 };
 
 function parseArgs(argv: string[]): Args {
@@ -26,6 +32,7 @@ function parseArgs(argv: string[]): Args {
     limit: null,
     concurrency: DEFAULT_CONCURRENCY,
     dryRun: false,
+    retryMissing: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -34,9 +41,10 @@ function parseArgs(argv: string[]): Args {
     else if (arg === "--concurrency")
       args.concurrency = parsePosInt(argv[++i], "concurrency");
     else if (arg === "--dry-run") args.dryRun = true;
+    else if (arg === "--retry-missing") args.retryMissing = true;
     else if (arg === "--help" || arg === "-h") {
       console.log(
-        "Usage: yarn enrich:films [--year YYYY] [--limit N] [--concurrency N] [--dry-run]",
+        "Usage: yarn enrich:films [--year YYYY] [--limit N] [--concurrency N] [--dry-run] [--retry-missing]",
       );
       process.exit(0);
     } else {
@@ -54,35 +62,67 @@ export type EnrichPlan = {
   alreadyEnriched: number;
   /** Distinct logged films with no TMDB movie id (TV, placeholder, no Films row). */
   noTmdbId: number;
+  /** Distinct logged films whose TMDB id answered 404 before, skipped unless retried. */
+  notOnTmdb: number;
 };
 
 /**
  * Films that Discord members logged in their diary during `year`, split by
  * whether they still need a full TMDB details fetch.
  */
-export async function planEnrichment(year: number): Promise<EnrichPlan> {
+export async function planEnrichment(
+  year: number,
+  { retryMissing = false }: { retryMissing?: boolean } = {},
+): Promise<EnrichPlan> {
   const rows = await db.execute<{
     tmdb_id: number | null;
     details_fetched: boolean | null;
+    missing: boolean;
   }>(sql`
     SELECT DISTINCT ON (coalesce(f.tmdb_id::text, de.film_slug))
-      f.tmdb_id, a.details_fetched
+      f.tmdb_id, a.details_fetched, m.tmdb_id IS NOT NULL AS missing
     FROM user_diary_entries de
     JOIN "Users" u ON u.lbusername = de.lbusername AND u.is_discord
     LEFT JOIN "Films" f ON f.film_slug = de.film_slug
     LEFT JOIN ag_films a ON a.tmdb_id = f.tmdb_id
+    LEFT JOIN tmdb_missing_movies m ON m.tmdb_id = f.tmdb_id
     WHERE de.watched_on >= make_date(${year}::int, 1, 1)
       AND de.watched_on < make_date(${year}::int + 1, 1, 1)
   `);
 
-  const plan: EnrichPlan = { tmdbIds: [], alreadyEnriched: 0, noTmdbId: 0 };
+  const plan: EnrichPlan = { tmdbIds: [], alreadyEnriched: 0, noTmdbId: 0, notOnTmdb: 0 };
   for (const r of rows) {
     if (r.tmdb_id === null) plan.noTmdbId++;
     else if (r.details_fetched) plan.alreadyEnriched++;
+    else if (r.missing && !retryMissing) plan.notOnTmdb++;
     else plan.tmdbIds.push(r.tmdb_id);
   }
   plan.tmdbIds.sort((a, b) => a - b);
   return plan;
+}
+
+/**
+ * Fetches one film's TMDB details. A 404 is recorded in tmdb_missing_movies
+ * (and cleared again once the id resolves), so later runs skip it.
+ */
+export async function enrichOne(tmdbId: number): Promise<"enriched" | "not_on_tmdb"> {
+  try {
+    await withTmdbRetry(() =>
+      ensureMovieWithCast(tmdbId, { fallbackToCache: false }),
+    );
+  } catch (err) {
+    if (!(err instanceof TmdbNotFoundError)) throw err;
+    await db
+      .insert(tmdbMissingMovies)
+      .values({ tmdbId })
+      .onConflictDoUpdate({
+        target: tmdbMissingMovies.tmdbId,
+        set: { checkedAt: sql`now()` },
+      });
+    return "not_on_tmdb";
+  }
+  await db.delete(tmdbMissingMovies).where(eq(tmdbMissingMovies.tmdbId, tmdbId));
+  return "enriched";
 }
 
 async function main(): Promise<void> {
@@ -95,11 +135,12 @@ async function main(): Promise<void> {
   console.log(`Target DB:   ${getDbHost()}`);
   console.log(`Diary year:  ${args.year}`);
 
-  const plan = await planEnrichment(args.year);
+  const plan = await planEnrichment(args.year, { retryMissing: args.retryMissing });
   const ids = args.limit ? plan.tmdbIds.slice(0, args.limit) : plan.tmdbIds;
   console.log(`\nEnrichment plan:`);
   console.log(`  Already enriched:  ${plan.alreadyEnriched}`);
   console.log(`  No TMDB movie id:  ${plan.noTmdbId} (skipped)`);
+  console.log(`  Not on TMDB:       ${plan.notOnTmdb} (skipped; --retry-missing to recheck)`);
   console.log(`  To fetch:          ${ids.length} of ${plan.tmdbIds.length}`);
 
   if (args.dryRun || ids.length === 0) process.exit(0);
@@ -116,23 +157,22 @@ async function main(): Promise<void> {
   });
   renderer.start(ids.length);
 
+  const notOnTmdb: number[] = [];
   await runWithConcurrency(ids, args.concurrency, async (tmdbId) => {
     renderer.setCurrentLabel(`Fetching movie ${tmdbId}`);
     try {
-      await withTmdbRetry(() =>
-        ensureMovieWithCast(tmdbId, { fallbackToCache: false }),
-      );
+      if ((await enrichOne(tmdbId)) === "not_on_tmdb") notOnTmdb.push(tmdbId);
       renderer.recordSuccess();
     } catch (err) {
-      failures.push({
-        tmdbId,
-        error: err instanceof Error ? err.message : String(err),
-      });
+      failures.push({ tmdbId, error: describeError(err) });
       renderer.recordFailure();
     }
   });
   renderer.stop();
 
+  if (notOnTmdb.length > 0) {
+    console.log(`Not on TMDB (recorded, skipped next run): ${notOnTmdb.join(", ")}`);
+  }
   for (const f of failures) console.log(`  ${f.tmdbId}: ${f.error}`);
   process.exit(failures.length > 0 ? 1 : 0);
 }

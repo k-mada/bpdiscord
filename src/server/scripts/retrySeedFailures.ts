@@ -1,6 +1,7 @@
 import "dotenv/config";
 import * as fs from "fs";
 import { ensureMovieWithCast } from "../controllers/graphController";
+import { describeError } from "../db/utils";
 import {
   FAILURES_PATH,
   FailureRecord,
@@ -267,7 +268,7 @@ async function retryFilmFailures(concurrency: number): Promise<void> {
       state.stillFailingFilmsAcc.push({
         filmId: film.filmId,
         fromActorId: film.fromActorId,
-        error: err instanceof Error ? err.message : String(err),
+        error: describeError(err),
         attempts: film.attempts + 1,
       });
       renderer.recordFailure();

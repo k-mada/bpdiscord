@@ -5,6 +5,7 @@ import * as readline from "readline";
 import axios, { AxiosError } from "axios";
 import { and, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "../db";
+import { describeError } from "../db/utils";
 import { agActedIn, agActors, agFilms } from "../db/schema";
 import {
   ensureActor,
@@ -315,7 +316,7 @@ export async function seedOneActor(
         filmFailures.push({
           filmId: film.tmdbId,
           fromActorId: actor.tmdbId,
-          error: err instanceof Error ? err.message : String(err),
+          error: describeError(err),
           attempts: 1,
         });
       }
@@ -326,7 +327,7 @@ export async function seedOneActor(
     actorFailures.push({
       tmdbId: actor.tmdbId,
       name: actor.name,
-      error: err instanceof Error ? err.message : String(err),
+      error: describeError(err),
       attempts: actor.priorAttempts + 1,
     });
     renderer.recordFailure();
