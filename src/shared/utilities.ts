@@ -51,6 +51,20 @@ export const NO_LBUSERNAME_MESSAGE =
 
 /** MFL season start: releases before it score no box office. */
 export const MFL_SEASON_START = "2026-10-02";
+export const MFL_SEASON = "2026-27";
+
+/** The form both Vulture's category labels and Wikipedia's category names reduce to. */
+export const normCategory = (s: string): string =>
+  s
+    .toLowerCase()
+    .replace(/[–—\-/&(),]/g, " ")
+    .replace(/['.\u2019]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^best\b/, "")
+    .replace(/\b(?:motion picture|film)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
 // Deliberately permissive — a stricter charset would 400 on legitimate
 // Letterboxd slugs, and a real miss is better served by the 404.
