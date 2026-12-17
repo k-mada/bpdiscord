@@ -113,3 +113,14 @@ export function isUniqueViolation(e: unknown, constraint: string): boolean {
   }
   return false;
 }
+
+/** The Postgres error under drizzle's "Failed query" wrapper, which hides it. */
+export function describeError(err: unknown): string {
+  if (!(err instanceof Error)) return String(err);
+  const { cause } = err as { cause?: unknown };
+  if (cause instanceof Error) {
+    const code = (cause as { code?: unknown }).code;
+    return typeof code === 'string' ? `${cause.message} (${code})` : cause.message;
+  }
+  return err.message;
+}

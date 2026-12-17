@@ -9,6 +9,7 @@ vi.mock("../db", () => ({
 import { db } from "../db";
 import {
   dbOperation,
+  describeError,
   dbQueryWithCount,
   dbMutation,
   dbTransaction,
@@ -114,14 +115,15 @@ describe("dbMutation", () => {
 });
 
 describe("dbTransaction", () => {
+  const runWithFakeTx = () =>
+    vi.mocked(db.transaction).mockImplementation((fn) => fn({} as Parameters<typeof fn>[0]));
+
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   it("calls db.transaction and returns success", async () => {
-    vi.mocked(db.transaction).mockImplementation(async (fn: any) => {
-      await fn({} as any); // pass a mock transaction object
-    });
+    runWithFakeTx();
 
     const operation = vi.fn();
     const result = await dbTransaction(operation);
@@ -145,9 +147,7 @@ describe("dbTransaction", () => {
   });
 
   it("returns failure when operation inside transaction throws", async () => {
-    vi.mocked(db.transaction).mockImplementation(async (fn: any) => {
-      await fn({} as any);
-    });
+    runWithFakeTx();
 
     const result = await dbTransaction(async () => {
       throw new Error("Insert failed");
@@ -193,5 +193,15 @@ describe("isUniqueViolation", () => {
     expect(isUniqueViolation("boom", "films_pkey")).toBe(false);
     expect(isUniqueViolation(null, "films_pkey")).toBe(false);
     expect(isUniqueViolation(undefined, "films_pkey")).toBe(false);
+  });
+});
+
+describe("describeError", () => {
+  it("surfaces the Postgres error under drizzle's query wrapper", () => {
+    const pgError = Object.assign(new Error("deadlock detected"), { code: "40P01" });
+    const wrapped = new Error("Failed query: insert into ...", { cause: pgError });
+
+    expect(describeError(wrapped)).toBe("deadlock detected (40P01)");
+    expect(describeError(new Error("plain"))).toBe("plain");
   });
 });
