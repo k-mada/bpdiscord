@@ -36,6 +36,8 @@ import {
   mflvBoxOfficeWeekends,
   mflvBoxOfficeOverrides,
   mflvAwardEvents,
+  userDiaryEntries,
+  userDiarySyncs,
 } from '../db/schema';
 import {
   testUsers,
@@ -79,6 +81,8 @@ export async function cleanDatabase(): Promise<void> {
   await db.delete(mflUserPicks).where(sql`1=1`);
   await db.delete(mflRosters).where(sql`1=1`);
   await db.delete(mflFilms).where(sql`1=1`);
+  await db.delete(userDiaryEntries).where(sql`1=1`);
+  await db.delete(userDiarySyncs).where(sql`1=1`);
   await db.delete(filmRatings).where(sql`1=1`);
   await db.delete(userFilms).where(sql`1=1`);
   await db.delete(userRatings).where(sql`1=1`);

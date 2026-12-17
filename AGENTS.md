@@ -54,9 +54,17 @@ Columns live in `src/server/db/schema.ts`; the SQL migrations are the source of 
 **Actor graph**
 
 - `ag_actors`/`ag_films` carry `fully_fetched`/`cast_fully_fetched`. Lightweight inserts leave it `false`; only a full TMDB fetch sets `true`. **Never let a lightweight upsert clobber a richer row's flag back to `false`.**
+- `ag_films.details_fetched` marks a full `/movie/{id}` fetch with runtime, `original_language` and `countries`. It is separate from `cast_fully_fetched` because older full fetches never stored those columns; the same no-clobber rule applies. Directors live in `ag_film_directors`, never `ag_actors`, so they stay out of actor search and paths.
 - The path-finder BFS needs `idx_ag_acted_in_movie_actor` `(movie_tmdb_id, actor_tmdb_id)`; search needs the `pg_trgm` GIN indexes.
 - Error handling diverges on purpose: graph helpers throw and handlers route through `classifyError`; `dataController`/`eventDataController` use the `dbOperation` result type. Do not unify.
 - In-process coalescing dedupes same-id ingestion per instance; cross-instance races fall through to `ON CONFLICT DO UPDATE`. Harmless.
+
+**Diary (Wrapped)**
+
+- `user_diary_entries`: one row per Letterboxd diary viewing, keyed by Letterboxd's `viewing_id`, written by moviemaestro's local diary backfill (Letterboxd blocks Railway's IP for HTML). It holds only viewing facts: `watched_on`, the rating **as logged** (not `UserFilms.rating`, which is current), `rewatch`, `has_review`. Film facts come from `Films` and `ag_films`, the like from `UserFilms.liked`. `rating` is NULL when unrated, never `0`. FKs to `Users` cascade like `UserFilms`; no FK to `Films`.
+- `user_diary_syncs`: one row per member and year, `complete` / `failed` / `suspect_empty`. Only a `complete` scrape may delete a member's missing entries for that year.
+- `upsert_film_and_merge_duplicates` rewrites diary slugs with `UserFilms`; `get_missing_films*` include diary slugs.
+- `Films.tmdb_id` is a stored generated column: the TMDB movie id parsed from `tmdb_link`, NULL for `/tv/` links and placeholders. Join on it, never re-parse the link.
 
 **MFL (`/api/mfl`)**
 

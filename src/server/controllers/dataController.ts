@@ -1285,16 +1285,9 @@ export async function dbGetMissingFilms(): Promise<{
   error?: string;
 }> {
   return dbOperation(async () => {
-    // Matches RPC: get_missing_films
-    // Films in UserFilms that don't exist in Films table
-    const result = await db.execute<MissingFilmsRow>(sql`
-      SELECT array_agg(DISTINCT uf.film_slug) as film_slugs
-      FROM "UserFilms" uf
-      WHERE NOT EXISTS (
-        SELECT f.film_slug FROM "Films" f
-        WHERE f.film_slug = uf.film_slug
-      )
-    `);
+    const result = await db.execute<MissingFilmsRow>(
+      sql`SELECT get_missing_films() AS film_slugs`
+    );
 
     return result[0]?.film_slugs ?? [];
   });
