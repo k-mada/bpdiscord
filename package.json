@@ -19,6 +19,7 @@
     "dev:client:wait:local": "wait-on tcp:127.0.0.1:3001 && yarn dev:client:local",
     "setup:local": "cd src/server && yarn ts-node-dev --transpile-only --exit-child --no-notify scripts/setupLocalSmoke.ts",
     "seed:graph": "cd src/server && yarn seed:graph",
+    "enrich:films": "cd src/server && yarn enrich:films",
     "seed:retry": "cd src/server && yarn seed:retry",
     "backfill:film-years": "cd src/server && yarn backfill:film-years",
     "backfill:roles": "cd src/server && yarn backfill:roles",

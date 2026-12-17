@@ -55,7 +55,7 @@ async function seedGraph(): Promise<void> {
     { tmdbId: EVE, name: "Eve", popularity: 10, fullyFetched: true },
   ]);
   await db.insert(agFilms).values([
-    { tmdbId: FILM_X, title: "Film X", releaseYear: 2001, castFullyFetched: true },
+    { tmdbId: FILM_X, title: "Film X", releaseYear: 2001, castFullyFetched: true, detailsFetched: true },
     { tmdbId: FILM_Y, title: "Film Y", releaseYear: 2002 },
     { tmdbId: FILM_Z, title: "Film Z", releaseYear: 2003 },
   ]);
