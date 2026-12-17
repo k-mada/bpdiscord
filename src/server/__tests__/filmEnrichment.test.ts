@@ -136,6 +136,13 @@ describe("film enrichment", () => {
       consoleSpy.mockRestore();
     });
 
+    it("throws for a cast-only film when the caller opts out of the cache fallback", async () => {
+      await db.insert(agFilms).values({ tmdbId: FILM, title: "Old", castFullyFetched: true });
+      tmdbGet.mockRejectedValueOnce(new Error("TMDB down"));
+
+      await expect(ensureMovieWithCast(FILM, { fallbackToCache: false })).rejects.toThrow("TMDB down");
+    });
+
     it("still throws when TMDB fails for a film with no cached cast", async () => {
       tmdbGet.mockRejectedValueOnce(new Error("TMDB down"));
       await expect(ensureMovieWithCast(FILM)).rejects.toThrow("TMDB down");

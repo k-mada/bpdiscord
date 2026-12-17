@@ -203,7 +203,7 @@ type FilmRow = typeof agFilms.$inferSelect;
 // Concurrent requests for the same id await one in-flight TMDB call. Only
 // per-instance; cross-instance races fall through to ON CONFLICT DO UPDATE.
 const inflightActor = new Map<number, Promise<ActorRow | null>>();
-const inflightMovie = new Map<number, Promise<MovieWithCast | null>>();
+const inflightMovie = new Map<string, Promise<MovieWithCast | null>>();
 
 function coalesce<K, V>(
   map: Map<K, Promise<V>>,
@@ -367,14 +367,22 @@ type MovieWithCast = FilmRow & {
  *
  * The same fetch stores runtime, language, countries and directors. A row
  * cached before those columns existed (details_fetched=false) is refetched
- * once, which upgrades it.
+ * once, which upgrades it. If that refetch fails, the stored cast is served
+ * unless `fallbackToCache` is false, which batch callers set so they can
+ * retry and count the failure.
  */
-export function ensureMovieWithCast(tmdbId: number): Promise<MovieWithCast | null> {
-  return coalesce(inflightMovie, tmdbId, () => ensureMovieWithCastImpl(tmdbId));
+export function ensureMovieWithCast(
+  tmdbId: number,
+  { fallbackToCache = true }: { fallbackToCache?: boolean } = {},
+): Promise<MovieWithCast | null> {
+  return coalesce(inflightMovie, `${tmdbId}:${fallbackToCache}`, () =>
+    ensureMovieWithCastImpl(tmdbId, fallbackToCache),
+  );
 }
 
 async function ensureMovieWithCastImpl(
   tmdbId: number,
+  fallbackToCache: boolean,
 ): Promise<MovieWithCast | null> {
   const [cached] = await db
     .select()
@@ -409,7 +417,7 @@ async function ensureMovieWithCastImpl(
     });
   } catch (err) {
     // A details upgrade is optional: keep serving the cast already stored.
-    if (!cached?.castFullyFetched) throw err;
+    if (!fallbackToCache || !cached?.castFullyFetched) throw err;
     console.warn(`TMDB details refetch failed for movie ${tmdbId}; serving cache`);
     return fromCache(cached);
   }

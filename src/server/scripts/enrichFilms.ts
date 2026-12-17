@@ -119,7 +119,9 @@ async function main(): Promise<void> {
   await runWithConcurrency(ids, args.concurrency, async (tmdbId) => {
     renderer.setCurrentLabel(`Fetching movie ${tmdbId}`);
     try {
-      await withTmdbRetry(() => ensureMovieWithCast(tmdbId));
+      await withTmdbRetry(() =>
+        ensureMovieWithCast(tmdbId, { fallbackToCache: false }),
+      );
       renderer.recordSuccess();
     } catch (err) {
       failures.push({
