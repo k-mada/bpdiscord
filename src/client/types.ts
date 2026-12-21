@@ -459,12 +459,15 @@ export interface MFLNewStandingsRow {
   /** The split and current* fields are null until box office is ingested. */
   boxOffice: number | null;
   awards: number | null;
+  /** Box-office gain since the cutoff plus award points announced after the update day. */
   thisWeek: number | null;
   /** officialTotal plus thisWeek. */
   currentTotal: number | null;
   /** Rank by currentTotal; ties share a rank. */
   currentRank: number | null;
   currentBoxOffice: number | null;
+  /** awards plus the award part of thisWeek. */
+  currentAwards: number | null;
 }
 
 export interface MFLNewSnapshot {
@@ -495,6 +498,8 @@ export interface MFLNewMemberFilm {
   /** Null also where points is null. */
   awards: number | null;
   thisWeek: number | null;
+  /** The award part of thisWeek. */
+  awardsThisWeek: number | null;
 }
 
 export interface MFLNewBoxOfficeFigures {
@@ -523,6 +528,8 @@ export interface MFLNewFilmDetail {
   };
   split: { boxOffice: number; awards: number | null } | null;
   thisWeek: number | null;
+  /** The award part of thisWeek. */
+  awardsThisWeek: number | null;
   owners: Array<{ playerId: number; displayName: string }>;
 }
 

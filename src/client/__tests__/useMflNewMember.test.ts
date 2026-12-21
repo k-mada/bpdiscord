@@ -25,6 +25,7 @@ const mockRoster: MFLNewMemberRoster = {
       boxOffice: null,
       awards: null,
       thisWeek: null,
+      awardsThisWeek: null,
     },
   ],
 };

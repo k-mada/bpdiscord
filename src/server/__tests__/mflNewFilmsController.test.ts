@@ -6,6 +6,7 @@ import { dbGetFilm, getFilm } from "../controllers/mflNewFilmsController";
 import { mockReqRes } from "./helpers/mockReqRes";
 import { seedPlayer, seedSnapshot, seedSolve as solve } from "./helpers/mflvSeed";
 import { seedDaily, seedRelease, seedWeekendTop } from "./helpers/bomSeed";
+import { seedCategory, seedEvent, seedResult } from "./helpers/awardSeed";
 
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
 
@@ -51,11 +52,28 @@ describe("film detail", () => {
       },
       split: { boxOffice: 401, awards: 0 },
       thisWeek: 9,
+      awardsThisWeek: 0,
       owners: [
         { playerId: ada, displayName: "Ada" },
         { playerId: bo, displayName: "Bo" },
       ],
     });
+  });
+
+  it("a film's thisWeek includes its award gain", async () => {
+    await seedRelease("rl1", HUNGER, "2026-11-20");
+    await seedDaily("rl1", "2026-11-29", 231_195_915);
+    await seedDaily("rl1", "2026-12-06", 240_900_000);
+    const snap = await seedSnapshot("2026-12-04T12:00:00Z");
+    await seedPlayer(snap, "Bo", "bigpicdiscord", 401, [HUNGER]);
+    await solve(snap, { [HUNGER]: 401 });
+    const event = await seedEvent("Gotham Awards", "nominations", "2026-12-05");
+    await seedCategory(event, "Best Feature", 15);
+    await seedResult(event, { category: "Best Feature", nominee: HUNGER, filmTitle: HUNGER });
+
+    const film = await dbGetFilm("hunger");
+
+    expect(film).toMatchObject({ thisWeek: 24, awardsThisWeek: 15 });
   });
 
   it("404 for an unknown slug", async () => {

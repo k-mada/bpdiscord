@@ -238,7 +238,7 @@ export const standingsFigures = (row: MFLNewStandingsRow, mode: StandingsMode) =
         rank: row.currentRank ?? row.rank,
         total: row.currentTotal,
         boxOffice: row.currentBoxOffice ?? 0,
-        awards: row.awards ?? 0,
+        awards: row.currentAwards ?? 0,
       }
     : { rank: row.rank, total: row.officialTotal, boxOffice: row.boxOffice ?? 0, awards: row.awards ?? 0 };
 

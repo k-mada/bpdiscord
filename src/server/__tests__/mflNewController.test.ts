@@ -10,6 +10,7 @@ import { dbGetLeagueStandings, getStandings } from "../controllers/mflNewControl
 import { mockReqRes } from "./helpers/mockReqRes";
 import { addToSnapshot, seedPlayer, seedSnapshot } from "./helpers/mflvSeed";
 import { seedDaily, seedRelease } from "./helpers/bomSeed";
+import { seedCategory, seedEvent, seedResult } from "./helpers/awardSeed";
 import { db } from "../db";
 import { mflFilms, mflvSnapshots } from "../db/schema";
 import { eq } from "drizzle-orm";
@@ -214,7 +215,70 @@ describe("league standings", () => {
         currentTotal: null,
         currentRank: null,
         currentBoxOffice: null,
+        currentAwards: null,
       });
+    });
+
+    const nominate = async (announcedOn: string, filmTitle: string) => {
+      const event = await seedEvent("Gotham Awards", "nominations", announcedOn);
+      await seedCategory(event, "Best Feature", 15);
+      await seedResult(event, { category: "Best Feature", nominee: filmTitle, filmTitle });
+    };
+
+    it("current total adds award points announced after the update day", async () => {
+      await seedDaily("rlx", "2026-11-29", 30_000_000);
+      await seedDaily("rlx", "2026-12-06", 35_000_000);
+      const snap = await seedSnapshot("2026-12-04T12:00:00Z");
+      await seedPlayer(snap, "Bo", "bigpicdiscord", 100, ["Film X"]);
+      await nominate("2026-12-05", "Film X");
+
+      const [row] = (await dbGetLeagueStandings()).rows;
+
+      expect(row).toMatchObject({
+        boxOffice: 40,
+        awards: 60,
+        thisWeek: 20,
+        currentTotal: 120,
+        currentBoxOffice: 45,
+        currentAwards: 75,
+      });
+    });
+
+    it("an award announced between the box-office cutoff and the update day does not count again", async () => {
+      await seedDaily("rlx", "2026-11-29", 30_000_000);
+      await seedDaily("rlx", "2026-12-06", 35_000_000);
+      const snap = await seedSnapshot("2026-12-04T12:00:00Z");
+      await seedPlayer(snap, "Bo", "bigpicdiscord", 100, ["Film X"]);
+      await nominate("2026-12-02", "Film X");
+
+      const [row] = (await dbGetLeagueStandings()).rows;
+
+      expect(row).toMatchObject({ thisWeek: 5, currentTotal: 105, currentAwards: 60 });
+    });
+
+    it("award gains rerank current", async () => {
+      await seedDaily("rlx", "2026-11-29", 30_000_000);
+      const snap = await seedSnapshot("2026-12-04T12:00:00Z");
+      await seedPlayer(snap, "Ada", "bigpicdiscord", 100, []);
+      await seedPlayer(snap, "Bo", "bigpicdiscord", 100, ["Film Y"]);
+      await nominate("2026-12-05", "Film Y");
+
+      const rows = (await dbGetLeagueStandings()).rows;
+
+      expect(rows.map((r) => [r.displayName, r.rank, r.currentRank])).toEqual([
+        ["Ada", 1, 2],
+        ["Bo", 1, 1],
+      ]);
+    });
+
+    it("current awards is null with the split", async () => {
+      const snap = await seedSnapshot("2026-12-04T12:00:00Z");
+      await seedPlayer(snap, "Bo", "bigpicdiscord", 100, ["Film X"]);
+      await nominate("2026-12-05", "Film X");
+
+      const [row] = (await dbGetLeagueStandings()).rows;
+
+      expect(row).toMatchObject({ thisWeek: null, currentTotal: null, currentAwards: null });
     });
 
     it("snapshot carries the score cutoff", async () => {

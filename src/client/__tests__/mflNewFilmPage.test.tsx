@@ -21,6 +21,7 @@ function film(over: Partial<MFLNewFilmDetail> = {}): MFLNewFilmDetail {
     },
     split: { boxOffice: 401, awards: 0 },
     thisWeek: 12,
+    awardsThisWeek: 0,
     owners: [
       { playerId: 7, displayName: "Ada" },
       { playerId: 9, displayName: "Bo" },

@@ -8,8 +8,9 @@ import {
   dbBoxOfficeRules,
   dbBoxOfficeWindow,
   scoreCutoff,
-  splitTitles,
+  updateDay,
 } from "./mflvBoxOffice";
+import { dbAwardsWindow, splitWithAwards } from "./mflvAwards";
 
 export interface MemberRoster {
   playerId: number;
@@ -29,7 +30,9 @@ export interface MemberRoster {
     boxOffice: number | null;
     /** Null also where points is null. */
     awards: number | null;
+    /** Box-office gain plus award points announced after the update day. */
     thisWeek: number | null;
+    awardsThisWeek: number | null;
   }>;
 }
 
@@ -38,7 +41,7 @@ export async function dbGetMember(playerId: number): Promise<MemberRoster | null
   const latest = await dbLatestCompleteSnapshot();
   if (!latest) return null;
 
-  const [result, window] = await Promise.all([
+  const [result, window, awardsWindow] = await Promise.all([
     db.execute<{
       display_name: string;
       league_name: string | null;
@@ -60,6 +63,7 @@ export async function dbGetMember(playerId: number): Promise<MemberRoster | null
       ORDER BY fp.points DESC NULLS LAST, f.title
     `),
     dbBoxOfficeWindow(scoreCutoff(latest)),
+    dbAwardsWindow(updateDay(latest)),
   ]);
   const rows = Array.from(result);
   const [first] = rows;
@@ -77,7 +81,13 @@ export async function dbGetMember(playerId: number): Promise<MemberRoster | null
       .map((r) => {
         const vultureTitle = r.vulture_title as string;
         const points = r.points === null ? null : Number(r.points);
-        const { boxOffice, awards, thisWeek } = splitTitles([vultureTitle], points, window);
+        const { boxOffice, awards, thisWeek, awardsThisWeek } = splitWithAwards(
+          [vultureTitle],
+          r.film_slug ? [r.film_slug] : [],
+          points,
+          window,
+          awardsWindow,
+        );
         return {
           vultureTitle,
           filmSlug: r.film_slug,
@@ -86,6 +96,7 @@ export async function dbGetMember(playerId: number): Promise<MemberRoster | null
           boxOffice,
           awards,
           thisWeek,
+          awardsThisWeek,
         };
       }),
   };

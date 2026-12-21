@@ -31,6 +31,7 @@ const mockStandings: MFLNewStandings = {
     currentTotal: null,
     currentRank: null,
     currentBoxOffice: null,
+    currentAwards: null,
     },
   ],
 };
