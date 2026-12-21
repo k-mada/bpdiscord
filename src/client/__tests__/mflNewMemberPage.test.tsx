@@ -14,6 +14,7 @@ const film = (vultureTitle: string, over: Partial<MFLNewMemberFilm> = {}): MFLNe
   boxOffice: null,
   awards: null,
   thisWeek: null,
+  awardsThisWeek: null,
   ...over,
 });
 

@@ -17,10 +17,11 @@ import {
 import { mockReqRes } from "./helpers/mockReqRes";
 import { seedPlayer, seedSnapshot, seedSolve as solve } from "./helpers/mflvSeed";
 import { seedDaily, seedOverride, seedRelease } from "./helpers/bomSeed";
+import { seedCategory, seedEvent, seedResult } from "./helpers/awardSeed";
 
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
 
-const NO_SPLIT = { boxOffice: null, awards: null, thisWeek: null };
+const NO_SPLIT = { boxOffice: null, awards: null, thisWeek: null, awardsThisWeek: null };
 
 beforeAll(() => assertTestEnvironment());
 beforeEach(() => cleanDatabase());
@@ -75,6 +76,23 @@ describe("member roster", () => {
       expect.objectContaining({ vultureTitle: "Film X", boxOffice: 40, awards: 5, thisWeek: 10 }),
       expect.objectContaining({ vultureTitle: "Film Y", boxOffice: 0, awards: null, thisWeek: 0 }),
     ]);
+  });
+
+  it("a film's thisWeek includes its award gain", async () => {
+    await db.insert(mflFilms).values({ filmSlug: "x", title: "Film X" });
+    await seedRelease("rlx", "Film X", "2026-11-06");
+    await seedDaily("rlx", "2026-11-29", 30_000_000);
+    await seedDaily("rlx", "2026-12-06", 40_000_000);
+    const snap = await seedSnapshot("2026-12-04T12:00:00Z");
+    const ada = await seedPlayer(snap, "Ada", "bigpicdiscord", 100, ["Film X"]);
+    await solve(snap, { "Film X": 45 });
+    const event = await seedEvent("Gotham Awards", "nominations", "2026-12-05");
+    await seedCategory(event, "Best Feature", 15);
+    await seedResult(event, { category: "Best Feature", nominee: "Film X", filmTitle: "Film X" });
+
+    const [film] = (await dbGetMember(ada))?.films ?? [];
+
+    expect(film).toMatchObject({ thisWeek: 25, awardsThisWeek: 15 });
   });
 
   it("orders films by points desc, nulls last, then title", async () => {

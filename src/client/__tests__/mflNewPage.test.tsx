@@ -46,6 +46,7 @@ const row = (
   currentTotal: null,
   currentRank: null,
   currentBoxOffice: null,
+  currentAwards: null,
   ...split,
 });
 
@@ -234,11 +235,11 @@ describe("MflNewPage", () => {
           rows: [
             row(1, 1, "Ada", 100, 2, {
               boxOffice: 40, awards: 60, thisWeek: 0,
-              currentTotal: 100, currentRank: 2, currentBoxOffice: 40,
+              currentTotal: 100, currentRank: 2, currentBoxOffice: 40, currentAwards: 60,
             }),
             row(2, 2, "Bo", 95, null, {
               boxOffice: 50, awards: 45, thisWeek: 10,
-              currentTotal: 105, currentRank: 1, currentBoxOffice: 60,
+              currentTotal: 105, currentRank: 1, currentBoxOffice: 60, currentAwards: 45,
             }),
           ],
         }),
@@ -259,17 +260,36 @@ describe("MflNewPage", () => {
       ).toBeInTheDocument();
     });
 
+    it("current mode splits awards with currentAwards", () => {
+      renderPage(
+        standings({
+          ...withBoxOffice(),
+          rows: [
+            row(1, 1, "Ada", 100, null, {
+              boxOffice: 40, awards: 60, thisWeek: 20,
+              currentTotal: 120, currentRank: 1, currentBoxOffice: 45, currentAwards: 75,
+            }),
+          ],
+        }),
+      );
+      fireEvent.click(screen.getByRole("radio", { name: "Including this week" }));
+
+      expect(
+        screen.getByRole("img", { name: "Box office: 45 points, awards: 75 points" }),
+      ).toBeInTheDocument();
+    });
+
     const twoModes = () =>
       standings({
         ...withBoxOffice(),
         rows: [
           row(1, 1, "Ada", 100, -1, {
             boxOffice: 40, awards: 60, thisWeek: 0,
-            currentTotal: 100, currentRank: 2, currentBoxOffice: 40,
+            currentTotal: 100, currentRank: 2, currentBoxOffice: 40, currentAwards: 60,
           }),
           row(2, 2, "Bo", 95, 3, {
             boxOffice: 50, awards: 45, thisWeek: 10,
-            currentTotal: 105, currentRank: 1, currentBoxOffice: 60,
+            currentTotal: 105, currentRank: 1, currentBoxOffice: 60, currentAwards: 45,
           }),
         ],
       });

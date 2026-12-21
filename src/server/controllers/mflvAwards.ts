@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 
 import { MFL_SEASON, normCategory } from "../../shared/utilities";
 import { db } from "../db";
-import { todayEt } from "./mflvBoxOffice";
+import { type BoxOfficeWindow, splitTitles, todayEt } from "./mflvBoxOffice";
 
 export interface AwardLine {
   eventId: number;
@@ -124,3 +124,23 @@ export const awardGain = (slugs: string[], w: AwardsWindow): number =>
   [...new Set(slugs)]
     .flatMap((slug) => w.byFilm.get(slug) ?? [])
     .reduce((total, l) => (l.announcedOn > w.cutoff ? total + l.points : total), 0);
+
+/** splitTitles with the films' award gain added to thisWeek, plus its two parts.
+ * All null without a box-office window. */
+export function splitWithAwards(
+  titles: string[],
+  slugs: string[],
+  official: number | null,
+  bo: BoxOfficeWindow | null,
+  aw: AwardsWindow | null,
+) {
+  const split = splitTitles(titles, official, bo);
+  if (split.thisWeek === null) return { ...split, boxOfficeThisWeek: null, awardsThisWeek: null };
+  const gain = aw ? awardGain(slugs, aw) : 0;
+  return {
+    ...split,
+    thisWeek: split.thisWeek + gain,
+    boxOfficeThisWeek: split.thisWeek,
+    awardsThisWeek: gain,
+  };
+}

@@ -20,6 +20,7 @@ const mockFilm: MFLNewFilmDetail = {
   boxOffice: { atCutoff: null, now: null },
   split: null,
   thisWeek: null,
+  awardsThisWeek: null,
   owners: [],
 };
 

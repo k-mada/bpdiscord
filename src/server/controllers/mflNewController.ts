@@ -2,7 +2,8 @@ import { Request, Response } from "express";
 import { desc, eq, sql, type SQL } from "drizzle-orm";
 import { db } from "../db";
 import { mflvSnapshots, type MflvSnapshot } from "../db/schema";
-import { dbBoxOfficeWindow, scoreCutoff, splitTitles } from "./mflvBoxOffice";
+import { dbBoxOfficeWindow, scoreCutoff, updateDay } from "./mflvBoxOffice";
+import { dbAwardsWindow, splitWithAwards } from "./mflvAwards";
 
 export const MFL_LEAGUE_NAME = "bigpicdiscord";
 
@@ -28,13 +29,14 @@ export interface LeagueStandings {
     /** Box-office part of officialTotal at the cutoff, clamped to it. */
     boxOffice: number | null;
     awards: number | null;
-    /** Box-office points gained since the cutoff. */
+    /** Box-office points gained since the cutoff plus award points announced after the update day. */
     thisWeek: number | null;
     /** officialTotal plus thisWeek; the current* fields are null with the split. */
     currentTotal: number | null;
     /** Rank by currentTotal; ties share a rank. */
     currentRank: number | null;
     currentBoxOffice: number | null;
+    currentAwards: number | null;
   }>;
 }
 
@@ -59,12 +61,18 @@ async function leagueRanks(snapshotId: number) {
     display_name: string;
     score: number;
     films: string[];
+    slugs: string[];
   }>(sql`
     SELECT rank() OVER (ORDER BY score DESC)::int AS rank,
            player_id,
            display_name,
            score,
-           (SELECT films FROM mflv_players p WHERE p.id = player_id) AS films
+           (SELECT films FROM mflv_players p WHERE p.id = player_id) AS films,
+           (SELECT coalesce(array_agg(m.film_slug), '{}')
+            FROM mflv_players p
+            CROSS JOIN LATERAL unnest(p.films) AS f(title)
+            JOIN "MFLFilms" m ON coalesce(m.vulture_title, m.title) = f.title
+            WHERE p.id = player_id) AS slugs
     FROM mflv_snapshot_players
     WHERE snapshot_id = ${snapshotId} AND ${IN_LEAGUE}
     ORDER BY rank, display_name
@@ -75,6 +83,7 @@ async function leagueRanks(snapshotId: number) {
     displayName: r.display_name,
     officialTotal: Number(r.score),
     films: r.films,
+    slugs: r.slugs,
   }));
 }
 
@@ -97,6 +106,8 @@ async function previousLeagueUpdate(latestId: number): Promise<number | null> {
   return row ? Number(row.id) : null;
 }
 
+const plus = (a: number | null, b: number | null) => (a === null || b === null ? null : a + b);
+
 function withCurrentRank<R extends { currentTotal: number | null }>(rows: R[]) {
   const totals = rows.map((r) => r.currentTotal);
   return rows.map((r) => {
@@ -114,10 +125,11 @@ export async function dbGetLeagueStandings(): Promise<LeagueStandings> {
   }
 
   const cutoff = scoreCutoff(latest);
-  const [rows, previousRows, window] = await Promise.all([
+  const [rows, previousRows, window, awardsWindow] = await Promise.all([
     leagueRanks(latest.id),
     previousLeagueUpdate(latest.id).then((id) => (id === null ? [] : leagueRanks(id))),
     dbBoxOfficeWindow(cutoff),
+    dbAwardsWindow(updateDay(latest)),
   ]);
   const previousRank = new Map(previousRows.map((r) => [r.playerId, r.rank]));
 
@@ -132,18 +144,20 @@ export async function dbGetLeagueStandings(): Promise<LeagueStandings> {
     },
     boxOfficeThrough: window?.through ?? null,
     rows: withCurrentRank(
-      rows.map(({ films, ...r }) => {
+      rows.map(({ films, slugs, ...r }) => {
         const before = previousRank.get(r.playerId);
         const movement = before === undefined ? null : before - r.rank;
-        const { boxOffice, awards, thisWeek } = splitTitles(films, r.officialTotal, window);
+        const { boxOffice, awards, thisWeek, boxOfficeThisWeek, awardsThisWeek } =
+          splitWithAwards(films, slugs, r.officialTotal, window, awardsWindow);
         return {
           ...r,
           movement,
           boxOffice,
           awards,
           thisWeek,
-          currentTotal: thisWeek === null ? null : r.officialTotal + thisWeek,
-          currentBoxOffice: thisWeek === null || boxOffice === null ? null : boxOffice + thisWeek,
+          currentTotal: plus(r.officialTotal, thisWeek),
+          currentBoxOffice: plus(boxOffice, boxOfficeThisWeek),
+          currentAwards: plus(awards, awardsThisWeek),
         };
       }),
     ),

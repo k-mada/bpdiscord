@@ -5,7 +5,8 @@ import { db } from "../db";
 import { mflFilms } from "../db/schema";
 import type { MflvSnapshot } from "../db/schema";
 import { IN_LEAGUE, dbLatestCompleteSnapshot } from "./mflNewController";
-import { type FilmBoxOffice, dbBoxOfficeWindow, scoreCutoff, splitTitles } from "./mflvBoxOffice";
+import { type FilmBoxOffice, dbBoxOfficeWindow, scoreCutoff, updateDay } from "./mflvBoxOffice";
+import { dbAwardsWindow, splitWithAwards } from "./mflvAwards";
 
 interface BoxOfficeFigures {
   gross: number;
@@ -30,7 +31,9 @@ export interface FilmDetail {
   };
   /** Null before box office reaches the cutoff. */
   split: { boxOffice: number; awards: number | null } | null;
+  /** Box-office gain plus award points announced after the update day. */
   thisWeek: number | null;
+  awardsThisWeek: number | null;
   /** League members who own the film in the latest snapshot, by name. */
   owners: Array<{ playerId: number; displayName: string }>;
 }
@@ -84,14 +87,17 @@ export async function dbGetFilm(filmSlug: string): Promise<FilmDetail | null> {
   const snapshot = latest
     ? { id: latest.id, vultureUpdatedOn: latest.vultureUpdatedOn, scoreCutoff: scoreCutoff(latest) }
     : null;
-  const [{ owners, owned, official }, window] = await Promise.all([
+  const [{ owners, owned, official }, window, awardsWindow] = await Promise.all([
     latest ? ownership(latest, vultureTitle) : NOT_OWNED,
     snapshot ? dbBoxOfficeWindow(snapshot.scoreCutoff) : null,
+    latest ? dbAwardsWindow(updateDay(latest)) : null,
   ]);
-  const { boxOffice, awards, thisWeek } = splitTitles(
+  const { boxOffice, awards, thisWeek, awardsThisWeek } = splitWithAwards(
     [vultureTitle],
+    [film.filmSlug],
     official,
     owned ? window : null,
+    awardsWindow,
   );
   const now = window?.atThrough.get(vultureTitle);
 
@@ -111,6 +117,7 @@ export async function dbGetFilm(filmSlug: string): Promise<FilmDetail | null> {
     },
     split: boxOffice === null ? null : { boxOffice, awards },
     thisWeek,
+    awardsThisWeek,
     owners,
   };
 }
