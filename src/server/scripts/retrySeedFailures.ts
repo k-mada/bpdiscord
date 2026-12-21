@@ -1,8 +1,9 @@
 import "dotenv/config";
 import * as fs from "fs";
-import { ensureMovieWithCast } from "../controllers/graphController";
+import { ensureMovieWithCast, setTmdbTimeout } from "../controllers/graphController";
 import { describeError } from "../db/utils";
 import {
+  BATCH_TMDB_TIMEOUT_MS,
   FAILURES_PATH,
   FailureRecord,
   FilmFailureRecord,
@@ -286,6 +287,7 @@ async function main(): Promise<void> {
   }
 
   const args = parseArgs(process.argv.slice(2));
+  setTmdbTimeout(BATCH_TMDB_TIMEOUT_MS);
 
   console.log(`Target DB: ${getDbHost()}`);
 

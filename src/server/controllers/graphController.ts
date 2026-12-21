@@ -33,6 +33,13 @@ const TMDB_BASE_URL = "https://api.themoviedb.org/3";
 const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p";
 
 let tmdbClient: AxiosInstance | null = null;
+let tmdbTimeoutMs = 5_000;
+
+/** Batch scripts can wait longer per call than a page request should. */
+export function setTmdbTimeout(ms: number): void {
+  tmdbTimeoutMs = ms;
+  tmdbClient = null;
+}
 
 const getTmdbClient = (): AxiosInstance => {
   if (tmdbClient) return tmdbClient;
@@ -43,7 +50,7 @@ const getTmdbClient = (): AxiosInstance => {
   tmdbClient = axios.create({
     baseURL: TMDB_BASE_URL,
     headers: { Authorization: `Bearer ${token}` },
-    timeout: 5_000,
+    timeout: tmdbTimeoutMs,
   });
   return tmdbClient;
 };

@@ -10,6 +10,7 @@ import { agActedIn, agActors, agFilms } from "../db/schema";
 import {
   ensureActor,
   ensureMovieWithCast,
+  setTmdbTimeout,
 } from "../controllers/graphController";
 
 const TMDB_BASE = "https://api.themoviedb.org/3";
@@ -91,8 +92,11 @@ type PopularResult = {
   total_pages: number;
 };
 
-// Retries 429/5xx, honoring `Retry-After` when present and falling back to
-// capped exponential backoff. Everything else propagates immediately.
+/** TMDB timeout for batch scripts; the site's request path keeps its shorter default. */
+export const BATCH_TMDB_TIMEOUT_MS = 20_000;
+
+// Retries 429/5xx and transport failures (timeouts, resets), honoring
+// `Retry-After` when present. Everything else propagates immediately.
 export async function withTmdbRetry<T>(
   fn: () => Promise<T>,
   attempts = TMDB_RETRY_ATTEMPTS,
@@ -106,7 +110,9 @@ export async function withTmdbRetry<T>(
       if (err instanceof AxiosError) {
         const status = err.response?.status;
         const retryable =
-          status === 429 || (status !== undefined && status >= 500);
+          status === undefined
+            ? err.code !== AxiosError.ERR_CANCELED
+            : status === 429 || status >= 500;
         if (retryable && attempt < attempts - 1) {
           const retryAfterRaw = err.response?.headers?.["retry-after"];
           const retryAfter = Number(retryAfterRaw);
@@ -140,7 +146,7 @@ async function fetchPopularActorIds(
         {
           headers: { Authorization: `Bearer ${token}` },
           params: { page },
-          timeout: 10_000,
+          timeout: BATCH_TMDB_TIMEOUT_MS,
         },
       );
       return resp.data;
@@ -411,6 +417,7 @@ async function main(): Promise<void> {
   }
 
   const args = parseArgs(process.argv.slice(2));
+  setTmdbTimeout(BATCH_TMDB_TIMEOUT_MS);
 
   console.log(`Target DB:   ${getDbHost()}`);
   console.log(`Limit:       ${args.limit}`);
