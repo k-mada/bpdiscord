@@ -38,12 +38,11 @@
   - **Film.** Match `coalesce("MFLFilms".award_title, title)` against `film_title` (the display text) or `film_link` (the link target with a trailing ` (… film)` removed). The match ignores case. `award_title` works like `bom_title`.
 - **Each nominee row scores**, so two nominees from one film in one category score twice, as #338 does. Task G1's mismatch list proves or disproves this against Vulture. Cost if wrong: count distinct `(event, category, film)` instead, a one-line change in `awardPointsAt`.
 - **A winners event scores only the bold rows. A nominations event scores every row on the same page.** One Wikipedia page feeds both events, and `kind` selects the rows.
-- **Gains are dated by `announced_on`.**
-  - An event with `cutoff < announced_on <= today (ET)` counts in "This week".
-  - An event with `announced_on <= cutoff` is part of Vulture's official number. It is never added again.
-  - An event announced late in the day and posted to Wikipedia the next day still has its own `announced_on`.
+- **Award gains are dated by `announced_on` against the update day, not the box-office cutoff.** The award window starts at `updateDay(snapshot)` (`vulture_updated_on`, else `captured_at` in ET):
+  - An event with `updateDay < announced_on <= today (ET)` counts in "This week".
+  - An event with `announced_on <= updateDay` is treated as part of Vulture's official number. Starting the window at the box-office Sunday would count an award announced between that Sunday and the update twice (GG nominations on Mon Dec 7, before the Dec 11 update).
+  - Cost if wrong: an award announced on the update day after Vulture scored shows in neither number until the next update. G1's mismatch list checks this.
 - **The official split stays as M3 defines it** (`awards = official − clamped box office`). Derived awards at the cutoff are used only for the G1 mismatch flag.
-- **An event on the cutoff day is part of the official number** (`announced_on <= cutoff`). This covers a Sunday-night ceremony such as Critics' Choice on 2027-01-03. That is unverified: G1's mismatch list shows whether Vulture counts it the following week. Cost if wrong: change `<=` to `<` in two places.
 - **Metacritic (2027-01-04) and Letterboxd (2027-03-01) points are out of scope.** They are critics and audience points, not awards. File a follow-up issue **at P1**. After the first Vulture update that includes the Jan 4 score (about Jan 8), `official − box office` also holds critics points. G1's `mismatch` then flags nearly every film, and the split bar shows critics points as awards.
 
 ## Global Constraints
@@ -324,9 +323,9 @@ E1 and E2 together pass the PR size limit (~15 files). Ship E1 as its own PR (`f
   - Load the categories of those events.
   - Assign points in TS: an exact `normCategory` match on the label or any `wiki_categories` alias first, then `'*'` (`via: "catchAll"`), else `points: 0, via: "none"`.
 - `awardPointsAt(lines: AwardLine[], date: string): number`: the sum of `points` where `announcedOn <= date`.
-- `interface AwardsWindow { cutoff: string; today: string; byFilm: Map<string, AwardLine[]> }`
-- `dbAwardsWindow(cutoff: string): Promise<AwardsWindow>`. `today` comes from a new exported `todayEt(): string` in `mflvBoxOffice.ts`, built on its existing `etDate` formatter (do not make a second one).
-- `awardGain(slugs: string[], w: AwardsWindow): number`: points from events with `cutoff < announcedOn <= today`.
+- `interface AwardsWindow { cutoff: string; byFilm: Map<string, AwardLine[]> }` (lines through today)
+- `dbAwardsWindow(cutoff: string, today = todayEt()): Promise<AwardsWindow>`. `todayEt(): string` and `updateDay(s): string` are exported from `mflvBoxOffice.ts`, built on its existing `etDate` formatter. Callers pass `updateDay(latest)` as the award cutoff (see Decisions).
+- `awardGain(slugs: string[], w: AwardsWindow): number`: points from events with `cutoff < announcedOn` (the lines already stop at today). Repeated slugs count once.
 
 - [ ] **Step 1: Write failing tests:**
   - `normCategory`:
@@ -360,7 +359,7 @@ E1 and E2 together pass the PR size limit (~15 files). Ship E1 as its own PR (`f
 - Test: `src/server/__tests__/mflNewController.test.ts`, `mflNewMembersController.test.ts`, `mflNewFilmsController.test.ts`
 
 **Interfaces:**
-- Consumes: E1 `dbAwardsWindow`, `awardGain`; M3 `splitTitles`, `dbBoxOfficeWindow`.
+- Consumes: E1 `dbAwardsWindow`, `awardGain`, `updateDay`; M3 `splitTitles`, `dbBoxOfficeWindow`.
 - Produces:
   - **Per standings row:** `thisWeek` = box-office gain + `awardGain`. Add the new field `currentAwards = awards + awardGain`. `currentTotal = officialTotal + thisWeek` and `currentRank` keep their meaning.
   - **Per roster film and per film payload:** `thisWeek` includes that film's award gain. Add `awardsThisWeek: number | null`.
@@ -368,8 +367,8 @@ E1 and E2 together pass the PR size limit (~15 files). Ship E1 as its own PR (`f
   - Roster titles map to slugs through the existing `MFLFilms` join, so `awardGain` takes slugs. Compute the title → slug map once per request.
 
 - [ ] **Step 1: Write failing tests:**
-  - `"current total adds award points announced after the cutoff"`: Bo has official 100, box-office gain 5, and an owned film with a 15-point nomination the day after the cutoff. Expect `thisWeek` 20, `currentTotal` 120, `currentAwards = awards + 15`.
-  - `"an award announced on the cutoff day does not count again"`.
+  - `"current total adds award points announced after the update day"`: Bo has official 100, box-office gain 5, and an owned film with a 15-point nomination the day after the update day. Expect `thisWeek` 20, `currentTotal` 120, `currentAwards = awards + 15`.
+  - `"an award announced between the box-office cutoff and the update day does not count again"`.
   - `"award gains rerank current"`: two members tied on official; the one with the award gain gets `currentRank` 1.
   - Member and film: `"a film's thisWeek includes its award gain"`.
 - [ ] **Step 2:** Run. Expected: FAIL.
@@ -438,7 +437,7 @@ E1 and E2 together pass the PR size limit (~15 files). Ship E1 as its own PR (`f
 - `unscoredCategories`: result categories that hold an `MFLFilms` film and scored `via: "none"`, or `via: "catchAll"` in an event that also has named labels. One row per `(event, category)`. A catch-all can hide a missed label (Actor Awards "Male Actor in a Leading Role" scoring 5, not 20), so the admin must see it.
 - `unmatchedFilms`: distinct result `film_title` values matching no `MFLFilms` row, **only in categories that score** (by label or catch-all), so TV categories and unscored categories stay out. Ordered by event count descending, at most 50.
 - `duplicateManual`: a `manual` row with the same event, `normCategory` and film as a `wikipedia` row. It double counts once Wikipedia catches up.
-- `mismatch`: owned films where `|awardPointsAt(lines, cutoff) − awards| > 2`, largest gap first. `awards` is the M3 split (`official − clamped box office`). The 2-point tolerance absorbs BOM estimate drift (M3 finding 3).
+- `mismatch`: owned films where `|awardPointsAt(lines, updateDay(latest)) − awards| > 2`, largest gap first. `awards` is the M3 split (`official − clamped box office`). The 2-point tolerance absorbs BOM estimate drift (M3 finding 3).
 - Admin page hint: "Fix in Studio: add mflv_award_results rows (source manual), add a wiki_categories alias, set award_title, or add a mflv_award_suppressions row."
 
 - [ ] **Step 1: Write failing tests:**

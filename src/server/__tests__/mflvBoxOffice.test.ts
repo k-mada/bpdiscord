@@ -11,6 +11,7 @@ import {
   dbBoxOfficeWindow,
   scoreCutoff,
   splitOfficial,
+  updateDay,
 } from "../controllers/mflvBoxOffice";
 import { seedDaily, seedOverride, seedRelease, seedWeekendTop } from "./helpers/bomSeed";
 
@@ -32,6 +33,11 @@ describe("mflvBoxOffice", () => {
   const dbBoxOfficeAt = (date: string) => dbBoxOfficeAtRules(date, rules);
   beforeEach(cleanDatabase);
   afterAll(closeDatabase);
+
+  it("updateDay is Vulture's update day, else captured_at in New York", () => {
+    expect(updateDay(at("2026-12-11"))).toBe("2026-12-11");
+    expect(updateDay(at(null, "2026-12-12T03:00:00Z"))).toBe("2026-12-11");
+  });
 
   it("boxOfficePoints matches Vulture for Hunger Games", () => {
     expect(boxOfficePoints(231_195_915, 2, rules)).toBe(401);
