@@ -13,7 +13,7 @@ import {
   userDiaryEntries,
   users,
 } from "../db/schema";
-import { ensureActor, ensureMovieWithCast } from "../controllers/graphController";
+import { ensureActor, ensureMovieWithCast, setTmdbTimeout } from "../controllers/graphController";
 import { enrichOne, parseArgs, planEnrichment } from "../scripts/enrichFilms";
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
 
@@ -320,6 +320,17 @@ describe("film enrichment", () => {
   });
 
   describe("enrichOne", () => {
+    it("uses the timeout a batch script sets, not the request path's", async () => {
+      setTmdbTimeout(20_000);
+      try {
+        tmdbGet.mockResolvedValueOnce({ data: movieResponse() });
+        await enrichOne(FILM);
+        expect(vi.mocked(axios.create).mock.lastCall?.[0]).toMatchObject({ timeout: 20_000 });
+      } finally {
+        setTmdbTimeout(5_000);
+      }
+    });
+
     const missingIds = async () =>
       (await db.select().from(tmdbMissingMovies)).map((r) => r.tmdbId);
 

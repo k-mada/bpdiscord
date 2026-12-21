@@ -6,8 +6,10 @@ import { tmdbMissingMovies } from "../db/schema";
 import {
   TmdbNotFoundError,
   ensureMovieWithCast,
+  setTmdbTimeout,
 } from "../controllers/graphController";
 import {
+  BATCH_TMDB_TIMEOUT_MS,
   LiveRenderer,
   confirm,
   getDbHost,
@@ -134,6 +136,7 @@ async function main(): Promise<void> {
     process.exit(1);
   }
   const args = parseArgs(process.argv.slice(2));
+  setTmdbTimeout(BATCH_TMDB_TIMEOUT_MS);
 
   console.log(`Target DB:   ${getDbHost()}`);
   console.log(`Diary year:  ${args.year}`);
