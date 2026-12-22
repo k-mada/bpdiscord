@@ -314,6 +314,16 @@ describe("film enrichment", () => {
       expect((await planEnrichment(2026, { retryMissing: true })).tmdbIds).toEqual([FILM]);
     });
 
+    it("keeps a slug that is only digits apart from the film with that TMDB id", async () => {
+      await db.insert(userDiaryEntries).values({
+        viewingId: 9,
+        lbusername: "member",
+        filmSlug: String(FILM),
+        watchedOn: "2026-06-01",
+      });
+      expect(await planEnrichment(2026)).toMatchObject({ tmdbIds: [FILM], noTmdbId: 3 });
+    });
+
     it("includes films with no ag_films row yet", async () => {
       expect((await planEnrichment(2025)).tmdbIds).toEqual([920004]);
     });

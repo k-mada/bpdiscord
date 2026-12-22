@@ -204,4 +204,11 @@ describe("describeError", () => {
     expect(describeError(wrapped)).toBe("deadlock detected (40P01)");
     expect(describeError(new Error("plain"))).toBe("plain");
   });
+
+  it("keeps the outer message when the cause has none", () => {
+    const refused = Object.assign(new AggregateError([], ""), { code: "ECONNREFUSED" });
+    const wrapped = new Error("connect failed: GET /movie/550", { cause: refused });
+
+    expect(describeError(wrapped)).toBe("connect failed: GET /movie/550 (ECONNREFUSED)");
+  });
 });

@@ -84,7 +84,7 @@ export async function planEnrichment(
     details_fetched: boolean | null;
     missing: boolean;
   }>(sql`
-    SELECT DISTINCT ON (coalesce(f.tmdb_id::text, de.film_slug))
+    SELECT DISTINCT ON (f.tmdb_id, CASE WHEN f.tmdb_id IS NULL THEN de.film_slug END)
       f.tmdb_id, a.details_fetched, m.tmdb_id IS NOT NULL AS missing
     FROM user_diary_entries de
     JOIN "Users" u ON u.lbusername = de.lbusername AND u.is_discord

@@ -97,6 +97,15 @@ type PopularResult = {
 /** TMDB timeout for batch scripts; the site's request path keeps its shorter default. */
 export const BATCH_TMDB_TIMEOUT_MS = 20_000;
 
+const TRANSPORT_ERROR_CODES = new Set<string>([
+  AxiosError.ECONNABORTED,
+  AxiosError.ETIMEDOUT,
+  AxiosError.ERR_NETWORK,
+  "ECONNRESET",
+  "ECONNREFUSED",
+  "EAI_AGAIN",
+]);
+
 // Retries 429/5xx and transport failures (timeouts, resets), honoring
 // `Retry-After` when present. Everything else propagates immediately.
 export async function withTmdbRetry<T>(
@@ -113,7 +122,7 @@ export async function withTmdbRetry<T>(
         const status = err.response?.status;
         const retryable =
           status === undefined
-            ? err.code !== AxiosError.ERR_CANCELED
+            ? TRANSPORT_ERROR_CODES.has(err.code ?? "")
             : status === 429 || status >= 500;
         if (retryable && attempt < attempts - 1) {
           const retryAfterRaw = err.response?.headers?.["retry-after"];
@@ -317,7 +326,7 @@ export async function seedOneActor(
     for (const film of films) {
       if (film.castFullyFetched) continue;
       try {
-        await withTmdbRetry(() => ensureMovieWithCast(film.tmdbId));
+        await withTmdbRetry(() => ensureMovieWithCast(film.tmdbId, { fallbackToCache: false }));
       } catch (err) {
         // Non-fatal — the actor still counts as a success. attempts=1 because
         // this is the first time the film itself has been tried.

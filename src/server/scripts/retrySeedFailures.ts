@@ -262,7 +262,7 @@ async function retryFilmFailures(concurrency: number): Promise<void> {
   await runWithConcurrency(toRetry, concurrency, async (film) => {
     renderer.setCurrentLabel(`Hydrating film ${film.filmId}`);
     try {
-      await withTmdbRetry(() => ensureMovieWithCast(film.filmId));
+      await withTmdbRetry(() => ensureMovieWithCast(film.filmId, { fallbackToCache: false }));
       state.resolvedFilmIds.add(film.filmId);
       renderer.recordSuccess();
     } catch (err) {

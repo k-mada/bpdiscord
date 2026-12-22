@@ -21,7 +21,14 @@ describe("withTmdbRetry", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it.each([AxiosError.ECONNABORTED, AxiosError.ETIMEDOUT, "ECONNRESET", AxiosError.ERR_NETWORK])(
+  it.each([
+    AxiosError.ECONNABORTED,
+    AxiosError.ETIMEDOUT,
+    "ECONNRESET",
+    "ECONNREFUSED",
+    "EAI_AGAIN",
+    AxiosError.ERR_NETWORK,
+  ])(
     "retries a %s, which carries no HTTP response",
     async (code) => {
       const fn = vi.fn().mockRejectedValueOnce(transportError(code)).mockResolvedValueOnce("ok");
@@ -46,6 +53,7 @@ describe("withTmdbRetry", () => {
     ["a 400", httpError(400)],
     ["a TMDB 404", new TmdbNotFoundError("TMDB resource not found: /movie/1")],
     ["a cancelled request", transportError(AxiosError.ERR_CANCELED)],
+    ["a bad request config", transportError(AxiosError.ERR_INVALID_URL)],
     ["a non-HTTP error", new Error("deadlock detected")],
   ])("does not retry %s", async (_label, error) => {
     const fn = vi.fn().mockRejectedValue(error);
