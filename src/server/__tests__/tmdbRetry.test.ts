@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AxiosError } from "axios";
 import { TmdbNotFoundError } from "../controllers/graphController";
-import { withTmdbRetry } from "../scripts/seedActorGraph";
+import { getDbHost, withTmdbRetry } from "../scripts/seedActorGraph";
 
 const transportError = (code: string) => new AxiosError(`failed: ${code}`, code);
 
@@ -60,5 +60,18 @@ describe("withTmdbRetry", () => {
 
     expect(await run(fn)).toEqual({ error: last });
     expect(fn).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe("getDbHost", () => {
+  const original = process.env.DATABASE_URL;
+  afterEach(() => {
+    process.env.DATABASE_URL = original;
+  });
+
+  it("names the pooler user, which picks the project, and drops the password", () => {
+    process.env.DATABASE_URL =
+      "postgresql://postgres.abcref:s3cret@aws-0-us-west-1.pooler.supabase.com:6543/postgres";
+    expect(getDbHost()).toBe("postgres.abcref@aws-0-us-west-1.pooler.supabase.com:6543");
   });
 });

@@ -21,14 +21,16 @@ const SPINNER_FRAMES = ["|", "/", "-", "\\"];
 export const FAILURES_PATH = path.resolve(__dirname, "..", "..", "..", "seed-failures.json");
 
 // Shown before the confirmation prompt so the user notices a .env pointing at
-// prod when they meant staging. Credentials are stripped.
+// prod when they meant staging. The password is stripped.
 export function getDbHost(): string {
   const url = process.env.DATABASE_URL;
   if (!url) return "(DATABASE_URL not set)";
   try {
     const parsed = new URL(url);
     const port = parsed.port ? `:${parsed.port}` : "";
-    return `${parsed.hostname}${port}`;
+    // A shared pooler host serves every project in a region; the user names it.
+    const user = parsed.username ? `${decodeURIComponent(parsed.username)}@` : "";
+    return `${user}${parsed.hostname}${port}`;
   } catch {
     return "(unparseable DATABASE_URL)";
   }

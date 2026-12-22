@@ -2,7 +2,7 @@ import "dotenv/config";
 import { eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { describeError } from "../db/utils";
-import { tmdbMissingMovies } from "../db/schema";
+import { agFilms, tmdbMissingMovies } from "../db/schema";
 import {
   TmdbNotFoundError,
   ensureMovieWithCast,
@@ -111,8 +111,9 @@ export async function planEnrichment(
  * (and cleared again once the id resolves), so later runs skip it.
  */
 export async function enrichOne(tmdbId: number): Promise<"enriched" | "not_on_tmdb"> {
+  let returned;
   try {
-    await withTmdbRetry(() =>
+    returned = await withTmdbRetry(() =>
       ensureMovieWithCast(tmdbId, { fallbackToCache: false }),
     );
   } catch (err) {
@@ -126,8 +127,27 @@ export async function enrichOne(tmdbId: number): Promise<"enriched" | "not_on_tm
       });
     return "not_on_tmdb";
   }
+  await assertStored(tmdbId, returned);
   await db.delete(tmdbMissingMovies).where(eq(tmdbMissingMovies.tmdbId, tmdbId));
   return "enriched";
+}
+
+/**
+ * Re-reads the row after a write, so a run can never count a film as enriched
+ * when the database does not show it.
+ */
+async function assertStored(
+  tmdbId: number,
+  returned: { detailsFetched: boolean; fetchedAt: Date | null } | null,
+): Promise<void> {
+  const [row] = await db
+    .select({ detailsFetched: agFilms.detailsFetched, fetchedAt: agFilms.fetchedAt })
+    .from(agFilms)
+    .where(eq(agFilms.tmdbId, tmdbId));
+  if (row?.detailsFetched) return;
+  const describe = (r: typeof row | null | undefined) =>
+    r ? `details_fetched=${r.detailsFetched} fetched_at=${r.fetchedAt?.toISOString()}` : "no row";
+  throw new Error(`write did not persist: returned ${describe(returned)}; stored ${describe(row)}`);
 }
 
 async function main(): Promise<void> {
