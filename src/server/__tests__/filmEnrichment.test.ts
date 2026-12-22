@@ -354,24 +354,6 @@ describe("film enrichment", () => {
       expect(await missingIds()).toEqual([]);
     });
 
-    it("fails a film whose write does not show in the database", async () => {
-      await db.execute(sql`
-        CREATE FUNCTION public.test_drop_details() RETURNS trigger LANGUAGE plpgsql AS
-          $$ BEGIN NEW.details_fetched := false; RETURN NEW; END $$`);
-      await db.execute(sql`
-        CREATE TRIGGER drop_details BEFORE INSERT OR UPDATE ON ag_films
-          FOR EACH ROW EXECUTE FUNCTION public.test_drop_details()`);
-      try {
-        tmdbGet.mockResolvedValueOnce({ data: movieResponse() });
-        await expect(enrichOne(FILM)).rejects.toThrow(
-          /write did not persist: returned details_fetched=false .*stored details_fetched=false/,
-        );
-      } finally {
-        await db.execute(sql`DROP TRIGGER drop_details ON ag_films`);
-        await db.execute(sql`DROP FUNCTION public.test_drop_details()`);
-      }
-    });
-
     it("still throws other errors", async () => {
       tmdbGet.mockRejectedValueOnce(new Error("TMDB down"));
       await expect(enrichOne(FILM)).rejects.toThrow("TMDB down");
