@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import axios, { AxiosError, AxiosInstance } from "axios";
-import { and, desc, eq, notInArray, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { agActors, agFilms, agActedIn, agFilmDirectors } from "../db/schema";
 import { ApiResponse } from "../../shared/types";
@@ -528,14 +528,7 @@ async function ensureMovieWithCastImpl(
       })
       .returning();
 
-    await tx
-      .delete(agFilmDirectors)
-      .where(
-        and(
-          eq(agFilmDirectors.movieTmdbId, movie.id),
-          notInArray(agFilmDirectors.personTmdbId, directors.map((d) => d.id)),
-        ),
-      );
+    await tx.delete(agFilmDirectors).where(eq(agFilmDirectors.movieTmdbId, movie.id));
     if (directors.length > 0) {
       await tx
         .insert(agFilmDirectors)

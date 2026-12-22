@@ -1,10 +1,10 @@
 import "dotenv/config";
 import * as fs from "fs";
 import * as path from "path";
-import * as readline from "readline";
 import axios from "axios";
 import { sql, TransactionRollbackError } from "drizzle-orm";
 import { db, dbClient } from "../db";
+import { confirm, getDbHost } from "./seedActorGraph";
 
 // Resolved relative to this file's source location so the failures file lands
 // at repo root regardless of the cwd `yarn backfill:film-years` runs from.
@@ -67,35 +67,6 @@ function parseArgs(argv: string[]): Args {
   return args;
 }
 
-function getDbHost(): string {
-  const url = process.env.DATABASE_URL;
-  if (!url) return "(DATABASE_URL not set)";
-  try {
-    const parsed = new URL(url);
-    return `${parsed.hostname}${parsed.port ? `:${parsed.port}` : ""}`;
-  } catch {
-    return "(invalid DATABASE_URL)";
-  }
-}
-
-async function confirm(message: string): Promise<boolean> {
-  if (!process.stdin.isTTY) {
-    console.error(
-      "Non-interactive shell — confirmation prompt requires a TTY. Aborting.",
-    );
-    return false;
-  }
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-  });
-  const answer = await new Promise<string>((resolve) =>
-    rl.question(message, resolve),
-  );
-  rl.close();
-  return /^y(es)?$/i.test(answer.trim());
-}
-
 // Deletes the file when the list is empty so a "retry until clean" loop
 // terminates without leftover noise.
 function writeOrDeleteFailures(failures: FailureRecord[]): void {
@@ -118,14 +89,13 @@ function writeOrDeleteFailures(failures: FailureRecord[]): void {
 // Idempotent via the `release_year IS NULL` guard. Deliberately leaves
 // updated_at alone — backfill is bookkeeping, not a content change.
 async function runShortcut(dryRun: boolean): Promise<number> {
-  // `\\d` in the template literal -> `\d` in the SQL sent to Postgres.
   const stmt = sql`
     UPDATE "Films" f
     SET release_year = a.release_year
     FROM ag_films a
     WHERE f.release_year IS NULL
       AND a.release_year IS NOT NULL
-      AND (regexp_match(f.tmdb_link, '/movie/(\\d+)'))[1]::int = a.tmdb_id
+      AND f.tmdb_id = a.tmdb_id
     RETURNING f.film_slug
   `;
 

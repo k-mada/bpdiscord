@@ -340,7 +340,7 @@ describe("film enrichment", () => {
       expect(await missingIds()).toEqual([FILM]);
 
       tmdbGet.mockResolvedValueOnce({ data: movieResponse() });
-      expect(await enrichOne(FILM)).toBe("enriched");
+      expect(await enrichOne(FILM, { retryMissing: true })).toBe("enriched");
       expect(await missingIds()).toEqual([]);
     });
 

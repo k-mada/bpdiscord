@@ -107,10 +107,13 @@ export async function planEnrichment(
 }
 
 /**
- * Fetches one film's TMDB details. A 404 is recorded in tmdb_missing_movies
- * (and cleared again once the id resolves), so later runs skip it.
+ * Fetches one film's TMDB details. A 404 is recorded in tmdb_missing_movies so
+ * later runs skip it; with `retryMissing` a film that now resolves is cleared.
  */
-export async function enrichOne(tmdbId: number): Promise<"enriched" | "not_on_tmdb"> {
+export async function enrichOne(
+  tmdbId: number,
+  { retryMissing = false }: { retryMissing?: boolean } = {},
+): Promise<"enriched" | "not_on_tmdb"> {
   let returned;
   try {
     returned = await withTmdbRetry(() =>
@@ -128,7 +131,9 @@ export async function enrichOne(tmdbId: number): Promise<"enriched" | "not_on_tm
     return "not_on_tmdb";
   }
   await assertStored(tmdbId, returned);
-  await db.delete(tmdbMissingMovies).where(eq(tmdbMissingMovies.tmdbId, tmdbId));
+  if (retryMissing) {
+    await db.delete(tmdbMissingMovies).where(eq(tmdbMissingMovies.tmdbId, tmdbId));
+  }
   return "enriched";
 }
 
@@ -187,7 +192,8 @@ async function main(): Promise<void> {
   await runWithConcurrency(ids, args.concurrency, async (tmdbId) => {
     renderer.setCurrentLabel(`Fetching movie ${tmdbId}`);
     try {
-      if ((await enrichOne(tmdbId)) === "not_on_tmdb") notOnTmdb.push(tmdbId);
+      const outcome = await enrichOne(tmdbId, { retryMissing: args.retryMissing });
+      if (outcome === "not_on_tmdb") notOnTmdb.push(tmdbId);
       renderer.recordSuccess();
     } catch (err) {
       failures.push({ tmdbId, error: describeError(err) });

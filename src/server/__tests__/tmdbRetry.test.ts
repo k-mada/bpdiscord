@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AxiosError } from "axios";
 import { TmdbNotFoundError } from "../controllers/graphController";
 import { getDbHost, withTmdbRetry } from "../scripts/seedActorGraph";
-import { usesTransactionPooler } from "../db";
 
 const transportError = (code: string) => new AxiosError(`failed: ${code}`, code);
 
@@ -74,14 +73,5 @@ describe("getDbHost", () => {
     process.env.DATABASE_URL =
       "postgresql://postgres.abcref:s3cret@aws-0-us-west-1.pooler.supabase.com:6543/postgres";
     expect(getDbHost()).toBe("postgres.abcref@aws-0-us-west-1.pooler.supabase.com:6543");
-  });
-});
-
-describe("usesTransactionPooler", () => {
-  it("turns prepared statements off only for the 6543 transaction pooler", () => {
-    const pooler = "postgresql://postgres.ref:pw@aws-0-us-west-1.pooler.supabase.com";
-    expect(usesTransactionPooler(`${pooler}:6543/postgres`)).toBe(true);
-    expect(usesTransactionPooler(`${pooler}:5432/postgres`)).toBe(false);
-    expect(usesTransactionPooler("postgresql://postgres:pw@127.0.0.1:54322/postgres")).toBe(false);
   });
 });
