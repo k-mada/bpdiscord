@@ -2,7 +2,7 @@ import "dotenv/config";
 import { eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { describeError } from "../db/utils";
-import { tmdbMissingMovies } from "../db/schema";
+import { agFilms, tmdbMissingMovies } from "../db/schema";
 import {
   TmdbNotFoundError,
   ensureMovieWithCast,
@@ -84,7 +84,7 @@ export async function planEnrichment(
     details_fetched: boolean | null;
     missing: boolean;
   }>(sql`
-    SELECT DISTINCT ON (coalesce(f.tmdb_id::text, de.film_slug))
+    SELECT DISTINCT ON (f.tmdb_id, CASE WHEN f.tmdb_id IS NULL THEN de.film_slug END)
       f.tmdb_id, a.details_fetched, m.tmdb_id IS NOT NULL AS missing
     FROM user_diary_entries de
     JOIN "Users" u ON u.lbusername = de.lbusername AND u.is_discord
@@ -107,12 +107,16 @@ export async function planEnrichment(
 }
 
 /**
- * Fetches one film's TMDB details. A 404 is recorded in tmdb_missing_movies
- * (and cleared again once the id resolves), so later runs skip it.
+ * Fetches one film's TMDB details. A 404 is recorded in tmdb_missing_movies so
+ * later runs skip it; with `retryMissing` a film that now resolves is cleared.
  */
-export async function enrichOne(tmdbId: number): Promise<"enriched" | "not_on_tmdb"> {
+export async function enrichOne(
+  tmdbId: number,
+  { retryMissing = false }: { retryMissing?: boolean } = {},
+): Promise<"enriched" | "not_on_tmdb"> {
+  let returned;
   try {
-    await withTmdbRetry(() =>
+    returned = await withTmdbRetry(() =>
       ensureMovieWithCast(tmdbId, { fallbackToCache: false }),
     );
   } catch (err) {
@@ -126,8 +130,29 @@ export async function enrichOne(tmdbId: number): Promise<"enriched" | "not_on_tm
       });
     return "not_on_tmdb";
   }
-  await db.delete(tmdbMissingMovies).where(eq(tmdbMissingMovies.tmdbId, tmdbId));
+  await assertStored(tmdbId, returned);
+  if (retryMissing) {
+    await db.delete(tmdbMissingMovies).where(eq(tmdbMissingMovies.tmdbId, tmdbId));
+  }
   return "enriched";
+}
+
+/**
+ * Re-reads the row after a write, so a run can never count a film as enriched
+ * when the database does not show it.
+ */
+async function assertStored(
+  tmdbId: number,
+  returned: { detailsFetched: boolean; fetchedAt: Date | null } | null,
+): Promise<void> {
+  const [row] = await db
+    .select({ detailsFetched: agFilms.detailsFetched, fetchedAt: agFilms.fetchedAt })
+    .from(agFilms)
+    .where(eq(agFilms.tmdbId, tmdbId));
+  if (row?.detailsFetched) return;
+  const describe = (r: typeof row | null | undefined) =>
+    r ? `details_fetched=${r.detailsFetched} fetched_at=${r.fetchedAt?.toISOString()}` : "no row";
+  throw new Error(`write did not persist: returned ${describe(returned)}; stored ${describe(row)}`);
 }
 
 async function main(): Promise<void> {
@@ -167,7 +192,8 @@ async function main(): Promise<void> {
   await runWithConcurrency(ids, args.concurrency, async (tmdbId) => {
     renderer.setCurrentLabel(`Fetching movie ${tmdbId}`);
     try {
-      if ((await enrichOne(tmdbId)) === "not_on_tmdb") notOnTmdb.push(tmdbId);
+      const outcome = await enrichOne(tmdbId, { retryMissing: args.retryMissing });
+      if (outcome === "not_on_tmdb") notOnTmdb.push(tmdbId);
       renderer.recordSuccess();
     } catch (err) {
       failures.push({ tmdbId, error: describeError(err) });

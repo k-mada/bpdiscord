@@ -120,7 +120,8 @@ export function describeError(err: unknown): string {
   const { cause } = err as { cause?: unknown };
   if (cause instanceof Error) {
     const code = (cause as { code?: unknown }).code;
-    return typeof code === 'string' ? `${cause.message} (${code})` : cause.message;
+    const message = cause.message || err.message;
+    return typeof code === 'string' ? `${message} (${code})` : message;
   }
   return err.message;
 }

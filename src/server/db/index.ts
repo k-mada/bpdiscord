@@ -34,8 +34,9 @@ const client = postgres(databaseUrl, {
   // SSL: required by hosted Supabase, unavailable on the local stack.
   ssl: isTest || isLocalDatabase ? false : "require",
 
-  // Prepare statements for better performance
-  prepare: true,
+  // Supabase's transaction pooler does not support prepared statements, and
+  // a short-lived lambda never reuses one anyway.
+  prepare: false,
 });
 
 export const db = drizzle(client, { schema });

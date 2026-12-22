@@ -314,6 +314,16 @@ describe("film enrichment", () => {
       expect((await planEnrichment(2026, { retryMissing: true })).tmdbIds).toEqual([FILM]);
     });
 
+    it("keeps a slug that is only digits apart from the film with that TMDB id", async () => {
+      await db.insert(userDiaryEntries).values({
+        viewingId: 9,
+        lbusername: "member",
+        filmSlug: String(FILM),
+        watchedOn: "2026-06-01",
+      });
+      expect(await planEnrichment(2026)).toMatchObject({ tmdbIds: [FILM], noTmdbId: 3 });
+    });
+
     it("includes films with no ag_films row yet", async () => {
       expect((await planEnrichment(2025)).tmdbIds).toEqual([920004]);
     });
@@ -340,8 +350,26 @@ describe("film enrichment", () => {
       expect(await missingIds()).toEqual([FILM]);
 
       tmdbGet.mockResolvedValueOnce({ data: movieResponse() });
-      expect(await enrichOne(FILM)).toBe("enriched");
+      expect(await enrichOne(FILM, { retryMissing: true })).toBe("enriched");
       expect(await missingIds()).toEqual([]);
+    });
+
+    it("fails a film whose write does not show in the database", async () => {
+      await db.execute(sql`
+        CREATE FUNCTION public.test_drop_details() RETURNS trigger LANGUAGE plpgsql AS
+          $$ BEGIN NEW.details_fetched := false; RETURN NEW; END $$`);
+      await db.execute(sql`
+        CREATE TRIGGER drop_details BEFORE INSERT OR UPDATE ON ag_films
+          FOR EACH ROW EXECUTE FUNCTION public.test_drop_details()`);
+      try {
+        tmdbGet.mockResolvedValueOnce({ data: movieResponse() });
+        await expect(enrichOne(FILM)).rejects.toThrow(
+          /write did not persist: returned details_fetched=false .*stored details_fetched=false/,
+        );
+      } finally {
+        await db.execute(sql`DROP TRIGGER drop_details ON ag_films`);
+        await db.execute(sql`DROP FUNCTION public.test_drop_details()`);
+      }
     });
 
     it("still throws other errors", async () => {
