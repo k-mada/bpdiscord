@@ -23,6 +23,15 @@ const isLocalDatabase =
     databaseUrl,
   );
 
+/** Supabase's transaction-mode pooler listens on 6543; session mode on 5432. */
+export function usesTransactionPooler(url: string): boolean {
+  try {
+    return new URL(url).port === "6543";
+  } catch {
+    return false;
+  }
+}
+
 const client = postgres(databaseUrl, {
   // Prod is capped low because each Vercel lambda holds its own pool against
   // the shared pooler; dev is one process and needs fan-out headroom.
@@ -34,8 +43,8 @@ const client = postgres(databaseUrl, {
   // SSL: required by hosted Supabase, unavailable on the local stack.
   ssl: isTest || isLocalDatabase ? false : "require",
 
-  // Prepare statements for better performance
-  prepare: true,
+  // Supabase's transaction pooler (6543) does not support prepared statements.
+  prepare: !usesTransactionPooler(databaseUrl),
 });
 
 export const db = drizzle(client, { schema });
