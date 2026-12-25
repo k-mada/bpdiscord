@@ -38,7 +38,7 @@ function validWrapped(): Wrapped {
     directors: times(5, (i) => ({
       names: [`Director ${i}`], face: null, logs: 5, films: 2, members: 2, avg: 3.5, topFilm: { ...film(i), logs: 2 },
     })),
-    actors: times(8, (i) => ({ rank: i + 1, name: `Actor ${i}`, face: null, logs: 5, films: 2, members: 2 })),
+    actors: times(8, (i) => ({ rank: i + 1, name: `Actor ${i}`, face: null, logs: 5, films: 2, members: 2, topFilm: { ...film(i), logs: 3 } })),
     rate: { stars: 4, count: 5, ratings: 10, films: 4, topFilm: { ...film(1), count: 2, ratings: 3 } },
     divisive: times(5, (i) => ({ ...film(i), ratings: [1, 5] })),
     lb: {

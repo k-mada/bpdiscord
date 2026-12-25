@@ -1,14 +1,14 @@
 import { sql } from "drizzle-orm";
 
 import type { Wrapped } from "../../shared/wrapped";
-import { ctes, filmRef, rows, type FilmRow, type Tx } from "./base";
+import { ctes, filmRef, one, rows, type FilmRow, type Tx } from "./base";
 
 const INTRO_POSTERS = 72;
 const TOP = 5;
 const DAY_FILM_MIN_LOGS = 3;
 
 export async function dataThrough(tx: Tx, year: number): Promise<string> {
-  const [row] = await rows<{ d: string }>(tx, sql`${ctes(year)} SELECT max(watched_on)::text AS d FROM logs`);
+  const row = await one<{ d: string }>(tx, sql`${ctes(year)} SELECT max(watched_on)::text AS d FROM logs`);
   return row.d;
 }
 
@@ -23,7 +23,7 @@ export async function intro(tx: Tx, year: number): Promise<Wrapped["intro"]> {
 }
 
 export async function hours(tx: Tx, year: number): Promise<Wrapped["hours"]> {
-  const [row] = await rows<Wrapped["hours"]>(
+  const row = await one<Wrapped["hours"]>(
     tx,
     sql`${ctes(year)}
     SELECT coalesce(round(sum(runtime) / 60.0), 0)::int AS hours, count(DISTINCT lbusername)::int AS members FROM logs`,
@@ -32,7 +32,7 @@ export async function hours(tx: Tx, year: number): Promise<Wrapped["hours"]> {
 }
 
 export async function ratings(tx: Tx, year: number): Promise<Wrapped["ratings"]> {
-  const [row] = await rows<Wrapped["ratings"]>(
+  const row = await one<Wrapped["ratings"]>(
     tx,
     sql`${ctes(year)}
     SELECT (SELECT count(*) FROM mr)::int AS ratings,
@@ -46,7 +46,7 @@ export async function ratings(tx: Tx, year: number): Promise<Wrapped["ratings"]>
 }
 
 export async function rewatch(tx: Tx, year: number): Promise<Wrapped["rewatch"]> {
-  const [totals] = await rows<{ rewatches: number; logs: number }>(
+  const totals = await one<{ rewatches: number; logs: number }>(
     tx,
     sql`${ctes(year)} SELECT count(*) FILTER (WHERE rewatch)::int AS rewatches, count(*)::int AS logs FROM logs`,
   );

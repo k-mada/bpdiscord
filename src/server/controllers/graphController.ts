@@ -41,7 +41,7 @@ export function setTmdbTimeout(ms: number): void {
   tmdbClient = null;
 }
 
-const getTmdbClient = (): AxiosInstance => {
+export const getTmdbClient = (): AxiosInstance => {
   if (tmdbClient) return tmdbClient;
   const token = process.env.TMDB_READ_API_TOKEN;
   if (!token) {

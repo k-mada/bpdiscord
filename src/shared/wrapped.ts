@@ -61,7 +61,15 @@ export interface Wrapped {
     avg: number;
     topFilm: FilmRef & { logs: number };
   }[];
-  actors: { rank: number; name: string; face: string | null; logs: number; films: number; members: number }[];
+  actors: {
+    rank: number;
+    name: string;
+    face: string | null;
+    logs: number;
+    films: number;
+    members: number;
+    topFilm: FilmRef & { logs: number };
+  }[];
   rate: { stars: number; count: number; ratings: number; films: number; topFilm: FilmRef & { count: number; ratings: number } };
   divisive: (FilmRef & { ratings: number[] })[];
   lb: { films: number; below: number; more: GapFilm[]; less: GapFilm[] };

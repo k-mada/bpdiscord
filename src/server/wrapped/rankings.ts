@@ -74,7 +74,7 @@ async function scored(tx: Tx, year: number, direction: 1 | -1): Promise<Wrapped[
   return result.map((r) => ({ ...filmRef(r), members: r.members, ratings: r.ratings, avg: r.avg }));
 }
 
-export const foty = (tx: Tx, year: number) => scored(tx, year, 1);
+export const foty = (tx: Tx, year: number): Promise<Wrapped["foty"]> => scored(tx, year, 1);
 
 export async function hater(tx: Tx, year: number): Promise<Wrapped["hater"]> {
   const [winner, ...rest] = await scored(tx, year, -1);

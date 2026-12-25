@@ -1,0 +1,3040 @@
+{
+  "actors": [
+    {
+      "face": "/aQr7LOIBe15krp0SMbtKAEVUGrT.jpg",
+      "films": 20,
+      "logs": 159,
+      "members": 42,
+      "name": "Robert Pattinson",
+      "rank": 1,
+      "topFilm": {
+        "logs": 43,
+        "poster": "/rnIOUhzwJDfgQakx8EjoNyItKgs.jpg",
+        "slug": "the-drama",
+        "title": "The Drama"
+      }
+    },
+    {
+      "face": "/3WdOloHpjtjL96uVOhFRRCcYSwq.jpg",
+      "films": 10,
+      "logs": 148,
+      "members": 42,
+      "name": "Zendaya",
+      "rank": 2,
+      "topFilm": {
+        "logs": 43,
+        "poster": "/rnIOUhzwJDfgQakx8EjoNyItKgs.jpg",
+        "slug": "the-drama",
+        "title": "The Drama"
+      }
+    },
+    {
+      "face": "/s6tflSD20MGz04ZR2R1lZvhmC4Y.jpg",
+      "films": 15,
+      "logs": 135,
+      "members": 40,
+      "name": "Anne Hathaway",
+      "rank": 3,
+      "topFilm": {
+        "logs": 29,
+        "poster": "/7DmtuAK5gYGlMFA45Oxkl1bEpIC.jpg",
+        "slug": "the-end-of-oak-street",
+        "title": "The End of Oak Street"
+      }
+    },
+    {
+      "face": "/7QpneI3HoZCCDVPyWx3p3t7yeo7.jpg",
+      "films": 19,
+      "logs": 113,
+      "members": 36,
+      "name": "Josh Brolin",
+      "rank": 4,
+      "topFilm": {
+        "logs": 28,
+        "poster": "/glt0v4I89rMWstDNCaFXc5SNyO1.jpg",
+        "slug": "dune-part-three",
+        "title": "Dune: Part Three"
+      }
+    },
+    {
+      "face": "/5nCSG5TL1bP1geD8aaBfaLnLLCD.jpg",
+      "films": 11,
+      "logs": 108,
+      "members": 41,
+      "name": "Emily Blunt",
+      "rank": 5,
+      "topFilm": {
+        "logs": 38,
+        "poster": "/AnJ8IQJI23hNpYXVNaythu061Ru.jpg",
+        "slug": "disclosure-day",
+        "title": "Disclosure Day"
+      }
+    },
+    {
+      "face": "/g5cVxQBAQ3AXt3LhdBXtbbN47Uc.jpg",
+      "films": 22,
+      "logs": 107,
+      "members": 37,
+      "name": "Meryl Streep",
+      "rank": 6,
+      "topFilm": {
+        "logs": 27,
+        "poster": "/xjtWQ2CL1mpmMNwuU5HeS4Iuwuu.jpg",
+        "slug": "hoppers",
+        "title": "Hoppers"
+      }
+    },
+    {
+      "face": "/dFxpwRpmzpVfP1zjluH68DeQhyj.jpg",
+      "films": 14,
+      "logs": 106,
+      "members": 40,
+      "name": "Timothée Chalamet",
+      "rank": 7,
+      "topFilm": {
+        "logs": 28,
+        "poster": "/glt0v4I89rMWstDNCaFXc5SNyO1.jpg",
+        "slug": "dune-part-three",
+        "title": "Dune: Part Three"
+      }
+    },
+    {
+      "face": "/qqDsryavx9rwSMhDAxW6OC7oNQg.jpg",
+      "films": 7,
+      "logs": 105,
+      "members": 38,
+      "name": "Florence Pugh",
+      "rank": 8,
+      "topFilm": {
+        "logs": 32,
+        "poster": "/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg",
+        "slug": "spider-man-brand-new-day",
+        "title": "Spider-Man: Brand New Day"
+      }
+    }
+  ],
+  "dataThrough": "2026-12-23",
+  "days": [
+    {
+      "date": "2026-02-14",
+      "film": {
+        "logs": 3,
+        "poster": "/tHEUPDaoE9qZHNT6d6Bo4jKedbr.jpg",
+        "slug": "wuthering-heights-2026",
+        "title": "“Wuthering Heights”"
+      },
+      "logs": 45,
+      "members": 31
+    },
+    {
+      "date": "2026-07-18",
+      "film": {
+        "logs": 7,
+        "poster": "/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg",
+        "slug": "the-odyssey-2026",
+        "title": "The Odyssey"
+      },
+      "logs": 44,
+      "members": 30
+    },
+    {
+      "date": "2026-01-03",
+      "film": null,
+      "logs": 46,
+      "members": 29
+    },
+    {
+      "date": "2026-01-24",
+      "film": null,
+      "logs": 58,
+      "members": 28
+    },
+    {
+      "date": "2026-01-01",
+      "film": null,
+      "logs": 44,
+      "members": 28
+    }
+  ],
+  "decades": {
+    "logs": [
+      {
+        "decade": 1890,
+        "logs": 6
+      },
+      {
+        "decade": 1900,
+        "logs": 2
+      },
+      {
+        "decade": 1910,
+        "logs": 13
+      },
+      {
+        "decade": 1920,
+        "logs": 135
+      },
+      {
+        "decade": 1930,
+        "logs": 208
+      },
+      {
+        "decade": 1940,
+        "logs": 274
+      },
+      {
+        "decade": 1950,
+        "logs": 360
+      },
+      {
+        "decade": 1960,
+        "logs": 512
+      },
+      {
+        "decade": 1970,
+        "logs": 622
+      },
+      {
+        "decade": 1980,
+        "logs": 800
+      },
+      {
+        "decade": 1990,
+        "logs": 967
+      },
+      {
+        "decade": 2000,
+        "logs": 1011
+      },
+      {
+        "decade": 2010,
+        "logs": 1009
+      },
+      {
+        "decade": 2020,
+        "logs": 4008
+      }
+    ],
+    "oldestYear": 1893,
+    "top": [
+      {
+        "decade": 1920,
+        "logs": 5,
+        "poster": "/cLVJMJNW3VavnB1CZqbEC9GwSkR.jpg",
+        "slug": "the-cameraman",
+        "title": "The Cameraman"
+      },
+      {
+        "decade": 1930,
+        "logs": 6,
+        "poster": "/oC81jK6aAug4MA0xzYVngHmjsZS.jpg",
+        "slug": "the-39-steps",
+        "title": "The 39 Steps"
+      },
+      {
+        "decade": 1940,
+        "logs": 6,
+        "poster": "/pWcst7zVbi8Z8W6GFrdNE7HHRxL.jpg",
+        "slug": "the-treasure-of-the-sierra-madre",
+        "title": "The Treasure of the Sierra Madre"
+      },
+      {
+        "decade": 1950,
+        "logs": 10,
+        "poster": "/jLBmgW0epNzJ1N9uzaVCjbyT94v.jpg",
+        "slug": "the-searchers",
+        "title": "The Searchers"
+      },
+      {
+        "decade": 1960,
+        "logs": 9,
+        "poster": "/ve72VxNqjGM69Uky4WTo2bK6rfq.jpg",
+        "slug": "2001-a-space-odyssey",
+        "title": "2001: A Space Odyssey"
+      },
+      {
+        "decade": 1970,
+        "logs": 12,
+        "poster": "/y1k7eiOFc6fzm8XeTa1kNGx6JIs.jpg",
+        "slug": "the-devils",
+        "title": "The Devils"
+      },
+      {
+        "decade": 1980,
+        "logs": 12,
+        "poster": "/8upjM945SVY99tu2Z8OG27Jd4m6.jpg",
+        "slug": "after-hours",
+        "title": "After Hours"
+      },
+      {
+        "decade": 1990,
+        "logs": 9,
+        "poster": "/5Tuyt26v7qNR8Cl3m7ZRx36rduf.jpg",
+        "slug": "the-age-of-innocence",
+        "title": "The Age of Innocence"
+      },
+      {
+        "decade": 2000,
+        "logs": 19,
+        "poster": "/8912AsVuS7Sj915apArUFbv6F9L.jpg",
+        "slug": "the-devil-wears-prada",
+        "title": "The Devil Wears Prada"
+      },
+      {
+        "decade": 2010,
+        "logs": 10,
+        "poster": "/lz8vNyXeidqqOdJW9ZjnDAMb5Vr.jpg",
+        "slug": "sicario-2015",
+        "title": "Sicario"
+      },
+      {
+        "decade": 2020,
+        "logs": 59,
+        "poster": "/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg",
+        "slug": "the-odyssey-2026",
+        "title": "The Odyssey"
+      }
+    ]
+  },
+  "directors": [
+    {
+      "avg": 3.79,
+      "face": "/g3DjfKsgZQWZiw30I20hZVk1oMX.jpg",
+      "films": 33,
+      "logs": 174,
+      "members": 30,
+      "names": [
+        "Martin Scorsese"
+      ],
+      "topFilm": {
+        "logs": 12,
+        "poster": "/8upjM945SVY99tu2Z8OG27Jd4m6.jpg",
+        "slug": "after-hours",
+        "title": "After Hours"
+      }
+    },
+    {
+      "avg": 3.42,
+      "face": "/tZxcg19YQ3e8fJ0pOs7hjlnmmr6.jpg",
+      "films": 35,
+      "logs": 131,
+      "members": 38,
+      "names": [
+        "Steven Spielberg"
+      ],
+      "topFilm": {
+        "logs": 38,
+        "poster": "/AnJ8IQJI23hNpYXVNaythu061Ru.jpg",
+        "slug": "disclosure-day",
+        "title": "Disclosure Day"
+      }
+    },
+    {
+      "avg": 4.05,
+      "face": "/xuAIuYSmsUzKlUMBFGVZaWsY3DZ.jpg",
+      "films": 14,
+      "logs": 110,
+      "members": 40,
+      "names": [
+        "Christopher Nolan"
+      ],
+      "topFilm": {
+        "logs": 59,
+        "poster": "/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg",
+        "slug": "the-odyssey-2026",
+        "title": "The Odyssey"
+      }
+    },
+    {
+      "avg": 4.06,
+      "face": "/433lXlkdMGXzrpwnKM4Ul1sln15.jpg",
+      "films": 9,
+      "logs": 80,
+      "members": 32,
+      "names": [
+        "Denis Villeneuve"
+      ],
+      "topFilm": {
+        "logs": 28,
+        "poster": "/glt0v4I89rMWstDNCaFXc5SNyO1.jpg",
+        "slug": "dune-part-three",
+        "title": "Dune: Part Three"
+      }
+    },
+    {
+      "avg": 3.84,
+      "face": "/h12zgCaZ24imkZlw0nry9T9mjGD.jpg",
+      "films": 4,
+      "logs": 78,
+      "members": 39,
+      "names": [
+        "Lance Oppenheim"
+      ],
+      "topFilm": {
+        "logs": 43,
+        "poster": "/mVh3qkw2NUFxWWyF0G1hg2Wh0K5.jpg",
+        "slug": "you-can-see-everything",
+        "title": "You Can See Everything"
+      }
+    }
+  ],
+  "divisive": [
+    {
+      "poster": "/1ATXKrIPJyKNwnJ6lcG088Sa6zi.jpg",
+      "ratings": [
+        2,
+        2,
+        2,
+        2,
+        2.5,
+        2.5,
+        3,
+        3,
+        3.5,
+        3.5,
+        3.5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4.5
+      ],
+      "slug": "digger-2026",
+      "title": "Digger"
+    },
+    {
+      "poster": "/idEGlREYvuCHaw7ZcWSzMO0KIc9.jpg",
+      "ratings": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        4,
+        4,
+        4
+      ],
+      "slug": "hokum",
+      "title": "Hokum"
+    },
+    {
+      "poster": "/98T4bnMjJs71WOVZoeY8edZhfgZ.jpg",
+      "ratings": [
+        1,
+        2,
+        2.5,
+        3,
+        3,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        4,
+        4.5
+      ],
+      "slug": "gail-daughtry-and-the-celebrity-sex-pass",
+      "title": "Gail Daughtry and the Celebrity Sex Pass"
+    },
+    {
+      "poster": "/tHEUPDaoE9qZHNT6d6Bo4jKedbr.jpg",
+      "ratings": [
+        1.5,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2.5,
+        2.5,
+        2.5,
+        2.5,
+        2.5,
+        2.5,
+        3,
+        3,
+        3.5,
+        3.5,
+        3.5,
+        4,
+        4,
+        4
+      ],
+      "slug": "wuthering-heights-2026",
+      "title": "“Wuthering Heights”"
+    },
+    {
+      "poster": "/2GWR1g1VdUNnNpLh6XfAQ6LVfyd.jpg",
+      "ratings": [
+        1.5,
+        1.5,
+        3,
+        3,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        4,
+        4,
+        4,
+        4
+      ],
+      "slug": "the-history-of-concrete",
+      "title": "The History of Concrete"
+    }
+  ],
+  "foty": [
+    {
+      "avg": 4.33,
+      "members": 38,
+      "poster": "/mVh3qkw2NUFxWWyF0G1hg2Wh0K5.jpg",
+      "ratings": [
+        1.5,
+        2.5,
+        3.5,
+        3.5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "slug": "you-can-see-everything",
+      "title": "You Can See Everything"
+    },
+    {
+      "avg": 4.08,
+      "members": 40,
+      "poster": "/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg",
+      "ratings": [
+        2,
+        3,
+        3,
+        3,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "slug": "the-odyssey-2026",
+      "title": "The Odyssey"
+    },
+    {
+      "avg": 4.13,
+      "members": 21,
+      "poster": "/bcyGYWfcXr0GnXewaE5gkvYy1iQ.jpg",
+      "ratings": [
+        3,
+        3,
+        3.5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        5,
+        5
+      ],
+      "slug": "behemoth-2026",
+      "title": "Behemoth!"
+    },
+    {
+      "avg": 3.88,
+      "members": 35,
+      "poster": "/b7Dr8Chzse8VagexAporUu2RtLx.jpg",
+      "ratings": [
+        2.5,
+        3,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        5
+      ],
+      "slug": "the-invite-2026",
+      "title": "The Invite"
+    },
+    {
+      "avg": 3.88,
+      "members": 27,
+      "poster": "/hSmIJluOJmTWvJs4d7kHRxjc8s8.jpg",
+      "ratings": [
+        3,
+        3,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4.5,
+        4.5,
+        4.5,
+        4.5,
+        5
+      ],
+      "slug": "godzilla-minus-zero",
+      "title": "Godzilla Minus Zero"
+    }
+  ],
+  "genres": {
+    "highest": {
+      "avg": 3.6,
+      "genre": "Western",
+      "logs": 164
+    },
+    "logs": 9933,
+    "lowest": {
+      "avg": 3.16,
+      "genre": "Horror",
+      "logs": 1529
+    },
+    "top": [
+      {
+        "film": {
+          "poster": "/2p3AFtOHFvP6OeVMqlnL1zLKOqL.jpg",
+          "slug": "the-battle-of-algiers",
+          "title": "The Battle of Algiers"
+        },
+        "genre": "Drama",
+        "logs": 4637
+      },
+      {
+        "film": {
+          "poster": "/8upjM945SVY99tu2Z8OG27Jd4m6.jpg",
+          "slug": "after-hours",
+          "title": "After Hours"
+        },
+        "genre": "Comedy",
+        "logs": 3014
+      },
+      {
+        "film": {
+          "poster": "/fWPgbnt2LSqkQ6cdQc0SZN9CpLm.jpg",
+          "slug": "sinners-2025",
+          "title": "Sinners"
+        },
+        "genre": "Thriller",
+        "logs": 2343
+      },
+      {
+        "film": {
+          "poster": "/lz8vNyXeidqqOdJW9ZjnDAMb5Vr.jpg",
+          "slug": "sicario-2015",
+          "title": "Sicario"
+        },
+        "genre": "Crime",
+        "logs": 1575
+      },
+      {
+        "film": {
+          "poster": "/5Tuyt26v7qNR8Cl3m7ZRx36rduf.jpg",
+          "slug": "the-age-of-innocence",
+          "title": "The Age of Innocence"
+        },
+        "genre": "Romance",
+        "logs": 1542
+      },
+      {
+        "film": {
+          "poster": "/2E2WTX0TJEflAged6kzErwqX1kt.jpg",
+          "slug": "godzilla-minus-one",
+          "title": "Godzilla Minus One"
+        },
+        "genre": "Horror",
+        "logs": 1529
+      },
+      {
+        "film": {
+          "poster": "/6oom5QYQ2yQTMJIbnvbkBL9cHo6.jpg",
+          "slug": "the-lord-of-the-rings-the-fellowship-of-the-ring",
+          "title": "The Lord of the Rings: The Fellowship of the Ring"
+        },
+        "genre": "Action",
+        "logs": 1517
+      },
+      {
+        "film": {
+          "poster": "/ve72VxNqjGM69Uky4WTo2bK6rfq.jpg",
+          "slug": "2001-a-space-odyssey",
+          "title": "2001: A Space Odyssey"
+        },
+        "genre": "Science Fiction",
+        "logs": 1464
+      },
+      {
+        "film": {
+          "poster": "/6izwz7rsy95ARzTR3poZ8H6c5pp.jpg",
+          "slug": "dune-part-two",
+          "title": "Dune: Part Two"
+        },
+        "genre": "Adventure",
+        "logs": 1454
+      },
+      {
+        "film": {
+          "poster": "/rCzpDGLbOoPwLjy3OAm5NUPOTrC.jpg",
+          "slug": "the-lord-of-the-rings-the-return-of-the-king",
+          "title": "The Lord of the Rings: The Return of the King"
+        },
+        "genre": "Fantasy",
+        "logs": 904
+      }
+    ]
+  },
+  "hater": [
+    {
+      "avg": 1.11,
+      "members": 10,
+      "poster": "/bRa83oPFFPqaAF3wrpVWPqqfFel.jpg",
+      "ratings": [
+        0.5,
+        0.5,
+        1,
+        1,
+        1,
+        1.5,
+        1.5,
+        1.5,
+        1.5
+      ],
+      "slug": "madden-2026",
+      "title": "Madden"
+    },
+    {
+      "avg": 2.11,
+      "members": 15,
+      "poster": "/jzPwsojjFStf5lR5Nm07w2hH56G.jpg",
+      "ratings": [
+        0.5,
+        1,
+        1.5,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2.5,
+        2.5,
+        2.5,
+        3,
+        3,
+        3
+      ],
+      "slug": "avengers-doomsday",
+      "title": "Avengers: Doomsday"
+    },
+    {
+      "avg": 2.14,
+      "members": 11,
+      "poster": "/jjyuk0edLiW8vOSnlfwWCCLpbh5.jpg",
+      "ratings": [
+        1,
+        1.5,
+        1.5,
+        1.5,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3.5,
+        3.5
+      ],
+      "slug": "scream-7",
+      "title": "Scream 7"
+    },
+    {
+      "avg": 2.17,
+      "members": 15,
+      "poster": "/lV8YHwGkYZsm6EfIqnhaSz2avKt.jpg",
+      "ratings": [
+        1,
+        1,
+        1,
+        1.5,
+        2,
+        2,
+        2.5,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "slug": "the-bride-2026",
+      "title": "The Bride!"
+    },
+    {
+      "avg": 2.19,
+      "members": 15,
+      "poster": "/eJGWx219ZcEMVQJhAgMiqo8tYY.jpg",
+      "ratings": [
+        1,
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        2,
+        2,
+        2,
+        2.5,
+        2.5,
+        3,
+        3,
+        4.5
+      ],
+      "slug": "the-super-mario-galaxy-movie",
+      "title": "The Super Mario Galaxy Movie"
+    }
+  ],
+  "heat": [
+    {
+      "date": "2026-01-01",
+      "logs": 44,
+      "members": 28
+    },
+    {
+      "date": "2026-01-02",
+      "logs": 38,
+      "members": 27
+    },
+    {
+      "date": "2026-01-03",
+      "logs": 46,
+      "members": 29
+    },
+    {
+      "date": "2026-01-04",
+      "logs": 42,
+      "members": 26
+    },
+    {
+      "date": "2026-01-05",
+      "logs": 23,
+      "members": 18
+    },
+    {
+      "date": "2026-01-06",
+      "logs": 22,
+      "members": 18
+    },
+    {
+      "date": "2026-01-07",
+      "logs": 31,
+      "members": 22
+    },
+    {
+      "date": "2026-01-08",
+      "logs": 25,
+      "members": 21
+    },
+    {
+      "date": "2026-01-09",
+      "logs": 21,
+      "members": 17
+    },
+    {
+      "date": "2026-01-10",
+      "logs": 38,
+      "members": 23
+    },
+    {
+      "date": "2026-01-11",
+      "logs": 33,
+      "members": 22
+    },
+    {
+      "date": "2026-01-12",
+      "logs": 19,
+      "members": 16
+    },
+    {
+      "date": "2026-01-13",
+      "logs": 24,
+      "members": 22
+    },
+    {
+      "date": "2026-01-14",
+      "logs": 22,
+      "members": 19
+    },
+    {
+      "date": "2026-01-15",
+      "logs": 26,
+      "members": 20
+    },
+    {
+      "date": "2026-01-16",
+      "logs": 34,
+      "members": 26
+    },
+    {
+      "date": "2026-01-17",
+      "logs": 28,
+      "members": 23
+    },
+    {
+      "date": "2026-01-18",
+      "logs": 34,
+      "members": 25
+    },
+    {
+      "date": "2026-01-19",
+      "logs": 36,
+      "members": 24
+    },
+    {
+      "date": "2026-01-20",
+      "logs": 23,
+      "members": 21
+    },
+    {
+      "date": "2026-01-21",
+      "logs": 20,
+      "members": 16
+    },
+    {
+      "date": "2026-01-22",
+      "logs": 30,
+      "members": 22
+    },
+    {
+      "date": "2026-01-23",
+      "logs": 37,
+      "members": 24
+    },
+    {
+      "date": "2026-01-24",
+      "logs": 58,
+      "members": 28
+    },
+    {
+      "date": "2026-01-25",
+      "logs": 39,
+      "members": 27
+    },
+    {
+      "date": "2026-01-26",
+      "logs": 30,
+      "members": 19
+    },
+    {
+      "date": "2026-01-27",
+      "logs": 25,
+      "members": 21
+    },
+    {
+      "date": "2026-01-28",
+      "logs": 29,
+      "members": 21
+    },
+    {
+      "date": "2026-01-29",
+      "logs": 34,
+      "members": 26
+    },
+    {
+      "date": "2026-01-30",
+      "logs": 30,
+      "members": 20
+    },
+    {
+      "date": "2026-01-31",
+      "logs": 43,
+      "members": 27
+    },
+    {
+      "date": "2026-02-01",
+      "logs": 36,
+      "members": 22
+    },
+    {
+      "date": "2026-02-02",
+      "logs": 23,
+      "members": 17
+    },
+    {
+      "date": "2026-02-03",
+      "logs": 21,
+      "members": 15
+    },
+    {
+      "date": "2026-02-04",
+      "logs": 24,
+      "members": 21
+    },
+    {
+      "date": "2026-02-05",
+      "logs": 23,
+      "members": 18
+    },
+    {
+      "date": "2026-02-06",
+      "logs": 25,
+      "members": 18
+    },
+    {
+      "date": "2026-02-07",
+      "logs": 44,
+      "members": 26
+    },
+    {
+      "date": "2026-02-08",
+      "logs": 24,
+      "members": 14
+    },
+    {
+      "date": "2026-02-09",
+      "logs": 27,
+      "members": 21
+    },
+    {
+      "date": "2026-02-10",
+      "logs": 21,
+      "members": 18
+    },
+    {
+      "date": "2026-02-11",
+      "logs": 20,
+      "members": 16
+    },
+    {
+      "date": "2026-02-12",
+      "logs": 21,
+      "members": 19
+    },
+    {
+      "date": "2026-02-13",
+      "logs": 32,
+      "members": 25
+    },
+    {
+      "date": "2026-02-14",
+      "logs": 45,
+      "members": 31
+    },
+    {
+      "date": "2026-02-15",
+      "logs": 35,
+      "members": 18
+    },
+    {
+      "date": "2026-02-16",
+      "logs": 37,
+      "members": 27
+    },
+    {
+      "date": "2026-02-17",
+      "logs": 28,
+      "members": 16
+    },
+    {
+      "date": "2026-02-18",
+      "logs": 39,
+      "members": 25
+    },
+    {
+      "date": "2026-02-19",
+      "logs": 24,
+      "members": 21
+    },
+    {
+      "date": "2026-02-20",
+      "logs": 32,
+      "members": 25
+    },
+    {
+      "date": "2026-02-21",
+      "logs": 39,
+      "members": 24
+    },
+    {
+      "date": "2026-02-22",
+      "logs": 35,
+      "members": 18
+    },
+    {
+      "date": "2026-02-23",
+      "logs": 28,
+      "members": 18
+    },
+    {
+      "date": "2026-02-24",
+      "logs": 23,
+      "members": 21
+    },
+    {
+      "date": "2026-02-25",
+      "logs": 19,
+      "members": 17
+    },
+    {
+      "date": "2026-02-26",
+      "logs": 21,
+      "members": 19
+    },
+    {
+      "date": "2026-02-27",
+      "logs": 27,
+      "members": 18
+    },
+    {
+      "date": "2026-02-28",
+      "logs": 36,
+      "members": 26
+    },
+    {
+      "date": "2026-03-01",
+      "logs": 55,
+      "members": 26
+    },
+    {
+      "date": "2026-03-02",
+      "logs": 27,
+      "members": 17
+    },
+    {
+      "date": "2026-03-03",
+      "logs": 37,
+      "members": 23
+    },
+    {
+      "date": "2026-03-04",
+      "logs": 22,
+      "members": 18
+    },
+    {
+      "date": "2026-03-05",
+      "logs": 24,
+      "members": 19
+    },
+    {
+      "date": "2026-03-06",
+      "logs": 26,
+      "members": 22
+    },
+    {
+      "date": "2026-03-07",
+      "logs": 38,
+      "members": 25
+    },
+    {
+      "date": "2026-03-08",
+      "logs": 34,
+      "members": 24
+    },
+    {
+      "date": "2026-03-09",
+      "logs": 26,
+      "members": 22
+    },
+    {
+      "date": "2026-03-10",
+      "logs": 21,
+      "members": 18
+    },
+    {
+      "date": "2026-03-11",
+      "logs": 30,
+      "members": 19
+    },
+    {
+      "date": "2026-03-12",
+      "logs": 27,
+      "members": 21
+    },
+    {
+      "date": "2026-03-13",
+      "logs": 27,
+      "members": 19
+    },
+    {
+      "date": "2026-03-14",
+      "logs": 57,
+      "members": 25
+    },
+    {
+      "date": "2026-03-15",
+      "logs": 25,
+      "members": 17
+    },
+    {
+      "date": "2026-03-16",
+      "logs": 25,
+      "members": 21
+    },
+    {
+      "date": "2026-03-17",
+      "logs": 21,
+      "members": 18
+    },
+    {
+      "date": "2026-03-18",
+      "logs": 26,
+      "members": 20
+    },
+    {
+      "date": "2026-03-19",
+      "logs": 29,
+      "members": 20
+    },
+    {
+      "date": "2026-03-20",
+      "logs": 21,
+      "members": 18
+    },
+    {
+      "date": "2026-03-21",
+      "logs": 32,
+      "members": 24
+    },
+    {
+      "date": "2026-03-22",
+      "logs": 31,
+      "members": 19
+    },
+    {
+      "date": "2026-03-23",
+      "logs": 26,
+      "members": 20
+    },
+    {
+      "date": "2026-03-24",
+      "logs": 29,
+      "members": 23
+    },
+    {
+      "date": "2026-03-25",
+      "logs": 45,
+      "members": 22
+    },
+    {
+      "date": "2026-03-26",
+      "logs": 24,
+      "members": 15
+    },
+    {
+      "date": "2026-03-27",
+      "logs": 22,
+      "members": 18
+    },
+    {
+      "date": "2026-03-28",
+      "logs": 34,
+      "members": 20
+    },
+    {
+      "date": "2026-03-29",
+      "logs": 29,
+      "members": 19
+    },
+    {
+      "date": "2026-03-30",
+      "logs": 17,
+      "members": 17
+    },
+    {
+      "date": "2026-03-31",
+      "logs": 23,
+      "members": 22
+    },
+    {
+      "date": "2026-04-01",
+      "logs": 16,
+      "members": 15
+    },
+    {
+      "date": "2026-04-02",
+      "logs": 23,
+      "members": 22
+    },
+    {
+      "date": "2026-04-03",
+      "logs": 35,
+      "members": 23
+    },
+    {
+      "date": "2026-04-04",
+      "logs": 39,
+      "members": 24
+    },
+    {
+      "date": "2026-04-05",
+      "logs": 33,
+      "members": 24
+    },
+    {
+      "date": "2026-04-06",
+      "logs": 29,
+      "members": 21
+    },
+    {
+      "date": "2026-04-07",
+      "logs": 18,
+      "members": 16
+    },
+    {
+      "date": "2026-04-08",
+      "logs": 14,
+      "members": 14
+    },
+    {
+      "date": "2026-04-09",
+      "logs": 29,
+      "members": 21
+    },
+    {
+      "date": "2026-04-10",
+      "logs": 21,
+      "members": 19
+    },
+    {
+      "date": "2026-04-11",
+      "logs": 41,
+      "members": 27
+    },
+    {
+      "date": "2026-04-12",
+      "logs": 30,
+      "members": 21
+    },
+    {
+      "date": "2026-04-13",
+      "logs": 27,
+      "members": 20
+    },
+    {
+      "date": "2026-04-14",
+      "logs": 19,
+      "members": 14
+    },
+    {
+      "date": "2026-04-15",
+      "logs": 19,
+      "members": 15
+    },
+    {
+      "date": "2026-04-16",
+      "logs": 21,
+      "members": 15
+    },
+    {
+      "date": "2026-04-17",
+      "logs": 28,
+      "members": 18
+    },
+    {
+      "date": "2026-04-18",
+      "logs": 35,
+      "members": 22
+    },
+    {
+      "date": "2026-04-19",
+      "logs": 35,
+      "members": 24
+    },
+    {
+      "date": "2026-04-20",
+      "logs": 22,
+      "members": 17
+    },
+    {
+      "date": "2026-04-21",
+      "logs": 19,
+      "members": 15
+    },
+    {
+      "date": "2026-04-22",
+      "logs": 20,
+      "members": 17
+    },
+    {
+      "date": "2026-04-23",
+      "logs": 16,
+      "members": 12
+    },
+    {
+      "date": "2026-04-24",
+      "logs": 21,
+      "members": 15
+    },
+    {
+      "date": "2026-04-25",
+      "logs": 28,
+      "members": 18
+    },
+    {
+      "date": "2026-04-26",
+      "logs": 27,
+      "members": 19
+    },
+    {
+      "date": "2026-04-27",
+      "logs": 30,
+      "members": 20
+    },
+    {
+      "date": "2026-04-28",
+      "logs": 23,
+      "members": 16
+    },
+    {
+      "date": "2026-04-29",
+      "logs": 23,
+      "members": 18
+    },
+    {
+      "date": "2026-04-30",
+      "logs": 25,
+      "members": 20
+    },
+    {
+      "date": "2026-05-01",
+      "logs": 26,
+      "members": 23
+    },
+    {
+      "date": "2026-05-02",
+      "logs": 28,
+      "members": 21
+    },
+    {
+      "date": "2026-05-03",
+      "logs": 36,
+      "members": 21
+    },
+    {
+      "date": "2026-05-04",
+      "logs": 26,
+      "members": 19
+    },
+    {
+      "date": "2026-05-05",
+      "logs": 20,
+      "members": 15
+    },
+    {
+      "date": "2026-05-06",
+      "logs": 24,
+      "members": 19
+    },
+    {
+      "date": "2026-05-07",
+      "logs": 20,
+      "members": 17
+    },
+    {
+      "date": "2026-05-08",
+      "logs": 16,
+      "members": 14
+    },
+    {
+      "date": "2026-05-09",
+      "logs": 34,
+      "members": 25
+    },
+    {
+      "date": "2026-05-10",
+      "logs": 27,
+      "members": 19
+    },
+    {
+      "date": "2026-05-11",
+      "logs": 19,
+      "members": 16
+    },
+    {
+      "date": "2026-05-12",
+      "logs": 23,
+      "members": 17
+    },
+    {
+      "date": "2026-05-13",
+      "logs": 19,
+      "members": 17
+    },
+    {
+      "date": "2026-05-14",
+      "logs": 21,
+      "members": 18
+    },
+    {
+      "date": "2026-05-15",
+      "logs": 27,
+      "members": 19
+    },
+    {
+      "date": "2026-05-16",
+      "logs": 46,
+      "members": 25
+    },
+    {
+      "date": "2026-05-17",
+      "logs": 34,
+      "members": 23
+    },
+    {
+      "date": "2026-05-18",
+      "logs": 17,
+      "members": 16
+    },
+    {
+      "date": "2026-05-19",
+      "logs": 25,
+      "members": 21
+    },
+    {
+      "date": "2026-05-20",
+      "logs": 22,
+      "members": 17
+    },
+    {
+      "date": "2026-05-21",
+      "logs": 25,
+      "members": 19
+    },
+    {
+      "date": "2026-05-22",
+      "logs": 24,
+      "members": 19
+    },
+    {
+      "date": "2026-05-23",
+      "logs": 35,
+      "members": 24
+    },
+    {
+      "date": "2026-05-24",
+      "logs": 35,
+      "members": 24
+    },
+    {
+      "date": "2026-05-25",
+      "logs": 25,
+      "members": 21
+    },
+    {
+      "date": "2026-05-26",
+      "logs": 20,
+      "members": 16
+    },
+    {
+      "date": "2026-05-27",
+      "logs": 24,
+      "members": 18
+    },
+    {
+      "date": "2026-05-28",
+      "logs": 24,
+      "members": 21
+    },
+    {
+      "date": "2026-05-29",
+      "logs": 21,
+      "members": 17
+    },
+    {
+      "date": "2026-05-30",
+      "logs": 23,
+      "members": 20
+    },
+    {
+      "date": "2026-05-31",
+      "logs": 26,
+      "members": 18
+    },
+    {
+      "date": "2026-06-01",
+      "logs": 23,
+      "members": 19
+    },
+    {
+      "date": "2026-06-02",
+      "logs": 32,
+      "members": 25
+    },
+    {
+      "date": "2026-06-03",
+      "logs": 15,
+      "members": 13
+    },
+    {
+      "date": "2026-06-04",
+      "logs": 24,
+      "members": 19
+    },
+    {
+      "date": "2026-06-05",
+      "logs": 20,
+      "members": 15
+    },
+    {
+      "date": "2026-06-06",
+      "logs": 40,
+      "members": 28
+    },
+    {
+      "date": "2026-06-07",
+      "logs": 28,
+      "members": 20
+    },
+    {
+      "date": "2026-06-08",
+      "logs": 18,
+      "members": 16
+    },
+    {
+      "date": "2026-06-09",
+      "logs": 25,
+      "members": 16
+    },
+    {
+      "date": "2026-06-10",
+      "logs": 60,
+      "members": 17
+    },
+    {
+      "date": "2026-06-11",
+      "logs": 23,
+      "members": 21
+    },
+    {
+      "date": "2026-06-12",
+      "logs": 29,
+      "members": 22
+    },
+    {
+      "date": "2026-06-13",
+      "logs": 30,
+      "members": 20
+    },
+    {
+      "date": "2026-06-14",
+      "logs": 28,
+      "members": 22
+    },
+    {
+      "date": "2026-06-15",
+      "logs": 22,
+      "members": 17
+    },
+    {
+      "date": "2026-06-16",
+      "logs": 36,
+      "members": 24
+    },
+    {
+      "date": "2026-06-17",
+      "logs": 20,
+      "members": 17
+    },
+    {
+      "date": "2026-06-18",
+      "logs": 26,
+      "members": 23
+    },
+    {
+      "date": "2026-06-19",
+      "logs": 17,
+      "members": 15
+    },
+    {
+      "date": "2026-06-20",
+      "logs": 40,
+      "members": 26
+    },
+    {
+      "date": "2026-06-21",
+      "logs": 26,
+      "members": 17
+    },
+    {
+      "date": "2026-06-22",
+      "logs": 24,
+      "members": 18
+    },
+    {
+      "date": "2026-06-23",
+      "logs": 22,
+      "members": 16
+    },
+    {
+      "date": "2026-06-24",
+      "logs": 22,
+      "members": 18
+    },
+    {
+      "date": "2026-06-25",
+      "logs": 20,
+      "members": 15
+    },
+    {
+      "date": "2026-06-26",
+      "logs": 34,
+      "members": 24
+    },
+    {
+      "date": "2026-06-27",
+      "logs": 30,
+      "members": 22
+    },
+    {
+      "date": "2026-06-28",
+      "logs": 33,
+      "members": 24
+    },
+    {
+      "date": "2026-06-29",
+      "logs": 24,
+      "members": 20
+    },
+    {
+      "date": "2026-06-30",
+      "logs": 18,
+      "members": 15
+    },
+    {
+      "date": "2026-07-01",
+      "logs": 17,
+      "members": 12
+    },
+    {
+      "date": "2026-07-02",
+      "logs": 31,
+      "members": 21
+    },
+    {
+      "date": "2026-07-03",
+      "logs": 26,
+      "members": 21
+    },
+    {
+      "date": "2026-07-04",
+      "logs": 35,
+      "members": 24
+    },
+    {
+      "date": "2026-07-05",
+      "logs": 30,
+      "members": 20
+    },
+    {
+      "date": "2026-07-06",
+      "logs": 15,
+      "members": 13
+    },
+    {
+      "date": "2026-07-07",
+      "logs": 19,
+      "members": 16
+    },
+    {
+      "date": "2026-07-08",
+      "logs": 19,
+      "members": 17
+    },
+    {
+      "date": "2026-07-09",
+      "logs": 25,
+      "members": 16
+    },
+    {
+      "date": "2026-07-10",
+      "logs": 28,
+      "members": 20
+    },
+    {
+      "date": "2026-07-11",
+      "logs": 31,
+      "members": 19
+    },
+    {
+      "date": "2026-07-12",
+      "logs": 40,
+      "members": 24
+    },
+    {
+      "date": "2026-07-13",
+      "logs": 26,
+      "members": 18
+    },
+    {
+      "date": "2026-07-14",
+      "logs": 29,
+      "members": 24
+    },
+    {
+      "date": "2026-07-15",
+      "logs": 18,
+      "members": 17
+    },
+    {
+      "date": "2026-07-16",
+      "logs": 24,
+      "members": 21
+    },
+    {
+      "date": "2026-07-17",
+      "logs": 37,
+      "members": 25
+    },
+    {
+      "date": "2026-07-18",
+      "logs": 44,
+      "members": 30
+    },
+    {
+      "date": "2026-07-19",
+      "logs": 25,
+      "members": 18
+    },
+    {
+      "date": "2026-07-20",
+      "logs": 27,
+      "members": 22
+    },
+    {
+      "date": "2026-07-21",
+      "logs": 28,
+      "members": 21
+    },
+    {
+      "date": "2026-07-22",
+      "logs": 25,
+      "members": 18
+    },
+    {
+      "date": "2026-07-23",
+      "logs": 23,
+      "members": 18
+    },
+    {
+      "date": "2026-07-24",
+      "logs": 32,
+      "members": 22
+    },
+    {
+      "date": "2026-07-25",
+      "logs": 48,
+      "members": 27
+    },
+    {
+      "date": "2026-07-26",
+      "logs": 33,
+      "members": 22
+    },
+    {
+      "date": "2026-07-27",
+      "logs": 25,
+      "members": 21
+    },
+    {
+      "date": "2026-07-28",
+      "logs": 27,
+      "members": 18
+    },
+    {
+      "date": "2026-07-29",
+      "logs": 24,
+      "members": 18
+    },
+    {
+      "date": "2026-07-30",
+      "logs": 26,
+      "members": 22
+    },
+    {
+      "date": "2026-07-31",
+      "logs": 33,
+      "members": 25
+    },
+    {
+      "date": "2026-08-01",
+      "logs": 39,
+      "members": 27
+    },
+    {
+      "date": "2026-08-02",
+      "logs": 32,
+      "members": 21
+    },
+    {
+      "date": "2026-08-03",
+      "logs": 23,
+      "members": 20
+    },
+    {
+      "date": "2026-08-04",
+      "logs": 18,
+      "members": 16
+    },
+    {
+      "date": "2026-08-05",
+      "logs": 25,
+      "members": 20
+    },
+    {
+      "date": "2026-08-06",
+      "logs": 28,
+      "members": 20
+    },
+    {
+      "date": "2026-08-07",
+      "logs": 29,
+      "members": 24
+    },
+    {
+      "date": "2026-08-08",
+      "logs": 41,
+      "members": 27
+    },
+    {
+      "date": "2026-08-09",
+      "logs": 43,
+      "members": 27
+    },
+    {
+      "date": "2026-08-10",
+      "logs": 30,
+      "members": 23
+    },
+    {
+      "date": "2026-08-11",
+      "logs": 22,
+      "members": 18
+    },
+    {
+      "date": "2026-08-12",
+      "logs": 15,
+      "members": 14
+    },
+    {
+      "date": "2026-08-13",
+      "logs": 21,
+      "members": 18
+    },
+    {
+      "date": "2026-08-14",
+      "logs": 32,
+      "members": 23
+    },
+    {
+      "date": "2026-08-15",
+      "logs": 29,
+      "members": 22
+    },
+    {
+      "date": "2026-08-16",
+      "logs": 44,
+      "members": 27
+    },
+    {
+      "date": "2026-08-17",
+      "logs": 28,
+      "members": 19
+    },
+    {
+      "date": "2026-08-18",
+      "logs": 28,
+      "members": 23
+    },
+    {
+      "date": "2026-08-19",
+      "logs": 29,
+      "members": 25
+    },
+    {
+      "date": "2026-08-20",
+      "logs": 23,
+      "members": 17
+    },
+    {
+      "date": "2026-08-21",
+      "logs": 30,
+      "members": 22
+    },
+    {
+      "date": "2026-08-22",
+      "logs": 41,
+      "members": 28
+    },
+    {
+      "date": "2026-08-23",
+      "logs": 27,
+      "members": 20
+    },
+    {
+      "date": "2026-08-24",
+      "logs": 29,
+      "members": 21
+    },
+    {
+      "date": "2026-08-25",
+      "logs": 23,
+      "members": 19
+    },
+    {
+      "date": "2026-08-26",
+      "logs": 21,
+      "members": 18
+    },
+    {
+      "date": "2026-08-27",
+      "logs": 25,
+      "members": 21
+    },
+    {
+      "date": "2026-08-28",
+      "logs": 28,
+      "members": 21
+    },
+    {
+      "date": "2026-08-29",
+      "logs": 29,
+      "members": 24
+    },
+    {
+      "date": "2026-08-30",
+      "logs": 29,
+      "members": 19
+    },
+    {
+      "date": "2026-08-31",
+      "logs": 13,
+      "members": 13
+    },
+    {
+      "date": "2026-09-01",
+      "logs": 16,
+      "members": 14
+    },
+    {
+      "date": "2026-09-02",
+      "logs": 20,
+      "members": 18
+    },
+    {
+      "date": "2026-09-03",
+      "logs": 29,
+      "members": 20
+    },
+    {
+      "date": "2026-09-04",
+      "logs": 32,
+      "members": 21
+    },
+    {
+      "date": "2026-09-05",
+      "logs": 24,
+      "members": 17
+    },
+    {
+      "date": "2026-09-06",
+      "logs": 28,
+      "members": 19
+    },
+    {
+      "date": "2026-09-07",
+      "logs": 24,
+      "members": 19
+    },
+    {
+      "date": "2026-09-08",
+      "logs": 17,
+      "members": 14
+    },
+    {
+      "date": "2026-09-09",
+      "logs": 17,
+      "members": 14
+    },
+    {
+      "date": "2026-09-10",
+      "logs": 26,
+      "members": 21
+    },
+    {
+      "date": "2026-09-11",
+      "logs": 16,
+      "members": 15
+    },
+    {
+      "date": "2026-09-12",
+      "logs": 25,
+      "members": 17
+    },
+    {
+      "date": "2026-09-13",
+      "logs": 26,
+      "members": 20
+    },
+    {
+      "date": "2026-09-14",
+      "logs": 26,
+      "members": 16
+    },
+    {
+      "date": "2026-09-15",
+      "logs": 27,
+      "members": 18
+    },
+    {
+      "date": "2026-09-16",
+      "logs": 31,
+      "members": 22
+    },
+    {
+      "date": "2026-09-17",
+      "logs": 25,
+      "members": 20
+    },
+    {
+      "date": "2026-09-18",
+      "logs": 23,
+      "members": 18
+    },
+    {
+      "date": "2026-09-19",
+      "logs": 31,
+      "members": 21
+    },
+    {
+      "date": "2026-09-20",
+      "logs": 28,
+      "members": 19
+    },
+    {
+      "date": "2026-09-21",
+      "logs": 17,
+      "members": 15
+    },
+    {
+      "date": "2026-09-22",
+      "logs": 27,
+      "members": 21
+    },
+    {
+      "date": "2026-09-23",
+      "logs": 20,
+      "members": 18
+    },
+    {
+      "date": "2026-09-24",
+      "logs": 23,
+      "members": 21
+    },
+    {
+      "date": "2026-09-25",
+      "logs": 25,
+      "members": 21
+    },
+    {
+      "date": "2026-09-26",
+      "logs": 47,
+      "members": 24
+    },
+    {
+      "date": "2026-09-27",
+      "logs": 39,
+      "members": 22
+    },
+    {
+      "date": "2026-09-28",
+      "logs": 30,
+      "members": 14
+    },
+    {
+      "date": "2026-09-29",
+      "logs": 22,
+      "members": 13
+    },
+    {
+      "date": "2026-09-30",
+      "logs": 23,
+      "members": 18
+    },
+    {
+      "date": "2026-10-01",
+      "logs": 26,
+      "members": 21
+    },
+    {
+      "date": "2026-10-02",
+      "logs": 34,
+      "members": 22
+    },
+    {
+      "date": "2026-10-03",
+      "logs": 41,
+      "members": 28
+    },
+    {
+      "date": "2026-10-04",
+      "logs": 27,
+      "members": 19
+    },
+    {
+      "date": "2026-10-05",
+      "logs": 23,
+      "members": 17
+    },
+    {
+      "date": "2026-10-06",
+      "logs": 30,
+      "members": 22
+    },
+    {
+      "date": "2026-10-07",
+      "logs": 23,
+      "members": 20
+    },
+    {
+      "date": "2026-10-08",
+      "logs": 17,
+      "members": 12
+    },
+    {
+      "date": "2026-10-09",
+      "logs": 31,
+      "members": 23
+    },
+    {
+      "date": "2026-10-10",
+      "logs": 33,
+      "members": 21
+    },
+    {
+      "date": "2026-10-11",
+      "logs": 22,
+      "members": 15
+    },
+    {
+      "date": "2026-10-12",
+      "logs": 28,
+      "members": 19
+    },
+    {
+      "date": "2026-10-13",
+      "logs": 28,
+      "members": 22
+    },
+    {
+      "date": "2026-10-14",
+      "logs": 25,
+      "members": 20
+    },
+    {
+      "date": "2026-10-15",
+      "logs": 28,
+      "members": 20
+    },
+    {
+      "date": "2026-10-16",
+      "logs": 31,
+      "members": 23
+    },
+    {
+      "date": "2026-10-17",
+      "logs": 39,
+      "members": 26
+    },
+    {
+      "date": "2026-10-18",
+      "logs": 37,
+      "members": 23
+    },
+    {
+      "date": "2026-10-19",
+      "logs": 33,
+      "members": 23
+    },
+    {
+      "date": "2026-10-20",
+      "logs": 27,
+      "members": 21
+    },
+    {
+      "date": "2026-10-21",
+      "logs": 26,
+      "members": 17
+    },
+    {
+      "date": "2026-10-22",
+      "logs": 21,
+      "members": 17
+    },
+    {
+      "date": "2026-10-23",
+      "logs": 28,
+      "members": 21
+    },
+    {
+      "date": "2026-10-24",
+      "logs": 37,
+      "members": 23
+    },
+    {
+      "date": "2026-10-25",
+      "logs": 37,
+      "members": 22
+    },
+    {
+      "date": "2026-10-26",
+      "logs": 29,
+      "members": 19
+    },
+    {
+      "date": "2026-10-27",
+      "logs": 25,
+      "members": 18
+    },
+    {
+      "date": "2026-10-28",
+      "logs": 19,
+      "members": 18
+    },
+    {
+      "date": "2026-10-29",
+      "logs": 19,
+      "members": 17
+    },
+    {
+      "date": "2026-10-30",
+      "logs": 40,
+      "members": 25
+    },
+    {
+      "date": "2026-10-31",
+      "logs": 56,
+      "members": 27
+    },
+    {
+      "date": "2026-11-01",
+      "logs": 40,
+      "members": 20
+    },
+    {
+      "date": "2026-11-02",
+      "logs": 26,
+      "members": 19
+    },
+    {
+      "date": "2026-11-03",
+      "logs": 24,
+      "members": 18
+    },
+    {
+      "date": "2026-11-04",
+      "logs": 27,
+      "members": 21
+    },
+    {
+      "date": "2026-11-05",
+      "logs": 24,
+      "members": 20
+    },
+    {
+      "date": "2026-11-06",
+      "logs": 30,
+      "members": 23
+    },
+    {
+      "date": "2026-11-07",
+      "logs": 31,
+      "members": 20
+    },
+    {
+      "date": "2026-11-08",
+      "logs": 33,
+      "members": 25
+    },
+    {
+      "date": "2026-11-09",
+      "logs": 22,
+      "members": 18
+    },
+    {
+      "date": "2026-11-10",
+      "logs": 19,
+      "members": 13
+    },
+    {
+      "date": "2026-11-11",
+      "logs": 28,
+      "members": 23
+    },
+    {
+      "date": "2026-11-12",
+      "logs": 16,
+      "members": 11
+    },
+    {
+      "date": "2026-11-13",
+      "logs": 25,
+      "members": 19
+    },
+    {
+      "date": "2026-11-14",
+      "logs": 34,
+      "members": 23
+    },
+    {
+      "date": "2026-11-15",
+      "logs": 34,
+      "members": 21
+    },
+    {
+      "date": "2026-11-16",
+      "logs": 28,
+      "members": 17
+    },
+    {
+      "date": "2026-11-17",
+      "logs": 29,
+      "members": 22
+    },
+    {
+      "date": "2026-11-18",
+      "logs": 25,
+      "members": 17
+    },
+    {
+      "date": "2026-11-19",
+      "logs": 19,
+      "members": 17
+    },
+    {
+      "date": "2026-11-20",
+      "logs": 21,
+      "members": 15
+    },
+    {
+      "date": "2026-11-21",
+      "logs": 31,
+      "members": 18
+    },
+    {
+      "date": "2026-11-22",
+      "logs": 33,
+      "members": 20
+    },
+    {
+      "date": "2026-11-23",
+      "logs": 22,
+      "members": 18
+    },
+    {
+      "date": "2026-11-24",
+      "logs": 32,
+      "members": 19
+    },
+    {
+      "date": "2026-11-25",
+      "logs": 30,
+      "members": 18
+    },
+    {
+      "date": "2026-11-26",
+      "logs": 25,
+      "members": 17
+    },
+    {
+      "date": "2026-11-27",
+      "logs": 41,
+      "members": 22
+    },
+    {
+      "date": "2026-11-28",
+      "logs": 42,
+      "members": 28
+    },
+    {
+      "date": "2026-11-29",
+      "logs": 31,
+      "members": 23
+    },
+    {
+      "date": "2026-11-30",
+      "logs": 28,
+      "members": 23
+    },
+    {
+      "date": "2026-12-01",
+      "logs": 22,
+      "members": 19
+    },
+    {
+      "date": "2026-12-02",
+      "logs": 17,
+      "members": 16
+    },
+    {
+      "date": "2026-12-03",
+      "logs": 24,
+      "members": 20
+    },
+    {
+      "date": "2026-12-04",
+      "logs": 28,
+      "members": 21
+    },
+    {
+      "date": "2026-12-05",
+      "logs": 33,
+      "members": 18
+    },
+    {
+      "date": "2026-12-06",
+      "logs": 26,
+      "members": 20
+    },
+    {
+      "date": "2026-12-07",
+      "logs": 19,
+      "members": 16
+    },
+    {
+      "date": "2026-12-08",
+      "logs": 24,
+      "members": 20
+    },
+    {
+      "date": "2026-12-09",
+      "logs": 21,
+      "members": 17
+    },
+    {
+      "date": "2026-12-10",
+      "logs": 18,
+      "members": 15
+    },
+    {
+      "date": "2026-12-11",
+      "logs": 30,
+      "members": 18
+    },
+    {
+      "date": "2026-12-12",
+      "logs": 38,
+      "members": 27
+    },
+    {
+      "date": "2026-12-13",
+      "logs": 32,
+      "members": 19
+    },
+    {
+      "date": "2026-12-14",
+      "logs": 30,
+      "members": 23
+    },
+    {
+      "date": "2026-12-15",
+      "logs": 27,
+      "members": 20
+    },
+    {
+      "date": "2026-12-16",
+      "logs": 20,
+      "members": 16
+    },
+    {
+      "date": "2026-12-17",
+      "logs": 26,
+      "members": 19
+    },
+    {
+      "date": "2026-12-18",
+      "logs": 28,
+      "members": 21
+    },
+    {
+      "date": "2026-12-19",
+      "logs": 23,
+      "members": 17
+    },
+    {
+      "date": "2026-12-20",
+      "logs": 27,
+      "members": 18
+    },
+    {
+      "date": "2026-12-21",
+      "logs": 34,
+      "members": 22
+    },
+    {
+      "date": "2026-12-22",
+      "logs": 22,
+      "members": 15
+    },
+    {
+      "date": "2026-12-23",
+      "logs": 16,
+      "members": 13
+    }
+  ],
+  "hours": {
+    "hours": 18108,
+    "members": 45
+  },
+  "intro": {
+    "posters": [
+      "/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg",
+      "/bRwnj8WEKBCvmfeUNOukJPwB43K.jpg",
+      "/kWZ7RkvFqxjgmSzveIF4NwOG9qW.jpg",
+      "/rnIOUhzwJDfgQakx8EjoNyItKgs.jpg",
+      "/mVh3qkw2NUFxWWyF0G1hg2Wh0K5.jpg",
+      "/b7Dr8Chzse8VagexAporUu2RtLx.jpg",
+      "/kK1BGkG3KAvWB0WMV1DfOx9yTMZ.jpg",
+      "/AnJ8IQJI23hNpYXVNaythu061Ru.jpg",
+      "/zbJWVHOtj3ljBzWgL1P8pxP03Up.jpg",
+      "/sm5TGX8WbnCd9Uo26cLyTxVwA1n.jpg",
+      "/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg",
+      "/lmrulvLbmaejTix1YaMxo1oGhH1.jpg",
+      "/gAgWJhUSQWCgtKR8170nMkYlBda.jpg",
+      "/rhGx6E3qRNMgj3i5su2oukNHwIQ.jpg",
+      "/jcGvB76v8p1sqYXXkBetWASV0uM.jpg",
+      "/6k9I5gJioRFXLTs3KEDGOmyLM89.jpg",
+      "/kYDCl2y0VPvhT5eYWbMRInPoB03.jpg",
+      "/hSmIJluOJmTWvJs4d7kHRxjc8s8.jpg",
+      "/7DmtuAK5gYGlMFA45Oxkl1bEpIC.jpg",
+      "/glt0v4I89rMWstDNCaFXc5SNyO1.jpg",
+      "/xjtWQ2CL1mpmMNwuU5HeS4Iuwuu.jpg",
+      "/fCAURTUx3YfsJ8k9I0UamjSILiR.jpg",
+      "/hBGg3IGRM7LM6ydMmDrl8mEx33Y.jpg",
+      "/dNJFRtVg3xLQ7dbNIQ55cmmIniD.jpg",
+      "/sBpxTGLzKnvPSVtL5yQYpSxvKEb.jpg",
+      "/uwMKWjcNID0D9jjplsjkQS2OrB4.jpg",
+      "/iLE2YOmeboeTDC7GlOp1dzh1VFo.jpg",
+      "/tHEUPDaoE9qZHNT6d6Bo4jKedbr.jpg",
+      "/uVcsN3yoHh7ZcJ6ecj1FJfv7dLa.jpg",
+      "/iKy5460GdsoknM8ppmGlJbKxAKa.jpg",
+      "/sfQtVlIHljToOwYjhe21KPGzZWK.jpg",
+      "/bcyGYWfcXr0GnXewaE5gkvYy1iQ.jpg",
+      "/4hfMbVbYc2gsMnSE1K8Oc9LQH4j.jpg",
+      "/4pNKIUFy7tkZiBx0rnSmG9ysRy.jpg",
+      "/1ATXKrIPJyKNwnJ6lcG088Sa6zi.jpg",
+      "/uhzRnTW4DM13UQBvZP3eVNzQTuz.jpg",
+      "/dYgCgTqqMnWdsnP2XirdcFB28ch.jpg",
+      "/4wsYWH73Hb1B6noGIFaRQSAkuXj.jpg",
+      "/o1qMU0ZB5XDX8IXJFFu3AkhOqjh.jpg",
+      "/jT5SR5qc9KvVg7HUEmjMWEUYMce.jpg",
+      "/3YeBtM00zpUfCBqcx3ZNNeqdXuE.jpg",
+      "/8912AsVuS7Sj915apArUFbv6F9L.jpg",
+      "/idEGlREYvuCHaw7ZcWSzMO0KIc9.jpg",
+      "/pR7SIX3AwqdoD96OI44oLG98e7g.jpg",
+      "/7Pd6ChSQjSXy4snJiorSdzg2cG3.jpg",
+      "/5OvA3i9wZs5jHu0DCrfmXlzAM67.jpg",
+      "/snFM00mpNAfUzUtkdEW0uDEvXA0.jpg",
+      "/tVvpFIoteRHNnoZMhdnwIVwJpCA.jpg",
+      "/vADal7sH7E9xFr4w2k4V3EPSzF6.jpg",
+      "/p6oLmq5KmuWY6uRXBQBL2q30jia.jpg",
+      "/bzBtsLi17rK4G6kDvOXfUZfAhca.jpg",
+      "/jdbFKRF9pWUY7aFUk19ys4zHoBV.jpg",
+      "/vxMeKC7o5Gi8IHMi6lUgsdprTqv.jpg",
+      "/1GWVlPM1v6k84LsmDkfDzLlGf0O.jpg",
+      "/eJGWx219ZcEMVQJhAgMiqo8tYY.jpg",
+      "/jzPwsojjFStf5lR5Nm07w2hH56G.jpg",
+      "/lYWEXbQgRTR4ZQleSXAgRbxAjvq.jpg",
+      "/13ZcJzSGEqVgDSqsS9U5EkQwPkV.jpg",
+      "/lV8YHwGkYZsm6EfIqnhaSz2avKt.jpg",
+      "/ivQ1Z3lI1xWvAeGDHBw3CCYZDGJ.jpg",
+      "/5jO6rhfethzH7xdWl6KCOxCNCzQ.jpg",
+      "/2GWR1g1VdUNnNpLh6XfAQ6LVfyd.jpg",
+      "/6oI4oQKTWMVUlr8Ivqydp28Ruu6.jpg",
+      "/nSlKzxvXWOeDC9qZiwkhGuTAKkq.jpg",
+      "/hwRdDFIhaEmpRgoki805YvyyjZf.jpg",
+      "/dLz9yHeLw4x4sD0WTSNi7HuK2ke.jpg",
+      "/fWPgbnt2LSqkQ6cdQc0SZN9CpLm.jpg",
+      "/9l1NuFjel2j89hiuiJbsxfblqjy.jpg",
+      "/6izwz7rsy95ARzTR3poZ8H6c5pp.jpg",
+      "/rWcfOdY7TU6lTdazWj0ebDZnAfO.jpg",
+      "/oRuyGUHdoaQxWP3SDfafGkStxTC.jpg",
+      "/pNdB9va2AEPQe9UfhKAdIt8nus9.jpg"
+    ]
+  },
+  "lang": {
+    "allLogs": 9933,
+    "films": 1018,
+    "languages": 51,
+    "logs": 1717,
+    "other": {
+      "film": {
+        "code": "pt",
+        "logs": 25,
+        "poster": "/iLE2YOmeboeTDC7GlOp1dzh1VFo.jpg",
+        "slug": "the-secret-agent-2025",
+        "title": "The Secret Agent"
+      },
+      "languages": 44,
+      "logs": 371
+    },
+    "top": [
+      {
+        "code": "ja",
+        "film": {
+          "logs": 29,
+          "poster": "/hSmIJluOJmTWvJs4d7kHRxjc8s8.jpg",
+          "slug": "godzilla-minus-zero",
+          "title": "Godzilla Minus Zero"
+        },
+        "logs": 409
+      },
+      {
+        "code": "fr",
+        "film": {
+          "logs": 10,
+          "poster": "/qoqDvTUVPoZJWw24AjGDt3J4tZN.jpg",
+          "slug": "little-amelie-or-the-character-of-rain",
+          "title": "Little Amélie or the Character of Rain"
+        },
+        "logs": 356
+      },
+      {
+        "code": "zh",
+        "film": {
+          "logs": 15,
+          "poster": "/ivQ1Z3lI1xWvAeGDHBw3CCYZDGJ.jpg",
+          "slug": "the-furious",
+          "title": "The Furious"
+        },
+        "logs": 158
+      },
+      {
+        "code": "es",
+        "film": {
+          "logs": 20,
+          "poster": "/jT5SR5qc9KvVg7HUEmjMWEUYMce.jpg",
+          "slug": "la-bola-negra",
+          "title": "LA BOLA NEGRA"
+        },
+        "logs": 122
+      },
+      {
+        "code": "de",
+        "film": {
+          "logs": 7,
+          "poster": "/eGIcN5rKzULEQAOQuNImOe2hK64.jpg",
+          "slug": "miroirs-no-3",
+          "title": "Miroirs No. 3"
+        },
+        "logs": 106
+      },
+      {
+        "code": "ko",
+        "film": {
+          "logs": 25,
+          "poster": "/sBpxTGLzKnvPSVtL5yQYpSxvKEb.jpg",
+          "slug": "no-other-choice-2025",
+          "title": "No Other Choice"
+        },
+        "logs": 106
+      },
+      {
+        "code": "it",
+        "film": {
+          "logs": 9,
+          "poster": "/2p3AFtOHFvP6OeVMqlnL1zLKOqL.jpg",
+          "slug": "the-battle-of-algiers",
+          "title": "The Battle of Algiers"
+        },
+        "logs": 89
+      }
+    ]
+  },
+  "lb": {
+    "below": 35,
+    "films": 39,
+    "less": [
+      {
+        "letterboxd": 4.4,
+        "ours": 3.47,
+        "poster": "/snFM00mpNAfUzUtkdEW0uDEvXA0.jpg",
+        "slug": "wildwood-2026",
+        "title": "Wildwood"
+      },
+      {
+        "letterboxd": 4.45,
+        "ours": 3.55,
+        "poster": "/jT5SR5qc9KvVg7HUEmjMWEUYMce.jpg",
+        "slug": "la-bola-negra",
+        "title": "LA BOLA NEGRA"
+      },
+      {
+        "letterboxd": 4.14,
+        "ours": 3.35,
+        "poster": "/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg",
+        "slug": "spider-man-brand-new-day",
+        "title": "Spider-Man: Brand New Day"
+      }
+    ],
+    "more": [
+      {
+        "letterboxd": 3.37,
+        "ours": 3.75,
+        "poster": "/p6oLmq5KmuWY6uRXBQBL2q30jia.jpg",
+        "slug": "paper-tiger-2026",
+        "title": "Paper Tiger"
+      },
+      {
+        "letterboxd": 3,
+        "ours": 3.2,
+        "poster": "/uVcsN3yoHh7ZcJ6ecj1FJfv7dLa.jpg",
+        "slug": "mother-mary-2026",
+        "title": "Mother Mary"
+      },
+      {
+        "letterboxd": 3.15,
+        "ours": 3.33,
+        "poster": "/7DmtuAK5gYGlMFA45Oxkl1bEpIC.jpg",
+        "slug": "the-end-of-oak-street",
+        "title": "The End of Oak Street"
+      }
+    ]
+  },
+  "opening": [
+    {
+      "logs": 32,
+      "poster": "/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg",
+      "releaseDate": "2026-07-17",
+      "slug": "the-odyssey-2026",
+      "title": "The Odyssey"
+    },
+    {
+      "logs": 28,
+      "poster": "/AnJ8IQJI23hNpYXVNaythu061Ru.jpg",
+      "releaseDate": "2026-06-12",
+      "slug": "disclosure-day",
+      "title": "Disclosure Day"
+    },
+    {
+      "logs": 21,
+      "poster": "/kK1BGkG3KAvWB0WMV1DfOx9yTMZ.jpg",
+      "releaseDate": "2026-01-16",
+      "slug": "28-years-later-the-bone-temple",
+      "title": "28 Years Later: The Bone Temple"
+    },
+    {
+      "logs": 21,
+      "poster": "/lmrulvLbmaejTix1YaMxo1oGhH1.jpg",
+      "releaseDate": "2026-09-25",
+      "slug": "primetime-2026",
+      "title": "Primetime"
+    },
+    {
+      "logs": 19,
+      "poster": "/kWZ7RkvFqxjgmSzveIF4NwOG9qW.jpg",
+      "releaseDate": "2026-03-20",
+      "slug": "project-hail-mary",
+      "title": "Project Hail Mary"
+    }
+  ],
+  "rate": {
+    "count": 2011,
+    "films": 1341,
+    "ratings": 8699,
+    "stars": 4,
+    "topFilm": {
+      "count": 16,
+      "poster": "/kK1BGkG3KAvWB0WMV1DfOx9yTMZ.jpg",
+      "ratings": 31,
+      "slug": "28-years-later-the-bone-temple",
+      "title": "28 Years Later: The Bone Temple"
+    }
+  },
+  "ratings": {
+    "logs": 9933,
+    "members": 45,
+    "ratings": 8699,
+    "reviewers": 40,
+    "reviews": 6326
+  },
+  "rewatch": {
+    "logs": 9933,
+    "rewatches": 1981,
+    "top": [
+      {
+        "members": 16,
+        "poster": "/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg",
+        "rewatches": 19,
+        "slug": "the-odyssey-2026",
+        "title": "The Odyssey"
+      },
+      {
+        "members": 14,
+        "poster": "/fWPgbnt2LSqkQ6cdQc0SZN9CpLm.jpg",
+        "rewatches": 14,
+        "slug": "sinners-2025",
+        "title": "Sinners"
+      },
+      {
+        "members": 12,
+        "poster": "/8912AsVuS7Sj915apArUFbv6F9L.jpg",
+        "rewatches": 12,
+        "slug": "the-devil-wears-prada",
+        "title": "The Devil Wears Prada"
+      },
+      {
+        "members": 11,
+        "poster": "/6izwz7rsy95ARzTR3poZ8H6c5pp.jpg",
+        "rewatches": 12,
+        "slug": "dune-part-two",
+        "title": "Dune: Part Two"
+      },
+      {
+        "members": 10,
+        "poster": "/v1tRXZ4JtD2Iv6fjkPvT4GiwslV.jpg",
+        "rewatches": 11,
+        "slug": "dune-2021",
+        "title": "Dune"
+      }
+    ]
+  },
+  "solo": {
+    "films": 4620,
+    "medianSolo": 47,
+    "members": 45,
+    "membersWithSolo": 45,
+    "solo": 2960,
+    "tenPlus": 107
+  },
+  "version": 1,
+  "when": {
+    "months": [
+      984,
+      809,
+      910,
+      766,
+      792,
+      809,
+      870,
+      874,
+      764,
+      920,
+      850,
+      585
+    ],
+    "weekdays": [
+      1285,
+      1230,
+      1206,
+      1241,
+      1429,
+      1889,
+      1653
+    ]
+  },
+  "year": 2026
+}

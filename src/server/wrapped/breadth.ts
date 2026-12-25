@@ -1,12 +1,14 @@
 import { sql } from "drizzle-orm";
 
 import { type Wrapped } from "../../shared/wrapped";
-import { ctes, filmRef, rows, type FilmRow, type Tx } from "./base";
+import { ctes, filmRef, one, rows, type FilmRow, type Tx } from "./base";
 
 export const ACTOR_EXCLUDED_SLUGS = ["the-odyssey-2026"];
 const FIRST_DECADE = 1920;
 const TOP_GENRES = 10;
 const TOP_LANGUAGES = 7;
+// TMDB splits Chinese into zh (Mandarin) and cn (Cantonese); xx is "no language" (mostly silents).
+const NO_LANGUAGE = "xx";
 const TOP_DIRECTORS = 5;
 const ACTOR_MAX_RANK = 8;
 const ACTOR_BILLING_LIMIT = 15;
@@ -19,7 +21,7 @@ export async function decades(tx: Tx, year: number): Promise<Wrapped["decades"]>
     tx,
     sql`${base} SELECT decade, count(*)::int AS logs FROM dl GROUP BY decade ORDER BY decade`,
   );
-  const [oldest] = await rows<{ y: number }>(tx, sql`${base} SELECT min(release_year)::int AS y FROM dl`);
+  const oldest = await one<{ y: number }>(tx, sql`${base} SELECT min(release_year)::int AS y FROM dl`);
   const top = await rows<FilmRow & { decade: number; logs: number }>(
     tx,
     sql`${base}
@@ -52,7 +54,7 @@ export async function genres(
   const base = sql`${ctes(year)},
     g AS (SELECT l.*, x.genre FROM logs l, unnest(l.genres) AS x(genre)),
     gr AS (SELECT m.*, x.genre FROM mr m, unnest(m.genres) AS x(genre))`;
-  const [{ logs }] = await rows<{ logs: number }>(tx, sql`${ctes(year)} SELECT count(*)::int AS logs FROM logs`);
+  const { logs } = await one<{ logs: number }>(tx, sql`${ctes(year)} SELECT count(*)::int AS logs FROM logs`);
   const stats = await rows<{ genre: string; logs: number; avg: number | null }>(
     tx,
     sql`${base}
@@ -85,25 +87,29 @@ export async function genres(
 }
 
 export async function lang(tx: Tx, year: number): Promise<Wrapped["lang"]> {
-  const base = sql`${ctes(year)}, ne AS (SELECT * FROM logs WHERE lang IS NOT NULL AND lang <> 'en')`;
-  const [totals] = await rows<{ logs: number; all_logs: number; films: number; languages: number }>(
+  const base = sql`${ctes(year)},
+    ne AS (
+      SELECT l.*, CASE WHEN l.lang = 'cn' THEN 'zh' ELSE l.lang END AS code
+      FROM logs l WHERE l.lang IS NOT NULL AND l.lang NOT IN ('en', ${NO_LANGUAGE})
+    )`;
+  const totals = await one<{ logs: number; all_logs: number; films: number; languages: number }>(
     tx,
     sql`${base}
     SELECT count(*)::int AS logs, (SELECT count(*) FROM logs)::int AS all_logs,
-           count(DISTINCT film_slug)::int AS films, count(DISTINCT lang)::int AS languages
+           count(DISTINCT film_slug)::int AS films, count(DISTINCT code)::int AS languages
     FROM ne`,
   );
   const langs = await rows<{ code: string; logs: number }>(
     tx,
-    sql`${base} SELECT lang AS code, count(*)::int AS logs FROM ne GROUP BY lang ORDER BY logs DESC, lang`,
+    sql`${base} SELECT code, count(*)::int AS logs FROM ne GROUP BY code ORDER BY logs DESC, code`,
   );
   const topFilms = await rows<FilmRow & { code: string; logs: number }>(
     tx,
     sql`${base}
-    SELECT DISTINCT ON (lang) lang AS code, film_slug, title, poster, logs FROM (
-      SELECT lang, film_slug, min(title) AS title, min(poster) AS poster, count(*)::int AS logs
-      FROM ne GROUP BY lang, film_slug
-    ) f ORDER BY lang, logs DESC, title, film_slug`,
+    SELECT DISTINCT ON (code) code, film_slug, title, poster, logs FROM (
+      SELECT code, film_slug, min(title) AS title, min(poster) AS poster, count(*)::int AS logs
+      FROM ne GROUP BY code, film_slug
+    ) f ORDER BY code, logs DESC, title, film_slug`,
   );
   const filmOf = (code: string) => {
     const f = topFilms.find((t) => t.code === code)!;
@@ -128,7 +134,7 @@ export async function lang(tx: Tx, year: number): Promise<Wrapped["lang"]> {
 }
 
 export async function solo(tx: Tx, year: number): Promise<Wrapped["solo"]> {
-  const [row] = await rows<Wrapped["solo"]>(
+  const row = await one<Wrapped["solo"]>(
     tx,
     sql`${ctes(year)},
     per AS (SELECT film_slug, count(DISTINCT lbusername) AS members FROM logs GROUP BY film_slug),
@@ -204,26 +210,39 @@ export async function directors(tx: Tx, year: number): Promise<DirectorRow[]> {
 }
 
 export async function actors(tx: Tx, year: number): Promise<Wrapped["actors"]> {
-  return rows<Wrapped["actors"][number]>(
+  const result = await rows<
+    Omit<Wrapped["actors"][number], "topFilm"> & FilmRow & { film_logs: number }
+  >(
     tx,
     sql`${ctes(year)},
+    al AS (
+      SELECT e.actor_tmdb_id, l.*
+      FROM logs l JOIN ag_acted_in e ON e.movie_tmdb_id = l.tmdb_id AND e.billing_order < ${ACTOR_BILLING_LIMIT}
+      WHERE l.film_slug NOT IN ${ACTOR_EXCLUDED_SLUGS}
+    ),
     a AS (
       SELECT ac.tmdb_id, ac.name, ac.profile_path AS face, count(*)::int AS logs,
-             count(DISTINCT l.film_slug)::int AS films, count(DISTINCT l.lbusername)::int AS members
-      FROM logs l
-      JOIN ag_acted_in e ON e.movie_tmdb_id = l.tmdb_id AND e.billing_order < ${ACTOR_BILLING_LIMIT}
-      JOIN ag_actors ac ON ac.tmdb_id = e.actor_tmdb_id
-      WHERE l.film_slug NOT IN ${ACTOR_EXCLUDED_SLUGS}
+             count(DISTINCT al.film_slug)::int AS films, count(DISTINCT al.lbusername)::int AS members
+      FROM al JOIN ag_actors ac ON ac.tmdb_id = al.actor_tmdb_id
       GROUP BY ac.tmdb_id, ac.name, ac.profile_path
     ),
     r AS (SELECT *, rank() OVER (ORDER BY logs DESC)::int AS rank FROM a)
-    SELECT rank, name, face, logs, films, members FROM r
-    WHERE rank <= ${ACTOR_MAX_RANK} ORDER BY rank, name, tmdb_id`,
+    SELECT r.rank, r.name, r.face, r.logs, r.films, r.members, tf.film_slug, tf.title, tf.poster, tf.logs AS film_logs
+    FROM r CROSS JOIN LATERAL (
+      SELECT film_slug, min(title) AS title, min(poster) AS poster, count(*)::int AS logs
+      FROM al WHERE al.actor_tmdb_id = r.tmdb_id
+      GROUP BY film_slug ORDER BY logs DESC, min(title), film_slug LIMIT 1
+    ) tf
+    WHERE r.rank <= ${ACTOR_MAX_RANK} ORDER BY r.rank, r.name, r.tmdb_id`,
   );
+  return result.map(({ film_slug, title, poster, film_logs, ...actor }) => ({
+    ...actor,
+    topFilm: { ...filmRef({ film_slug, title, poster }), logs: film_logs },
+  }));
 }
 
 export async function rate(tx: Tx, year: number): Promise<Wrapped["rate"]> {
-  const [row] = await rows<{
+  const row = await one<{
     stars: number;
     count: number;
     ratings: number;

@@ -65,6 +65,7 @@ Columns live in `src/server/db/schema.ts`; the SQL migrations are the source of 
 - `user_diary_syncs`: one row per member and year, `complete` / `failed` / `suspect_empty`. Only a `complete` scrape may delete a member's missing entries for that year.
 - `upsert_film_and_merge_duplicates` rewrites diary slugs with `UserFilms`; `get_missing_films*` include diary slugs.
 - `Films.tmdb_id` is a stored generated column: the TMDB movie id parsed from `tmdb_link`, NULL for `/tv/` links and placeholders. Join on it, never re-parse the link.
+- **Wrapped** (`/wrapped-2026`) reads a committed static file, not the API. `yarn wrapped:generate --year 2026` runs every metric (`src/server/wrapped/`) in one READ ONLY transaction against whatever `DATABASE_URL` points at, fills director photos from TMDB (directors are not in `ag_actors`), checks the shape (`assertWrapped`, `src/shared/wrapped.ts`) and writes `src/client/data/wrapped2026.json` with sorted keys, so a rerun on unchanged data gives an empty diff. Group numbers only: no member names or lbusernames in the file.
 
 **MFL (`/api/mfl`)**
 

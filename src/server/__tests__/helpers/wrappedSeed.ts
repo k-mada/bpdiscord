@@ -62,8 +62,8 @@ export async function seedWrappedFixture(): Promise<void> {
     db.insert(agFilms).values([
       { tmdbId: 930001, title: "Film A", posterPath: "/a.jpg", runtimeMin: 120, releaseYear: 2026, genres: ["Drama"], originalLanguage: "en" },
       { tmdbId: 930002, title: "Film B", posterPath: "/b.jpg", runtimeMin: 90, releaseYear: 1931, genres: ["Drama", "Horror"], originalLanguage: "ja" },
-      { tmdbId: 930003, title: "Film C", posterPath: "/c.jpg", runtimeMin: 100, releaseYear: 2025 },
-      { tmdbId: 930005, title: "Film E", posterPath: null, runtimeMin: null, releaseYear: 2026 },
+      { tmdbId: 930003, title: "Film C", posterPath: "/c.jpg", runtimeMin: 100, releaseYear: 2025, originalLanguage: "zh" },
+      { tmdbId: 930005, title: "Film E", posterPath: null, runtimeMin: null, releaseYear: 2026, originalLanguage: "cn" },
     ]),
   );
   await seed("Films", () =>
@@ -146,8 +146,8 @@ export interface RatedFilm {
 export async function seedRatedFilms(list: RatedFilm[]): Promise<void> {
   nextViewing = 1;
   const raters = Math.max(...list.map((f) => f.ratings.length));
-  const names = Array.from({ length: raters }, (_, i) => `r${String(i + 1).padStart(2, "0")}`);
-  await seed("raters", () => db.insert(users).values(names.map((lbusername) => ({ lbusername }))));
+  const rater = (i: number) => `r${String(i + 1).padStart(2, "0")}`;
+  await seed("raters", () => db.insert(users).values(Array.from({ length: raters }, (_, i) => ({ lbusername: rater(i) }))));
   await seed("rated Films", () =>
     db.insert(films).values(
       list.map((f) => ({ filmSlug: f.slug, title: f.slug.toUpperCase(), releaseYear: f.releaseYear ?? 2026, lbRating: f.lbRating })),
@@ -155,7 +155,7 @@ export async function seedRatedFilms(list: RatedFilm[]): Promise<void> {
   );
   await seed("rated diary", () =>
     db.insert(userDiaryEntries).values(
-      list.flatMap((f) => f.ratings.map((rating, i) => log(names[i], f.slug, "2026-05-01", { rating }))),
+      list.flatMap((f) => f.ratings.map((rating, i) => log(rater(i), f.slug, "2026-05-01", { rating }))),
     ),
   );
 }

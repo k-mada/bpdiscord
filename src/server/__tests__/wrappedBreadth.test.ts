@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
+import { eq } from "drizzle-orm";
 
 import { db } from "../db";
+import { agFilms } from "../db/schema";
 import type { Tx } from "../wrapped/base";
 import * as breadth from "../wrapped/breadth";
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
@@ -48,11 +50,20 @@ describe("wrapped breadth and people metrics", () => {
     expect(g.lowest).toEqual({ genre: "Horror", avg: 1.5, logs: 2 });
   });
 
-  it("lang counts only non-English logs against all logs", async () => {
+  it("lang counts only non-English logs against all logs, Cantonese as Chinese", async () => {
     const l = await run(breadth.lang);
-    expect(l).toMatchObject({ logs: 2, allLogs: 8, films: 1, languages: 1 });
-    expect(l.top).toEqual([{ code: "ja", logs: 2, film: { slug: "wf-b", title: "Film B", poster: "/b.jpg", logs: 2 } }]);
+    expect(l).toMatchObject({ logs: 3, allLogs: 8, films: 2, languages: 2 });
+    expect(l.top).toEqual([
+      { code: "ja", logs: 2, film: { slug: "wf-b", title: "Film B", poster: "/b.jpg", logs: 2 } },
+      { code: "zh", logs: 1, film: { slug: "wf-e", title: "Film E", poster: null, logs: 1 } },
+    ]);
     expect(l.other).toEqual({ languages: 0, logs: 0, film: null });
+  });
+
+  it("lang leaves out films with no spoken language", async () => {
+    await db.update(agFilms).set({ originalLanguage: "xx" }).where(eq(agFilms.tmdbId, 930002));
+    const l = await run(breadth.lang);
+    expect(l).toMatchObject({ logs: 1, films: 1, languages: 1 });
   });
 
   it("solo counts films logged by exactly one member", async () => {
@@ -89,6 +100,7 @@ describe("wrapped breadth and people metrics", () => {
         [3, "Actor Three"],
       ]);
       expect(a[1]).toMatchObject({ face: "/1.jpg", logs: 3, films: 1, members: 2 });
+      expect(a[1].topFilm).toEqual({ slug: "wf-a", title: "Film A", poster: "/a.jpg", logs: 3 });
     });
   });
 });

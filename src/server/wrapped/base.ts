@@ -39,6 +39,13 @@ export async function rows<T>(tx: Tx, query: SQL): Promise<T[]> {
   return [...(await tx.execute<Record<string, unknown>>(query))] as T[];
 }
 
+/** For aggregate queries that always return exactly one row. */
+export async function one<T>(tx: Tx, query: SQL): Promise<T> {
+  const [row] = await rows<T>(tx, query);
+  if (!row) throw new Error("Expected one row, got none");
+  return row;
+}
+
 export interface FilmRow {
   film_slug: string;
   title: string;
