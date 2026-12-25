@@ -134,3 +134,28 @@ export async function seedPeopleFixture(): Promise<void> {
     ]);
   });
 }
+
+export interface RatedFilm {
+  slug: string;
+  ratings: number[];
+  releaseYear?: number;
+  lbRating?: number;
+}
+
+/** One log per rating, each by a different Discord member r01, r02, …; no TMDB rows. */
+export async function seedRatedFilms(list: RatedFilm[]): Promise<void> {
+  nextViewing = 1;
+  const raters = Math.max(...list.map((f) => f.ratings.length));
+  const names = Array.from({ length: raters }, (_, i) => `r${String(i + 1).padStart(2, "0")}`);
+  await seed("raters", () => db.insert(users).values(names.map((lbusername) => ({ lbusername }))));
+  await seed("rated Films", () =>
+    db.insert(films).values(
+      list.map((f) => ({ filmSlug: f.slug, title: f.slug.toUpperCase(), releaseYear: f.releaseYear ?? 2026, lbRating: f.lbRating })),
+    ),
+  );
+  await seed("rated diary", () =>
+    db.insert(userDiaryEntries).values(
+      list.flatMap((f) => f.ratings.map((rating, i) => log(names[i], f.slug, "2026-05-01", { rating }))),
+    ),
+  );
+}
