@@ -613,7 +613,7 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
 <div class="progress" aria-hidden="true"></div>
 
 <section class="intro" id="wrapped-start">
-  <div class="fall" aria-hidden="true"></div>
+  <div class="fall" data-loop aria-hidden="true"></div>
   <div class="scrim"></div>
   <div class="title">
     <h1 class="disp">The Big Picture Discord Wrapped <span class="gold">2026</span></h1>
@@ -637,11 +637,11 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
   const MOTION = matchMedia("(prefers-reduced-motion: no-preference)").matches;
   const nf = new Intl.NumberFormat("en-US");
 
-  // Poster waterfalls (intro and thank-you): each falls for a few seconds once it is first on screen,
-  // eases to a stop, and from then on moves only with scrolling. Columns wrap over their duplicated half.
+  // Poster waterfalls: each falls fast once first on screen. A data-loop fall then cruises while visible;
+  // the others ease to a stop and move only with scrolling. Columns wrap over their duplicated half.
   const POSTERS = @@POSTERS@@;
   const SPEEDS = [70, 95, 80, 105, 75, 90, 85], FALL_MS = 4000, EASE_MS = 1600, BOOST = 1.6, SCROLL_K = 0.25;
-  const falls = [...document.querySelectorAll(".fall")].map(el => ({ el, cols: [], y: [], t0: null, sy0: 0, last: 0, done: !MOTION }));
+  const falls = [...document.querySelectorAll(".fall")].map(el => ({ el, loop: el.hasAttribute("data-loop"), visible: false, running: false, cols: [], y: [], t0: null, sy0: 0, last: 0, done: !MOTION }));
   function buildFalls() {
     const n = PHONE.matches ? 4 : 7;
     const html = Array.from({ length: n }, (_, c) => {
@@ -669,19 +669,28 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
     const dt = Math.min(64, now - (f.last || now)) / 1000;
     f.last = now;
     const t = now - f.t0;
-    const k = t < FALL_MS ? 1 : Math.max(0, 1 - (t - FALL_MS) / EASE_MS) ** 2;
+    const ease = t < FALL_MS ? 1 : Math.max(0, 1 - (t - FALL_MS) / EASE_MS) ** 2;
+    const k = f.loop ? 1 / BOOST + (1 - 1 / BOOST) * ease : ease;
     f.cols.forEach((_, c) => { f.y[c] += colSpeed(f, c) * k * dt; });
     paintFall(f);
-    if (k > 0) requestAnimationFrame(n => tickFall(f, n));
-    else { f.done = true; f.sy0 = scrollY; f.base = f.y.slice(); }
+    if (f.loop ? f.visible : k > 0) return requestAnimationFrame(n => tickFall(f, n));
+    f.running = false;
+    f.last = 0;
+    if (!f.loop) { f.done = true; f.sy0 = scrollY; f.base = f.y.slice(); }
   }
   buildFalls();
   PHONE.addEventListener("change", buildFalls);
   if (MOTION) {
     const fallIO = new IntersectionObserver(es => es.forEach(e => {
       const f = falls.find(x => x.el.parentElement === e.target);
-      if (e.isIntersecting && f.t0 === null) { f.t0 = performance.now(); requestAnimationFrame(n => tickFall(f, n)); }
-    }), { threshold: 0.3 });
+      f.visible = e.isIntersecting;
+      const start = f.t0 === null ? e.intersectionRatio >= 0.3 : f.loop && f.visible;
+      if (start && !f.running) {
+        f.t0 ??= performance.now();
+        f.running = true;
+        requestAnimationFrame(n => tickFall(f, n));
+      }
+    }), { threshold: [0, 0.3] });
     falls.forEach(f => fallIO.observe(f.el.parentElement));
     let queued = false;
     addEventListener("scroll", () => {
