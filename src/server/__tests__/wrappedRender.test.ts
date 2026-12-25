@@ -19,6 +19,16 @@ describe("renderWrapped", () => {
     expect(html.match(/<section /g)).toHaveLength(21);
   });
 
+  it("keeps $ patterns in titles literal", () => {
+    const w = committed();
+    w.foty[0]!.title = "Ca$$h $& Money $'";
+    expect(renderWrapped(w)).toContain("Ca$$h $&amp; Money $&#39;");
+  });
+
+  it("refuses a year the template was not written for", () => {
+    expect(() => renderWrapped({ ...committed(), year: 2027 })).toThrow(/template is for 2026/);
+  });
+
   it("escapes film titles", () => {
     const w = committed();
     w.foty[0]!.title = `Tom & Jerry <script>`;

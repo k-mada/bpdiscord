@@ -331,11 +331,11 @@ function wedge(a: number, b: number): string {
 
 function lang(w: Wrapped): string {
   const l = w.lang;
-  const nameOf = (code: string) => LANGUAGE_NAMES[code] ?? new Intl.DisplayNames(["en"], { type: "language" }).of(code) ?? code;
+  const nameOf = (code: string) => !code ? "Unknown" : LANGUAGE_NAMES[code] ?? new Intl.DisplayNames(["en"], { type: "language" }).of(code) ?? code;
   const slices = l.top.map((x) => ({ name: nameOf(x.code), short: nameOf(x.code), logs: x.logs, film: x.film, note: "" }));
   if (l.other.languages > 0 && l.other.film) {
     slices.push({
-      name: `${l.other.languages} other languages`,
+      name: `${l.other.languages} other language${l.other.languages === 1 ? "" : "s"}`,
       short: "Other",
       logs: l.other.logs,
       film: l.other.film,
@@ -363,12 +363,10 @@ function lang(w: Wrapped): string {
     a = b;
   }
   const desc = slices.map((s) => `${s.name} ${pct(s.logs, total)}%`).join("; ");
-  const reel = readFileSync(REEL, "utf8")
-    .trim()
-    .split("{{wins}}")
-    .join(wins.join(""))
-    .replace("{{labels}}", labels.join(""))
-    .replace("{{desc}}", esc(desc));
+  const reel = fill(readFileSync(REEL, "utf8").trim().split("{{wins}}").join(wins.join("")), {
+    "{{labels}}": labels.join(""),
+    "{{desc}}": esc(desc),
+  });
   const items = slices
     .map(
       (s, i) =>
@@ -661,16 +659,30 @@ function thanks(w: Wrapped): string {
 const SLIDES: ((w: Wrapped, stamps: Stamps) => string)[] = [hours, ratings, rewatch, heat, when, days, opening, decades, genres, lang, solo, directors, actors, rate, divisive, lb, hater, foty, thanks];
 
 /** The full static page: the v159 mockup template with every data slide rendered from `w`. */
+/** The template, notes and stamps are 2026 copy; another year needs its own. */
+export const WRAPPED_PAGE_YEAR = 2026;
+
+/** Replaces each slot exactly once; a function replacer keeps `$` in titles literal. */
+function fill(template: string, slots: Record<string, string>): string {
+  return Object.entries(slots).reduce((html, [slot, value]) => {
+    if (html.split(slot).length !== 2) throw new Error(`template: slot ${slot} must appear exactly once`);
+    return html.replace(slot, () => value);
+  }, template);
+}
+
+// Inline <script> JSON: "<" escaped so a value can never close the script block.
+const scriptJson = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
+
 export function renderWrapped(w: Wrapped): string {
+  if (w.year !== WRAPPED_PAGE_YEAR) throw new Error(`renderWrapped: the template is for ${WRAPPED_PAGE_YEAR}, got ${w.year}`);
   const stamps = new Stamps();
-  const slides = SLIDES.map((slide) => slide(w, stamps))
-    .join("\n\n")
-    .replace(`No.&nbsp;${stamps.count}</span>`, `No.&nbsp;${stamps.count} · final</span>`);
-  const filled = readFileSync(TEMPLATE, "utf8")
-    .replace("<!--@slides-->", slides)
-    .replace("@@HEAT_STAMP@@", String(stamps.heat))
-    .replace("@@POSTERS@@", JSON.stringify(w.intro.posters))
-    .replace("@@DAYS@@", JSON.stringify(w.heat.map((d) => [d.date.slice(5), d.logs, d.members])));
-  if (filled.includes("@@") || filled.includes("<!--@")) throw new Error("template: unfilled slot");
-  return filled;
+  const finalStamp = (html: string) =>
+    html.replace(`No.&nbsp;${stamps.count}</span>`, () => `No.&nbsp;${stamps.count} · final</span>`);
+  const slides = finalStamp(SLIDES.map((slide) => slide(w, stamps)).join("\n\n"));
+  return fill(readFileSync(TEMPLATE, "utf8"), {
+    "<!--@slides-->": slides,
+    "@@HEAT_STAMP@@": String(stamps.heat),
+    "@@POSTERS@@": scriptJson(w.intro.posters),
+    "@@DAYS@@": scriptJson(w.heat.map((d) => [d.date.slice(5), d.logs, d.members])),
+  });
 }

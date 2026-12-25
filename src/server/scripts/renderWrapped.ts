@@ -18,6 +18,14 @@ export function writeWrappedPage(year: number): string {
   return page;
 }
 
+export function writeWrappedFiles(wrapped: Wrapped, json: string): string[] {
+  const { data, page } = wrappedPaths(wrapped.year);
+  const html = renderWrapped(wrapped);
+  writeFileSync(data, json);
+  writeFileSync(page, html);
+  return [data, page];
+}
+
 if (require.main === module) {
   try {
     console.log(`Wrote ${writeWrappedPage(Number(process.argv[2] ?? 2026))}`);

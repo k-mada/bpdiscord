@@ -41,7 +41,7 @@
       "dest": "/src/server/server.ts"
     },
     {
-      "src": "/wrapped-2026/?",
+      "src": "/wrapped-2026(/|/index\\.html)?",
       "dest": "/src/client/wrapped-2026/index.html"
     },
     {
