@@ -1,0 +1,137 @@
+import { sql } from "drizzle-orm";
+
+import type { Wrapped } from "../../shared/wrapped";
+import { ctes, filmRef, rows, type FilmRow, type Tx } from "./base";
+
+const INTRO_POSTERS = 72;
+const TOP = 5;
+const DAY_FILM_MIN_LOGS = 3;
+
+export async function dataThrough(tx: Tx, year: number): Promise<string> {
+  const [row] = await rows<{ d: string }>(tx, sql`${ctes(year)} SELECT max(watched_on)::text AS d FROM logs`);
+  return row.d;
+}
+
+export async function intro(tx: Tx, year: number): Promise<Wrapped["intro"]> {
+  const result = await rows<{ poster: string }>(
+    tx,
+    sql`${ctes(year)}
+    SELECT min(poster) AS poster FROM logs WHERE poster IS NOT NULL
+    GROUP BY film_slug ORDER BY count(*) DESC, min(title), film_slug LIMIT ${INTRO_POSTERS}`,
+  );
+  return { posters: result.map((r) => r.poster) };
+}
+
+export async function hours(tx: Tx, year: number): Promise<Wrapped["hours"]> {
+  const [row] = await rows<Wrapped["hours"]>(
+    tx,
+    sql`${ctes(year)}
+    SELECT coalesce(round(sum(runtime) / 60.0), 0)::int AS hours, count(DISTINCT lbusername)::int AS members FROM logs`,
+  );
+  return row;
+}
+
+export async function ratings(tx: Tx, year: number): Promise<Wrapped["ratings"]> {
+  const [row] = await rows<Wrapped["ratings"]>(
+    tx,
+    sql`${ctes(year)}
+    SELECT (SELECT count(*) FROM mr)::int AS ratings,
+           count(*) FILTER (WHERE has_review)::int AS reviews,
+           count(*)::int AS logs,
+           count(DISTINCT lbusername) FILTER (WHERE has_review)::int AS reviewers,
+           count(DISTINCT lbusername)::int AS members
+    FROM logs`,
+  );
+  return row;
+}
+
+export async function rewatch(tx: Tx, year: number): Promise<Wrapped["rewatch"]> {
+  const [totals] = await rows<{ rewatches: number; logs: number }>(
+    tx,
+    sql`${ctes(year)} SELECT count(*) FILTER (WHERE rewatch)::int AS rewatches, count(*)::int AS logs FROM logs`,
+  );
+  const top = await rows<FilmRow & { rewatches: number; members: number }>(
+    tx,
+    sql`${ctes(year)}
+    SELECT film_slug, min(title) AS title, min(poster) AS poster,
+           count(*)::int AS rewatches, count(DISTINCT lbusername)::int AS members
+    FROM logs WHERE rewatch
+    GROUP BY film_slug ORDER BY rewatches DESC, members DESC, min(title), film_slug LIMIT ${TOP}`,
+  );
+  return { ...totals, top: top.map((r) => ({ ...filmRef(r), rewatches: r.rewatches, members: r.members })) };
+}
+
+export async function heat(tx: Tx, year: number): Promise<Wrapped["heat"]> {
+  return rows<Wrapped["heat"][number]>(
+    tx,
+    sql`${ctes(year)}
+    SELECT watched_on::text AS date, count(*)::int AS logs, count(DISTINCT lbusername)::int AS members
+    FROM logs GROUP BY watched_on ORDER BY watched_on`,
+  );
+}
+
+export async function when(tx: Tx, year: number): Promise<Wrapped["when"]> {
+  const counts = await rows<{ kind: "m" | "d"; k: number; n: number }>(
+    tx,
+    sql`${ctes(year)}
+    SELECT 'm' AS kind, extract(month FROM watched_on)::int AS k, count(*)::int AS n FROM logs GROUP BY 2
+    UNION ALL
+    SELECT 'd', extract(isodow FROM watched_on)::int, count(*)::int FROM logs GROUP BY 2`,
+  );
+  const months = Array<number>(12).fill(0);
+  const weekdays = Array<number>(7).fill(0);
+  for (const { kind, k, n } of counts) (kind === "m" ? months : weekdays)[k - 1] = n;
+  return { months, weekdays };
+}
+
+export async function days(tx: Tx, year: number): Promise<Wrapped["days"]> {
+  const result = await rows<{
+    date: string;
+    members: number;
+    logs: number;
+    film_slug: string | null;
+    title: string | null;
+    poster: string | null;
+    film_logs: number | null;
+  }>(
+    tx,
+    sql`${ctes(year)},
+    d AS (
+      SELECT watched_on, count(DISTINCT lbusername)::int AS members, count(*)::int AS logs
+      FROM logs GROUP BY watched_on ORDER BY members DESC, logs DESC, watched_on LIMIT ${TOP}
+    ),
+    f AS (
+      SELECT l.watched_on, l.film_slug, min(l.title) AS title, min(l.poster) AS poster, count(*)::int AS logs
+      FROM logs l JOIN d USING (watched_on) GROUP BY l.watched_on, l.film_slug
+    ),
+    r AS (
+      SELECT *, row_number() OVER w AS rn, lead(logs) OVER w AS next_logs
+      FROM f WINDOW w AS (PARTITION BY watched_on ORDER BY logs DESC, title, film_slug)
+    )
+    SELECT d.watched_on::text AS date, d.members, d.logs, r.film_slug, r.title, r.poster, r.logs AS film_logs
+    FROM d LEFT JOIN r ON r.watched_on = d.watched_on AND r.rn = 1
+      AND r.logs >= ${DAY_FILM_MIN_LOGS} AND (r.next_logs IS NULL OR r.logs > r.next_logs)
+    ORDER BY d.members DESC, d.logs DESC, d.watched_on`,
+  );
+  return result.map(({ date, members, logs, film_slug, title, poster, film_logs }) => ({
+    date,
+    members,
+    logs,
+    film: film_slug && title ? { ...filmRef({ film_slug, title, poster }), logs: film_logs ?? 0 } : null,
+  }));
+}
+
+export async function opening(tx: Tx, year: number): Promise<Wrapped["opening"]> {
+  const result = await rows<FilmRow & { release_date: string; logs: number }>(
+    tx,
+    sql`${ctes(year)}
+    SELECT m.film_slug, min(l.title) AS title, min(l.poster) AS poster,
+           m.release_date::text AS release_date, count(*)::int AS logs
+    FROM logs l JOIN "MFLFilms" m ON m.film_slug = l.film_slug
+    WHERE extract(year FROM m.release_date) = ${year}
+      AND l.watched_on BETWEEN m.release_date - 1 AND m.release_date + 2
+    GROUP BY m.film_slug, m.release_date
+    ORDER BY logs DESC, min(l.title), m.film_slug LIMIT ${TOP}`,
+  );
+  return result.map((r) => ({ ...filmRef(r), releaseDate: r.release_date, logs: r.logs }));
+}
