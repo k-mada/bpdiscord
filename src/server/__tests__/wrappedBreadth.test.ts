@@ -1,0 +1,94 @@
+import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
+
+import { db } from "../db";
+import type { Tx } from "../wrapped/base";
+import * as breadth from "../wrapped/breadth";
+import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
+import { WRAPPED_YEAR, resetWrappedAgRows, seedPeopleFixture, seedWrappedFixture } from "./helpers/wrappedSeed";
+
+const run = <T>(metric: (tx: Tx, year: number) => Promise<T>) =>
+  db.transaction((tx) => metric(tx, WRAPPED_YEAR));
+
+describe("wrapped breadth and people metrics", () => {
+  beforeAll(assertTestEnvironment);
+  beforeEach(async () => {
+    await cleanDatabase();
+    await resetWrappedAgRows();
+    await seedWrappedFixture();
+  });
+  afterAll(async () => {
+    await cleanDatabase();
+    await resetWrappedAgRows();
+    await closeDatabase();
+  });
+
+  it("decades bucket logs by release decade", async () => {
+    const d = await run(breadth.decades);
+    expect(d.logs).toEqual([
+      { decade: 1930, logs: 2 },
+      { decade: 2020, logs: 4 },
+    ]);
+    expect(d.oldestYear).toBe(1931);
+    expect(d.top.map((f) => [f.decade, f.slug, f.logs])).toEqual([
+      [1930, "wf-b", 2],
+      [2020, "wf-a", 3],
+    ]);
+  });
+
+  it("genres count a film in each of its genres and give each film one genre", async () => {
+    const g = await db.transaction((tx) => breadth.genres(tx, WRAPPED_YEAR, { minGenreLogs: 1, minFilmRatings: 1 }));
+    expect(g.logs).toBe(8);
+    expect(g.top.map((x) => [x.genre, x.logs])).toEqual([
+      ["Drama", 5],
+      ["Horror", 2],
+    ]);
+    expect(g.top[0].film?.slug).toBe("wf-a");
+    expect(g.top[1].film?.slug).toBe("wf-b");
+    expect(g.highest).toEqual({ genre: "Drama", avg: 2.63, logs: 5 });
+    expect(g.lowest).toEqual({ genre: "Horror", avg: 1.5, logs: 2 });
+  });
+
+  it("lang counts only non-English logs against all logs", async () => {
+    const l = await run(breadth.lang);
+    expect(l).toMatchObject({ logs: 2, allLogs: 8, films: 1, languages: 1 });
+    expect(l.top).toEqual([{ code: "ja", logs: 2, film: { slug: "wf-b", title: "Film B", poster: "/b.jpg", logs: 2 } }]);
+    expect(l.other).toEqual({ languages: 0, logs: 0, film: null });
+  });
+
+  it("solo counts films logged by exactly one member", async () => {
+    expect(await run(breadth.solo)).toEqual({
+      films: 4, solo: 2, tenPlus: 0, members: 3, membersWithSolo: 2, medianSolo: 1,
+    });
+  });
+
+  it("rate picks the most used star value, higher value on a tie", async () => {
+    expect(await run(breadth.rate)).toEqual({
+      stars: 4.5,
+      count: 1,
+      ratings: 4,
+      films: 1,
+      topFilm: { slug: "wf-a", title: "Film A", poster: "/a.jpg", count: 1, ratings: 2 },
+    });
+  });
+
+  describe("people", () => {
+    beforeEach(seedPeopleFixture);
+
+    it("directors with identical film sets merge into one row", async () => {
+      const d = await run(breadth.directors);
+      expect(d[0]).toMatchObject({ names: ["Dir One", "Dir Two"], personIds: [950001, 950002], logs: 3, films: 1, members: 2 });
+      expect(d[0].topFilm).toEqual({ slug: "wf-a", title: "Film A", poster: "/a.jpg", logs: 3 });
+      expect(d[1].names).toEqual(["Dir Three"]);
+    });
+
+    it("actors exclude the Odyssey and billing past 15, and keep ties", async () => {
+      const a = await run(breadth.actors);
+      expect(a.map((x) => [x.rank, x.name])).toEqual([
+        [1, "Actor Five"],
+        [1, "Actor One"],
+        [3, "Actor Three"],
+      ]);
+      expect(a[1]).toMatchObject({ face: "/1.jpg", logs: 3, films: 1, members: 2 });
+    });
+  });
+});

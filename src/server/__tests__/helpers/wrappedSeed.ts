@@ -1,10 +1,21 @@
 import { inArray } from "drizzle-orm";
 
 import { db } from "../../db";
-import { agFilms, films, mflFilms, userDiaryEntries, users } from "../../db/schema";
+import {
+  agActedIn,
+  agActors,
+  agFilmDirectors,
+  agFilms,
+  films,
+  mflFilms,
+  userDiaryEntries,
+  users,
+} from "../../db/schema";
+import { ODYSSEY_SLUG } from "../../../shared/wrapped";
 
 export const WRAPPED_YEAR = 2026;
-export const WRAPPED_AG_IDS = [930001, 930002, 930003, 930005];
+export const WRAPPED_AG_IDS = [930001, 930002, 930003, 930005, 930010];
+export const WRAPPED_PEOPLE_IDS = [940001, 940002, 940003, 940004, 940005, 950001, 950002, 950003];
 
 const movieLink = (id: number) => `https://www.themoviedb.org/movie/${id}/`;
 
@@ -27,6 +38,9 @@ async function seed(label: string, run: () => Promise<unknown>): Promise<void> {
 }
 
 export async function resetWrappedAgRows(): Promise<void> {
+  await db.delete(agActedIn).where(inArray(agActedIn.movieTmdbId, WRAPPED_AG_IDS));
+  await db.delete(agActors).where(inArray(agActors.tmdbId, WRAPPED_PEOPLE_IDS));
+  await db.delete(agFilmDirectors).where(inArray(agFilmDirectors.movieTmdbId, WRAPPED_AG_IDS));
   await db.delete(agFilms).where(inArray(agFilms.tmdbId, WRAPPED_AG_IDS));
 }
 
@@ -46,8 +60,8 @@ export async function seedWrappedFixture(): Promise<void> {
   );
   await seed("ag_films", () =>
     db.insert(agFilms).values([
-      { tmdbId: 930001, title: "Film A", posterPath: "/a.jpg", runtimeMin: 120, releaseYear: 2026 },
-      { tmdbId: 930002, title: "Film B", posterPath: "/b.jpg", runtimeMin: 90, releaseYear: 2026 },
+      { tmdbId: 930001, title: "Film A", posterPath: "/a.jpg", runtimeMin: 120, releaseYear: 2026, genres: ["Drama"], originalLanguage: "en" },
+      { tmdbId: 930002, title: "Film B", posterPath: "/b.jpg", runtimeMin: 90, releaseYear: 1931, genres: ["Drama", "Horror"], originalLanguage: "ja" },
       { tmdbId: 930003, title: "Film C", posterPath: "/c.jpg", runtimeMin: 100, releaseYear: 2025 },
       { tmdbId: 930005, title: "Film E", posterPath: null, runtimeMin: null, releaseYear: 2026 },
     ]),
@@ -55,7 +69,7 @@ export async function seedWrappedFixture(): Promise<void> {
   await seed("Films", () =>
     db.insert(films).values([
       { filmSlug: "wf-a", title: "Film A", tmdbLink: movieLink(930001), releaseYear: 2026 },
-      { filmSlug: "wf-b", title: "Film B", tmdbLink: movieLink(930002), releaseYear: 2026 },
+      { filmSlug: "wf-b", title: "Film B", tmdbLink: movieLink(930002), releaseYear: 1931 },
       { filmSlug: "wf-c", title: "Film C", tmdbLink: movieLink(930003), releaseYear: 2025 },
       { filmSlug: "wf-e", title: "Film E", tmdbLink: movieLink(930005), releaseYear: 2026 },
       { filmSlug: "wf-tv", title: "A Show", tmdbLink: "https://www.themoviedb.org/tv/12/" },
@@ -79,4 +93,44 @@ export async function seedWrappedFixture(): Promise<void> {
       log("wnd", "wf-a", "2026-02-14", { rating: 0.5 }),
     ]),
   );
+}
+
+/**
+ * Adds directors 950001 + 950002 (a team on wf-a only) and 950003 (wf-b), and actors: 940001 and
+ * 940005 tie on wf-a, 940002 is billed 16th, 940003 is on wf-b, 940004 is only in the Odyssey.
+ */
+export async function seedPeopleFixture(): Promise<void> {
+  await seed("odyssey", async () => {
+    await db.insert(agFilms).values({ tmdbId: 930010, title: "The Odyssey", posterPath: "/o.jpg", releaseYear: 2026 });
+    await db.insert(films).values({ filmSlug: ODYSSEY_SLUG, title: "The Odyssey", tmdbLink: movieLink(930010), releaseYear: 2026 });
+    await db.insert(userDiaryEntries).values([
+      log("wm1", ODYSSEY_SLUG, "2026-07-17"),
+      log("wm2", ODYSSEY_SLUG, "2026-07-17"),
+      log("wm3", ODYSSEY_SLUG, "2026-07-17"),
+      log("wm3", ODYSSEY_SLUG, "2026-07-20", { rewatch: true }),
+    ]);
+  });
+  await seed("directors", () =>
+    db.insert(agFilmDirectors).values([
+      { movieTmdbId: 930001, personTmdbId: 950001, name: "Dir One" },
+      { movieTmdbId: 930001, personTmdbId: 950002, name: "Dir Two" },
+      { movieTmdbId: 930002, personTmdbId: 950003, name: "Dir Three" },
+    ]),
+  );
+  await seed("actors", async () => {
+    await db.insert(agActors).values([
+      { tmdbId: 940001, name: "Actor One", profilePath: "/1.jpg" },
+      { tmdbId: 940002, name: "Actor Billed Late" },
+      { tmdbId: 940003, name: "Actor Three" },
+      { tmdbId: 940004, name: "Odyssey Only" },
+      { tmdbId: 940005, name: "Actor Five" },
+    ]);
+    await db.insert(agActedIn).values([
+      { actorTmdbId: 940001, movieTmdbId: 930001, billingOrder: 0 },
+      { actorTmdbId: 940005, movieTmdbId: 930001, billingOrder: 2 },
+      { actorTmdbId: 940002, movieTmdbId: 930001, billingOrder: 15 },
+      { actorTmdbId: 940003, movieTmdbId: 930002, billingOrder: 1 },
+      { actorTmdbId: 940004, movieTmdbId: 930010, billingOrder: 0 },
+    ]);
+  });
 }

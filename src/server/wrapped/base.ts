@@ -28,7 +28,7 @@ export function ctes(year: number): SQL {
       AND de.film_slug NOT IN ${TV_SLUGS}
   ),
   mr AS (
-    SELECT DISTINCT ON (lbusername, film_slug) lbusername, film_slug, rating, title, poster, release_year, lb_rating
+    SELECT DISTINCT ON (lbusername, film_slug) lbusername, film_slug, rating, title, poster, release_year, lb_rating, genres, tmdb_id
     FROM logs
     WHERE rating IS NOT NULL
     ORDER BY lbusername, film_slug, watched_on DESC, viewing_id DESC

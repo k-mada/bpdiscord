@@ -49,7 +49,7 @@ export interface Wrapped {
     films: number;
     languages: number;
     top: { code: string; logs: number; film: FilmRef & { logs: number } }[];
-    other: { languages: number; logs: number; film: FilmRef & { logs: number; code: string } };
+    other: { languages: number; logs: number; film: (FilmRef & { logs: number; code: string }) | null };
   };
   solo: { films: number; solo: number; tenPlus: number; members: number; membersWithSolo: number; medianSolo: number };
   directors: {
