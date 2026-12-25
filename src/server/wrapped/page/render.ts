@@ -457,7 +457,7 @@ function actors(w: Wrapped, stamps: Stamps): string {
   return `<section class="actors" data-reveal>
   <div class="ahead">
     <h2 class="disp heading"><span class="kicker">Most-watched actors</span>The Usual Suspects</h2>
-    <p class="sub">Not counting The Odyssey, which put its whole cast in the top six.${stamps.next()}</p>
+    <p class="sub">Not counting The Odyssey, which would have put its whole cast in the top six.${stamps.next()}</p>
   </div>
   <ol class="cast">${cast}</ol>
 </section>`;
