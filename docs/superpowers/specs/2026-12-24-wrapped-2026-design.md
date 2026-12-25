@@ -48,10 +48,9 @@ The approved visual design is the mockup at `assets/wrapped-2026/mockup.html` (o
 1. **Shared type** `src/shared/wrapped.ts`: `Wrapped2026` with `version`, `year`, `dataThrough` (latest `watched_on` in the data, never wall-clock time) and one key per slide. The generator and the page both import it.
 2. **Generator** `src/server/scripts/generateWrapped.ts`, root alias `yarn wrapped:generate` (mirrors `enrich:films`): prints `Target DB:` and asks for confirmation (`--yes` skips), runs every query in one `BEGIN READ ONLY` transaction, validates the result against the type, writes JSON with sorted keys and a trailing newline. Fails without writing on any validation error.
 3. **Data file** `src/client/data/wrapped2026.json`, committed. Poster and face paths are TMDB paths; the page builds `https://image.tmdb.org/t/p/<size><path>`.
-4. **Insights file** `src/client/data/wrapped2026.insights.json`, hand-edited, keyed by slide id. The generator never touches it. A slide shows its insight line only when the key exists. Written after the final data run.
-5. **Page**: a `React.lazy` route at `/wrapped-2026`, the repo's first lazy route, with the JSON loaded by dynamic `import()` inside that chunk. It renders **outside `MainLayout`** (full-bleed slides, no site header), with a small fixed link back to the site. *Builder's call:* the exact form of that link.
-6. **Embed card**: an `embedPages` entry in `src/server/embeds/pages.ts` with title, description and a static image.
-7. **AGENTS.md**: record the generated-file exception, when to regenerate, and any new tokens/roles.
+4. **Page**: a `React.lazy` route at `/wrapped-2026`, the repo's first lazy route, with the JSON loaded by dynamic `import()` inside that chunk. It renders **outside `MainLayout`** (full-bleed slides, no site header), with a small fixed link back to the site. *Builder's call:* the exact form of that link.
+5. **Embed card**: an `embedPages` entry in `src/server/embeds/pages.ts` with title, description and a static image.
+6. **AGENTS.md**: record the generated-file exception, when to regenerate, and any new tokens/roles.
 
 Draft SQL for every metric lives in `assets/wrapped-2026/sql/` (`wrapped-metrics.sql` holds the original #1–#16; the other files hold later revisions). They are reference, not production code: the generator owns the final SQL and its tests.
 
@@ -85,7 +84,7 @@ Order, ids and titles are final. "Kicker" is the small uppercase label above a p
 
 **Odyssey sightings**: a running joke. Seven small rotated stamps, "Odyssey sighting No. N", wherever *The Odyssey* appears: slides 4, 5 (a second label line), 7, 8, 9, 14 and 19 ("No. 7 · final"). The generator marks a film by slug; the page numbers the stamps in slide order, so a changed ranking renumbers them. If *The Odyssey* drops off a slide after the final run, that stamp disappears.
 
-**Insight lines** go on slides 2, 4, 7, 8, 9, 10, 11, 12, 13, 16, 17, 18 and 19. None on 3, 6, 14 or 15.
+**No insight lines** (decided 2026-12-24): the slides carry only their data copy. The intro tagline "Our year in film" stays.
 
 ## Behaviour
 
@@ -99,14 +98,13 @@ Order, ids and titles are final. "Kicker" is the small uppercase label above a p
 ## Visual system → repo conventions
 
 - **Colour**: the mockup's palette (`:root` in `mockup.html`, about 40 values) becomes `--color-letterboxd-wrapped-*` tokens, so `palette.contrast.test.ts` covers them. Every text/background pairing used must pass that test; add pairings to it.
-- **Type**: Anybody (display, `wdth` 62, weight 850), Bricolage Grotesque (body), Newsreader italic (insight lines and the thank-you remarks). New `type-wrapped-*` roles in `THEME.md` and `@utility` classes for every `clamp()` size; no raw sizes, no arbitrary values. Fonts load only in the Wrapped chunk. *Builder's call:* self-hosted packages vs a Google Fonts link injected by the route.
+- **Type**: Anybody (display, `wdth` 62, weight 850), Bricolage Grotesque (body), Newsreader italic (the intro tagline and the thank-you remarks). New `type-wrapped-*` roles in `THEME.md` and `@utility` classes for every `clamp()` size; no raw sizes, no arbitrary values. Fonts load only in the Wrapped chunk. *Builder's call:* self-hosted packages vs a Google Fonts link injected by the route.
 - **Spacing**: section padding `clamp(32px, min(8vw, 6svh), 120px)`; headings capped by viewport height. These height caps are what keep every slide inside one viewport; keep them.
 
 ## Launch and data refresh
 
 1. Ship the page by **2026-12-31** with data from the latest backfill.
 2. After midnight, run the final diary backfill (moviemaestro, which also runs `enrich:films`), refresh `Films.lb_rating` for slide 17's films, run `yarn wrapped:generate --year 2026`, and open a data-only PR. Review the diff: rankings, the Odyssey stamps and the hand-written day labels may need edits.
-3. Write the insight lines against the final numbers, in the insights file.
 
 ## Build plan outline (detailed in the implementation plan)
 
@@ -116,7 +114,7 @@ Order, ids and titles are final. "Kicker" is the small uppercase label above a p
 | 2 | Tokens, type roles, fonts, lazy route, page shell (scroll, reveal, motion), slides 1–7 |
 | 3 | Slides 8–14 |
 | 4 | Slides 15–21, Odyssey stamps, embed card, AGENTS.md |
-| 5 | Final data refresh and insight lines (after 2027-01-01) |
+| 5 | Final data refresh (after 2027-01-01) |
 
 Each PR runs the quality gates and the self-review in AGENTS.md. PRs 2–4 are checked at 1440×760, 1200×800, 900×700, 720×700, 390×760 and 320×640: no slide taller than the viewport at ≥ 720 px, no sideways scroll, no console errors.
 

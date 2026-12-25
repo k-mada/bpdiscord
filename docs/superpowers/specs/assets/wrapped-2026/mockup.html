@@ -556,35 +556,35 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
   .langs li { transition: opacity 0.4s, transform 0.4s; transition-delay: calc(var(--i) * 80ms + 600ms); }
   [data-phase="idle"] .reel .spin { transform: rotate(-150deg); }
   .reel .spin { transition: transform 1.6s cubic-bezier(.15, .7, .2, 1) 0.15s; }
-  [data-phase="idle"] .hstars li { opacity: 0; transform: translateX(-10px); }
-  .hstars li { transition: opacity 0.3s, transform 0.4s; transition-delay: calc(var(--k) * 90ms + 300ms); }
   [data-phase="idle"] .trem { opacity: 0; transform: translateY(12px); }
   .trem { transition: opacity 0.6s, transform 0.6s cubic-bezier(.2, .7, .2, 1); transition-delay: calc(var(--k) * 500ms + 600ms); }
   [data-phase="idle"] .endline { opacity: 0; transform: translateY(16px); }
   .endline { transition: opacity 0.8s, transform 0.8s cubic-bezier(.2, .7, .2, 1); transition-delay: 0.7s; }
-  [data-phase="idle"] .track .usd { left: calc(var(--a) * (100% - 14px)); }
-  [data-phase="idle"] .track .ln { transform: scaleX(0); }
-  .track .usd, .track .ln { transition: left 0.8s cubic-bezier(.2, .7, .2, 1), transform 0.8s cubic-bezier(.2, .7, .2, 1); transition-delay: calc(var(--i) * 90ms + 400ms); }
-  [data-phase="idle"] .sbar i { transform: scaleX(0); }
-  .sbar i { transition: transform 0.9s cubic-bezier(.2, .7, .2, 1); transition-delay: 0.3s; }
-  .sbar i.g2 { transition-delay: 0.6s; }
-  .sbar i.g3 { transition-delay: 0.9s; }
-  [data-phase="idle"] .dots i { transform: translateY(-24px); opacity: 0; }
-  .dots i { transition: transform 0.45s cubic-bezier(.3, 1.4, .5, 1), opacity 0.3s; transition-delay: calc(var(--d) * 45ms + 250ms); }
   [data-phase="idle"] .sight, [data-phase="playing"] .sight { opacity: 0; scale: 1.8; }
   .sight { transition: opacity 0.25s, scale 0.35s cubic-bezier(.3, 1.6, .5, 1); }
-  [data-phase="idle"] .stars .star { transform: scale(0.2); opacity: 0; }
-  .stars .star { transition: transform 0.5s cubic-bezier(.3, 1.6, .5, 1), opacity 0.3s; transition-delay: calc(var(--k) * 140ms + 150ms); }
+  [data-phase="idle"] .sight, [data-phase="playing"] .sight { opacity: 0; scale: 0.5; }
+  .sight { transition: opacity 0.25s, scale 0.35s cubic-bezier(.3, 1.6, .5, 1); }
   [data-phase="idle"] .dlist .bar i { transform: scaleX(0); }
   .dlist .bar i { transition: transform 0.9s cubic-bezier(.2, .7, .2, 1); transition-delay: calc(var(--i) * 110ms + 250ms); }
   [data-phase="idle"] .cast li { opacity: 0; transform: translateY(14px); }
   .cast li { transition: opacity 0.5s, transform 0.5s; transition-delay: calc(var(--i) * 70ms + 200ms); }
+  [data-phase="idle"] .dots i { transform: translateY(-24px); opacity: 0; }
+  .dots i { transition: transform 0.45s cubic-bezier(.3, 1.4, .5, 1), opacity 0.3s; transition-delay: calc(var(--d) * 45ms + 250ms); }
+  [data-phase="idle"] .track .usd { left: calc(var(--a) * (100% - 14px)); }
+  [data-phase="idle"] .track .ln { transform: scaleX(0); }
+  .track .usd, .track .ln { transition: left 0.8s cubic-bezier(.2, .7, .2, 1), transform 0.8s cubic-bezier(.2, .7, .2, 1); transition-delay: calc(var(--i) * 90ms + 400ms); }
+  [data-phase="idle"] .hstars li { opacity: 0; transform: translateX(-10px); }
+  .hstars li { transition: opacity 0.3s, transform 0.4s; transition-delay: calc(var(--k) * 90ms + 300ms); }
   [data-phase="idle"] .frun li { opacity: 0; transform: translateY(14px); }
   .frun li { transition: opacity 0.4s, transform 0.5s cubic-bezier(.2, .7, .2, 1); transition-delay: calc(var(--c) * 260ms + 200ms); }
   [data-phase="idle"] .fwin { opacity: 0; transform: scale(0.96); }
   .fwin { transition: opacity 0.6s, transform 0.8s cubic-bezier(.2, .7, .2, 1); transition-delay: 1.4s; }
-  [data-phase="idle"] .sight, [data-phase="playing"] .sight { opacity: 0; scale: 0.5; }
-  .sight { transition: opacity 0.25s, scale 0.35s cubic-bezier(.3, 1.6, .5, 1); }
+  [data-phase="idle"] .sbar i { transform: scaleX(0); }
+  .sbar i { transition: transform 0.9s cubic-bezier(.2, .7, .2, 1); transition-delay: 0.3s; }
+  .sbar i.g2 { transition-delay: 0.6s; }
+  .sbar i.g3 { transition-delay: 0.9s; }
+  [data-phase="idle"] .stars .star { transform: scale(0.2); opacity: 0; }
+  .stars .star { transition: transform 0.5s cubic-bezier(.3, 1.6, .5, 1), opacity 0.3s; transition-delay: calc(var(--k) * 140ms + 150ms); }
   [data-phase="idle"] .segs i { transform: scaleX(0); }
   .segs i { transition: transform 0.35s ease-out calc(var(--i) * 70ms); }
   [data-phase="idle"] .decposters li { opacity: 0; transform: translateY(16px); }
@@ -617,7 +617,6 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
     <div class="disp figure-xl count" data-to="18108"></div>
     <div class="after">
       <p class="sub">754 days of film, in a year that had 365. About 402 hours per member.</p>
-      <p class="quip">Placeholder insight line.</p>
     </div>
   </div>
 </section>
@@ -646,7 +645,6 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
       <div class="disp figure count" data-to="1981"></div>
       <div class="after">
         <p class="sub">1 in 5 logs was a film someone had already seen.</p>
-        <p class="quip">Placeholder insight line.</p>
       </div>
     </div>
     <div>
@@ -702,7 +700,6 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
   <ol class="others"><li style="--i:0"><span class="rank">2</span><span class="disp date">Jul 18</span><span class="wd">Saturday · Odyssey opening weekend</span><span class="stat">30 members · 44 logs</span><span class="pf"><img class="poster" src="https://image.tmdb.org/t/p/w154/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg" alt="" width="154" height="231" loading="lazy" decoding="async"><span>The Odyssey<br>7 logs<span class="sight">Odyssey sighting No.&nbsp;3</span></span></span></li><li style="--i:1"><span class="rank">3</span><span class="disp date">Jan 3</span><span class="wd">Saturday · First Saturday of the year</span><span class="stat">29 members · 46 logs</span></li><li style="--i:2"><span class="rank">4</span><span class="disp date">Jan 24</span><span class="wd">Saturday</span><span class="stat">28 members · 58 logs</span></li><li style="--i:3"><span class="rank">5</span><span class="disp date">Jan 1</span><span class="wd">Thursday · New Year&rsquo;s Day</span><span class="stat">28 members · 44 logs</span></li></ol>
   <p class="foot">A film shows only where one film led the day. On the other three days, the top films tied at 2 logs.</p>
 
-  <p class="quip after">Placeholder insight line.</p>
 </section>
 
 <section class="opening" data-reveal>
@@ -711,7 +708,6 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
     <p class="sub">Logs per film, Thursday previews included</p>
   </div>
   <ol class="openings" aria-label="Most logs on a film&rsquo;s opening weekend, Thursday previews included"><li class="top" style="--i:0;--w:100.0%"><span class="sr-only">The Odyssey, opened July 17: 32 logs.</span><span class="rank" aria-hidden="true">1</span><img class="poster" src="https://image.tmdb.org/t/p/w342/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg" alt="" width="342" height="513" loading="lazy" decoding="async"><span class="info" aria-hidden="true"><b>The Odyssey</b><span>Opened Fri, Jul 17<span class="sight">Odyssey sighting No.&nbsp;4</span></span></span><span class="bar" aria-hidden="true"></span><span class="v" aria-hidden="true">32</span></li><li style="--i:1;--w:87.5%"><span class="sr-only">Disclosure Day, opened June 12: 28 logs.</span><span class="rank" aria-hidden="true">2</span><img class="poster" src="https://image.tmdb.org/t/p/w154/AnJ8IQJI23hNpYXVNaythu061Ru.jpg" alt="" width="154" height="231" loading="lazy" decoding="async"><span class="info" aria-hidden="true"><b>Disclosure Day</b><span>Opened Fri, Jun 12</span></span><span class="bar" aria-hidden="true"></span><span class="v" aria-hidden="true">28</span></li><li style="--i:2;--w:65.6%"><span class="sr-only">Primetime, opened September 25: 21 logs.</span><span class="rank" aria-hidden="true">3</span><img class="poster" src="https://image.tmdb.org/t/p/w154/lmrulvLbmaejTix1YaMxo1oGhH1.jpg" alt="" width="154" height="231" loading="lazy" decoding="async"><span class="info" aria-hidden="true"><b>Primetime</b><span>Opened Fri, Sep 25</span></span><span class="bar" aria-hidden="true"></span><span class="v" aria-hidden="true">21</span></li><li style="--i:3;--w:65.6%"><span class="sr-only">28 Years Later: The Bone Temple, opened January 16: 21 logs.</span><span class="rank" aria-hidden="true">4</span><img class="poster" src="https://image.tmdb.org/t/p/w154/kK1BGkG3KAvWB0WMV1DfOx9yTMZ.jpg" alt="" width="154" height="231" loading="lazy" decoding="async"><span class="info" aria-hidden="true"><b>28 Years Later: The Bone Temple</b><span>Opened Fri, Jan 16</span></span><span class="bar" aria-hidden="true"></span><span class="v" aria-hidden="true">21</span></li><li style="--i:4;--w:59.4%"><span class="sr-only">Project Hail Mary, opened March 20: 19 logs.</span><span class="rank" aria-hidden="true">5</span><img class="poster" src="https://image.tmdb.org/t/p/w154/kWZ7RkvFqxjgmSzveIF4NwOG9qW.jpg" alt="" width="154" height="231" loading="lazy" decoding="async"><span class="info" aria-hidden="true"><b>Project Hail Mary</b><span>Opened Fri, Mar 20</span></span><span class="bar" aria-hidden="true"></span><span class="v" aria-hidden="true">19</span></li></ol>
-  <p class="quip after">Placeholder insight line.</p>
 </section>
 
 <section class="decades" data-reveal>
@@ -729,7 +725,6 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
     <h3 class="label">Most logged film of each decade</h3>
     <ol class="decposters"><li style="--i:0"><img class="poster" src="https://image.tmdb.org/t/p/w154/cLVJMJNW3VavnB1CZqbEC9GwSkR.jpg" alt="" width="154" height="231" loading="lazy" decoding="async"><span class="dec">1920s</span><span class="ttl">The Cameraman</span></li><li style="--i:1"><img class="poster" src="https://image.tmdb.org/t/p/w154/oC81jK6aAug4MA0xzYVngHmjsZS.jpg" alt="" width="154" height="231" loading="lazy" decoding="async"><span class="dec">1930s</span><span class="ttl">The 39 Steps</span></li><li style="--i:2"><img class="poster" src="https://image.tmdb.org/t/p/w154/pWcst7zVbi8Z8W6GFrdNE7HHRxL.jpg" alt="" width="154" height="231" loading="lazy" decoding="async"><span class="dec">1940s</span><span class="ttl">The Treasure of the Sierra Madre</span></li><li style="--i:3"><img class="poster" src="https://image.tmdb.org/t/p/w154/jLBmgW0epNzJ1N9uzaVCjbyT94v.jpg" alt="" width="154" height="231" loading="lazy" decoding="async"><span class="dec">1950s</span><span class="ttl">The Searchers</span></li><li style="--i:4"><img class="poster" src="https://image.tmdb.org/t/p/w154/ve72VxNqjGM69Uky4WTo2bK6rfq.jpg" alt="" width="154" height="231" loading="lazy" decoding="async"><span class="dec">1960s</span><span class="ttl">2001: A Space Odyssey</span></li><li style="--i:5"><img class="poster" src="https://image.tmdb.org/t/p/w154/y1k7eiOFc6fzm8XeTa1kNGx6JIs.jpg" alt="" width="154" height="231" loading="lazy" decoding="async"><span class="dec">1970s</span><span class="ttl">The Devils</span></li><li style="--i:6"><img class="poster" src="https://image.tmdb.org/t/p/w154/8upjM945SVY99tu2Z8OG27Jd4m6.jpg" alt="" width="154" height="231" loading="lazy" decoding="async"><span class="dec">1980s</span><span class="ttl">After Hours</span></li><li style="--i:7"><img class="poster" src="https://image.tmdb.org/t/p/w154/5Tuyt26v7qNR8Cl3m7ZRx36rduf.jpg" alt="" width="154" height="231" loading="lazy" decoding="async"><span class="dec">1990s</span><span class="ttl">The Age of Innocence</span></li><li style="--i:8"><img class="poster" src="https://image.tmdb.org/t/p/w154/8912AsVuS7Sj915apArUFbv6F9L.jpg" alt="" width="154" height="231" loading="lazy" decoding="async"><span class="dec">2000s</span><span class="ttl">The Devil Wears Prada</span></li><li style="--i:9"><img class="poster" src="https://image.tmdb.org/t/p/w154/lz8vNyXeidqqOdJW9ZjnDAMb5Vr.jpg" alt="" width="154" height="231" loading="lazy" decoding="async"><span class="dec">2010s</span><span class="ttl">Sicario</span></li><li style="--i:10"><img class="poster" src="https://image.tmdb.org/t/p/w154/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg" alt="" width="154" height="231" loading="lazy" decoding="async"><span class="dec">2020s</span><span class="ttl">The Odyssey</span><span class="sight">Odyssey sighting No.&nbsp;5</span></li></ol>
   </div>
-  <p class="quip after">Placeholder insight line.</p>
 </section>
 
 <section class="genres" data-reveal>
@@ -743,7 +738,6 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
       <p><span class="label">Highest rated genre</span><span class="disp gbig">Western</span><span>3.60 average from 164 logs</span></p>
       <p><span class="label">Lowest rated genre</span><span class="disp gbig">Horror</span><span>3.17 average from 1,529 logs</span></p>
       <p class="foot">Genres with at least 150 logs. Films with at least 8 ratings; each film shows under one genre only.</p>
-      <p class="quip after">Placeholder insight line.</p>
     </div>
   </div>
 </section>
@@ -755,7 +749,6 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
     <div>
       <p class="sub"><span class="disp lbig"><span class="count" data-to="1717"></span> logs</span>17% of everything we logged: 1,018 films in 51 languages. Every member watched at least one.</p>
       <ol class="langs" aria-label="Non-English logs by language"><li style="--i:0"><span class="disp lname">Japanese</span><span class="lnum">409 logs</span><span class="ltop">Most logged: Godzilla Minus Zero (29)</span></li><li style="--i:1"><span class="disp lname">French</span><span class="lnum">356 logs</span><span class="ltop">Most logged: Little Amélie or the Character of Rain (10)</span></li><li style="--i:2"><span class="disp lname">Chinese</span><span class="lnum">158 logs</span><span class="ltop">Most logged: The Furious (15)</span></li><li style="--i:3"><span class="disp lname">Spanish</span><span class="lnum">122 logs</span><span class="ltop">Most logged: La Bola Negra (20)</span></li><li style="--i:4"><span class="disp lname">Korean</span><span class="lnum">106 logs</span><span class="ltop">Most logged: No Other Choice (25)</span></li><li style="--i:5"><span class="disp lname">German</span><span class="lnum">106 logs</span><span class="ltop">Most logged: Miroirs No. 3 (7)</span></li><li style="--i:6"><span class="disp lname">Italian</span><span class="lnum">89 logs</span><span class="ltop">Most logged: The Battle of Algiers (9)</span></li><li style="--i:7"><span class="disp lname">44 other languages</span><span class="lnum">371 logs</span><span class="ltop">Most logged: The Secret Agent (25), in Portuguese</span></li></ol>
-      <p class="quip after">Placeholder insight line.</p>
     </div>
   </div>
 </section>
@@ -774,7 +767,6 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
       <p class="snote">Film of the Year, the Hater Division, Rater vs. Rater and The People vs. Letterboxd only rank films from that last 2%.</p>
     </div>
   </div>
-  <p class="quip after">Placeholder insight line.</p>
 </section>
 
 <section class="directors" data-reveal>
@@ -792,7 +784,6 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
     </div>
     <ol class="dlist" aria-label="Directors ranked 2 to 5"><li style="--i:0;--w:0.7529"><span class="rank">2</span><img class="face" src="https://image.tmdb.org/t/p/w185/tZxcg19YQ3e8fJ0pOs7hjlnmmr6.jpg" alt="" width="185" height="278" loading="lazy" decoding="async"><span class="who"><b class="disp dn">Steven Spielberg</b><span class="meta"><span>35 films · 38 members</span> <span>· 3.42 avg</span></span></span><span class="bar" aria-hidden="true"><i></i></span><span class="v">131</span></li><li style="--i:1;--w:0.6322"><span class="rank">3</span><img class="face" src="https://image.tmdb.org/t/p/w185/xuAIuYSmsUzKlUMBFGVZaWsY3DZ.jpg" alt="" width="185" height="278" loading="lazy" decoding="async"><span class="who"><b class="disp dn">Christopher Nolan</b><span class="meta"><span>14 films · 40 members</span> <span>· 4.05 avg</span></span></span><span class="bar" aria-hidden="true"><i></i></span><span class="v">110</span></li><li style="--i:2;--w:0.4598"><span class="rank">4</span><img class="face" src="https://image.tmdb.org/t/p/w185/zdDx9Xs93UIrJFWYApYR28J8M6b.jpg" alt="" width="185" height="278" loading="lazy" decoding="async"><span class="who"><b class="disp dn">Denis Villeneuve</b><span class="meta"><span>9 films · 32 members</span> <span>· 4.06 avg</span></span></span><span class="bar" aria-hidden="true"><i></i></span><span class="v">80</span></li><li style="--i:3;--w:0.4483"><span class="rank">5</span><img class="face" src="https://image.tmdb.org/t/p/w185/h12zgCaZ24imkZlw0nry9T9mjGD.jpg" alt="" width="185" height="278" loading="lazy" decoding="async"><span class="who"><b class="disp dn">Lance Oppenheim</b><span class="meta"><span>4 films · 39 members</span> <span>· 3.84 avg</span></span></span><span class="bar" aria-hidden="true"><i></i></span><span class="v">78</span></li></ol>
   </div>
-  <p class="quip after">Placeholder insight line.</p>
 </section>
 
 <section class="actors" data-reveal>
@@ -836,7 +827,6 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
       <div class="axrow" aria-hidden="true"><span></span><span></span><span></span><div class="axis" aria-hidden="true"><span>½</span><span>1</span><span>1½</span><span>2</span><span>2½</span><span>3</span><span>3½</span><span>4</span><span>4½</span><span>5</span></div></div>
     </div>
   </div>
-  <p class="quip after">Placeholder insight line.</p>
 </section>
 
 <section class="lbvs lbnew" data-reveal>
@@ -858,7 +848,6 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
       <div class="lbaxis" aria-hidden="true"><span></span><span></span><span class="tk"><span style="--p:0.0000">3</span><span style="--p:0.3333">3.5</span><span style="--p:0.6667">4</span><span style="--p:1.0000">4.5</span></span><span></span></div>
     </div>
   </div>
-  <p class="quip after">Placeholder insight line.</p>
 </section>
 
 <section class="hater" data-reveal>
@@ -881,7 +870,6 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
       <ol aria-label="Ranks 2 to 5"><li><span class="rank">2</span><img class="poster" src="https://image.tmdb.org/t/p/w154/jzPwsojjFStf5lR5Nm07w2hH56G.jpg" alt="" width="154" height="231" loading="lazy" decoding="async"><span class="ht"><b class="disp">Avengers: Doomsday</b><span class="meta">15 members watched</span></span><span class="havg"><b class="disp">2.11</b> avg</span></li><li><span class="rank">3</span><img class="poster" src="https://image.tmdb.org/t/p/w154/jjyuk0edLiW8vOSnlfwWCCLpbh5.jpg" alt="" width="154" height="231" loading="lazy" decoding="async"><span class="ht"><b class="disp">Scream 7</b><span class="meta">11 members watched</span></span><span class="havg"><b class="disp">2.14</b> avg</span></li><li><span class="rank">4</span><img class="poster" src="https://image.tmdb.org/t/p/w154/lV8YHwGkYZsm6EfIqnhaSz2avKt.jpg" alt="" width="154" height="231" loading="lazy" decoding="async"><span class="ht"><b class="disp">The Bride!</b><span class="meta">15 members watched</span></span><span class="havg"><b class="disp">2.17</b> avg</span></li><li><span class="rank">5</span><img class="poster" src="https://image.tmdb.org/t/p/w154/eJGWx219ZcEMVQJhAgMiqo8tYY.jpg" alt="" width="154" height="231" loading="lazy" decoding="async"><span class="ht"><b class="disp">The Super Mario Galaxy Movie</b><span class="meta">15 members watched</span></span><span class="havg"><b class="disp">2.19</b> avg</span></li></ol>
     </div>
   </div>
-  <p class="quip after">Placeholder insight line.</p>
 </section>
 
 <section class="foty" data-reveal>
@@ -900,7 +888,6 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
       </div>
     </div>
   </div>
-  <p class="quip after">Placeholder insight line.</p>
 </section>
 
 <section class="outro thanks" data-reveal>
