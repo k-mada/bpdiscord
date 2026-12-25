@@ -29,7 +29,8 @@ html, body { margin: 0; background: var(--ink); color: var(--paper); font-family
 .site b { color: var(--site-fg); }
 .site a { color: inherit; text-decoration: none; }
 .site a:hover { color: var(--site-fg); }
-.progress { position: sticky; top: 0; z-index: 5; height: 4px; background: var(--gold); transform-origin: 0 50%; transform: scaleX(0); }
+.topbar { position: sticky; top: 0; z-index: 5; height: 4px; }
+.progress { height: 100%; background: var(--gold); transform-origin: 0 50%; transform: scaleX(0); }
 @supports (animation-timeline: scroll()) { .progress { animation: progress linear both; animation-timeline: scroll(root); } }
 @keyframes progress { to { transform: scaleX(1); } }
 
@@ -523,6 +524,9 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
 
 
 @media (max-width: 719.98px) {
+  section { min-height: 100lvh; }
+  .intro { min-height: calc(100lvh - 60px); }
+  .topbar { background: var(--edge, var(--ink)); }
   .split { --cols: minmax(0, 1fr) !important; }
   .site span { display: none; }
   .posters { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: none; row-gap: 20px; }
@@ -610,7 +614,7 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
 </head>
 <body>
 <nav class="site" aria-label="Site"><a href="/"><b>The Big Picture Discord</b></a><span><a href="/stats">Stats</a></span><span><a href="/compare">Compare</a></span><span><a href="/mfl">MFL</a></span><span><a href="/events">Events</a></span></nav>
-<div class="progress" aria-hidden="true"></div>
+<div class="topbar" aria-hidden="true"><div class="progress"></div></div>
 
 <section class="intro" id="wrapped-start">
   <div class="fall" data-loop aria-hidden="true"></div>
@@ -709,6 +713,22 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
       });
     }, { passive: true });
   }
+
+  // iOS Safari tints the area behind the status bar from a sticky bar at the top, so on phones the bar
+  // takes the colour of the slide under it (CSS ignores --edge on wider screens).
+  const topbar = document.querySelector(".topbar"), sections = [...document.querySelectorAll("section")];
+  let edgeQueued = false;
+  function paintEdge() {
+    edgeQueued = false;
+    if (!PHONE.matches) return;
+    const under = sections.find(x => x.getBoundingClientRect().bottom > 1);
+    const bg = under ? getComputedStyle(under).backgroundColor : "rgba(0, 0, 0, 0)";
+    if (bg === "rgba(0, 0, 0, 0)") topbar.style.removeProperty("--edge");
+    else topbar.style.setProperty("--edge", bg);
+  }
+  addEventListener("scroll", () => { if (!edgeQueued) { edgeQueued = true; requestAnimationFrame(paintEdge); } }, { passive: true });
+  PHONE.addEventListener("change", paintEdge);
+  paintEdge();
 
   // Progress bar fallback for browsers without CSS scroll timelines.
   if (!CSS.supports("animation-timeline: scroll()")) {
