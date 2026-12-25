@@ -1,28 +1,16 @@
-import express from "express";
-import type { Server } from "http";
-import type { AddressInfo } from "net";
-import { createEmbedRouter } from "../routes/embedRoutes";
 import { embedPages } from "../embeds/pages";
+import { wrappedEmbedPage } from "../embeds/wrappedEmbed";
 
-let server: Server;
-let baseUrl: string;
+describe("wrappedEmbedPage", () => {
+  it("is registered", () => {
+    expect(embedPages).toContain(wrappedEmbedPage);
+  });
 
-beforeAll(async () => {
-  const app = express();
-  app.use(createEmbedRouter(embedPages));
-  server = app.listen(0);
-  await new Promise<void>((resolve) => server.once("listening", resolve));
-  baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-});
-
-afterAll(async () => {
-  await new Promise<void>((resolve) => server.close(() => resolve()));
-});
-
-describe("Wrapped link preview", () => {
-  it.each(["/wrapped-2026", "/wrapped-2026/"])("gives %s its own card", async (path) => {
-    const html = await (await fetch(`${baseUrl}${path}`)).text();
-    expect(html).toContain('<meta property="og:title" content="The Big Picture Discord Wrapped 2026" />');
-    expect(html).toContain(`<meta property="og:image" content="${baseUrl}/logo512.png" />`);
+  it("gives the page its own title and the site logo", async () => {
+    const meta = await wrappedEmbedPage.resolve({}, { origin: "https://example.test" });
+    expect(meta).toMatchObject({
+      title: "The Big Picture Discord Wrapped 2026",
+      imageUrl: "https://example.test/logo512.png",
+    });
   });
 });

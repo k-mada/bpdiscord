@@ -760,7 +760,7 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
   // Heatmap
   const YEAR = 2026, DAYS = @@DAYS@@;
   const NOTES = [
-    ["01-01", "01-01", "New Year's Day"], ["02-14", "02-14", "Valentine's Day"], ["07-17", "07-19", "Odyssey Premiere Weekend|ODYSSEY SIGHTING NO. 2"],
+    ["01-01", "01-01", "New Year’s Day"], ["02-14", "02-14", "Valentine’s Day"], ["07-17", "07-19", "Odyssey Premiere Weekend|ODYSSEY SIGHTING NO. @@HEAT_STAMP@@"],
     ["10-31", "10-31", "Halloween"], ["12-18", "12-20", "Dunesday Weekend"],
   ];
   const lbl = (text, x) => text.split("|").map((s, k) => k ? `<tspan class="sight-t" x="${x}" dy="12">${s}</tspan>` : s).join("");

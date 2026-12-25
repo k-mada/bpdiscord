@@ -25,10 +25,19 @@ describe("renderWrapped", () => {
     expect(renderWrapped(w)).toContain("Tom &amp; Jerry &lt;script&gt;");
   });
 
-  it("refuses to number a sighting stamp when the Odyssey is not in that list", () => {
+  it("numbers the Odyssey stamps in slide order and marks the last one final", () => {
+    const html = renderWrapped(committed());
+    expect(html).toContain("ODYSSEY SIGHTING NO. 2");
+    expect(html).toContain("Odyssey sighting No.&nbsp;7 · final");
+  });
+
+  it("drops a stamp and renumbers when the Odyssey leaves a list", () => {
     const w = committed();
     w.rewatch.top = w.rewatch.top.map((f) => (f.slug === ODYSSEY_SLUG ? { ...f, slug: "other" } : f));
-    expect(() => renderWrapped(w)).toThrow(/rewatch\.top: the Odyssey sighting stamp/);
+    const html = renderWrapped(w);
+    expect(html).toContain("ODYSSEY SIGHTING NO. 1");
+    expect(html).toContain("Odyssey sighting No.&nbsp;6 · final");
+    expect(html).not.toContain("No.&nbsp;7");
   });
 
   it("drops the heat lead sentence when some day had no logs", () => {

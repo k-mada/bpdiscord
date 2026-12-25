@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { ODYSSEY_SLUG, type FilmRef, type Wrapped } from "../../../shared/wrapped";
+import { escapeHtml as esc } from "../../embeds/renderMetaHtml";
 
 const TEMPLATE = path.join(__dirname, "template.html");
 const REEL = path.join(__dirname, "reel.svg");
@@ -28,15 +29,20 @@ const DAY_NOTES: Record<string, string> = {
 const DAY_FILM_NOTES: Record<string, string> = {
   "2026-02-14|wuthering-heights-2026": "on its opening weekend",
 };
-const THANKS_PAIRS = [
+// Fixed names so the committed page cannot change with the Node version's ICU data.
+const LANGUAGE_NAMES: Record<string, string> = {
+  ar: "Arabic", cs: "Czech", da: "Danish", de: "German", el: "Greek", es: "Spanish", fa: "Persian", fi: "Finnish",
+  fr: "French", he: "Hebrew", hi: "Hindi", hu: "Hungarian", it: "Italian", ja: "Japanese", ko: "Korean", nl: "Dutch",
+  no: "Norwegian", pl: "Polish", pt: "Portuguese", ro: "Romanian", ru: "Russian", sv: "Swedish", th: "Thai",
+  tr: "Turkish", uk: "Ukrainian", zh: "Chinese",
+};
+const THANKS_PAIRS: [string, string][] = [
   ["The Odyssey", "Verity"],
   ["Disclosure Day", "Spider-Man: Brand New Day"],
   ["Wicker", "Wildwood"],
   ["Maddie’s Secret", "You Can See Everything"],
 ];
 
-const esc = (s: string): string =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const num = (n: number): string => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 const pct = (part: number, whole: number): number => (whole ? Math.round((part / whole) * 100) : 0);
 const starLabel = (v: number): string => (v === 0.5 ? "½" : String(v).replace(".5", "½"));
@@ -55,19 +61,23 @@ function image(src: string | null, size: string, w: number, h: number, cls: stri
   if (!src) return `<span class="${cls} noimg" aria-hidden="true"></span>`;
   return `<img class="${cls}" src="${IMG}${size}${esc(src)}" alt="" width="${w}" height="${h}" loading="lazy" decoding="async">`;
 }
+const POSTER_SIZES: Record<string, [number, number]> = { w154: [154, 231], w185: [185, 278], w342: [342, 513], w500: [500, 750] };
 const poster = (f: FilmRef, size: "w154" | "w185" | "w342" | "w500"): string => {
-  const [w, h] = { w154: [154, 231], w185: [185, 278], w342: [342, 513], w500: [500, 750] }[size];
-  return image(f.poster, size, w!, h!, "poster");
+  const [w, h] = POSTER_SIZES[size]!;
+  return image(f.poster, size, w, h, "poster");
 };
 
-const sight = (n: number, final = false): string =>
-  `<span class="sight">Odyssey sighting No.&nbsp;${n}${final ? " · final" : ""}</span>`;
-
-/** The stamps are numbered by hand, so each one must land on the Odyssey or the count breaks. */
-function requireOdyssey(films: FilmRef[], where: string): number {
-  const i = films.findIndex((f) => f.slug === ODYSSEY_SLUG);
-  if (i < 0) throw new Error(`${where}: the Odyssey sighting stamp needs ${ODYSSEY_SLUG} in this list`);
-  return i;
+/** Numbers the Odyssey sighting stamps in slide order; a list without the Odyssey gets none. */
+class Stamps {
+  count = 0;
+  heat = 0;
+  next(): string {
+    this.count += 1;
+    return `<span class="sight">Odyssey sighting No.&nbsp;${this.count}</span>`;
+  }
+  at(slug: string): string {
+    return slug === ODYSSEY_SLUG ? this.next() : "";
+  }
 }
 
 function hours(w: Wrapped): string {
@@ -104,13 +114,12 @@ function ratings(w: Wrapped): string {
 </section>`;
 }
 
-function rewatch(w: Wrapped): string {
+function rewatch(w: Wrapped, stamps: Stamps): string {
   const r = w.rewatch;
-  const stamp = requireOdyssey(r.top, "rewatch.top");
   const items = r.top
     .map(
       (f, k) =>
-        `<li style="--i:${k}">${poster(f, "w342")}<span class="cap"><b class="rwt">${esc(f.title)}</b> <span>${num(f.rewatches)} rewatches</span> <span>by ${f.members} members</span>${k === stamp ? sight(1) : ""}</span></li>`,
+        `<li style="--i:${k}">${poster(f, "w342")}<span class="cap"><b class="rwt">${esc(f.title)}</b> <span>${num(f.rewatches)} rewatches</span> <span>by ${f.members} members</span>${stamps.at(f.slug)}</span></li>`,
     )
     .join("");
   return `<section class="rewatch" data-reveal>
@@ -130,7 +139,9 @@ function rewatch(w: Wrapped): string {
 </section>`;
 }
 
-function heat(w: Wrapped): string {
+function heat(w: Wrapped, stamps: Stamps): string {
+  stamps.next();
+  stamps.heat = stamps.count;
   const min = Math.min(...w.heat.map((d) => d.members));
   const top = w.heat.reduce((a, b) => (b.members > a.members ? b : a));
   const lead = min > 0 ? `At least ${min} of us logged a film on every single day. ` : "";
@@ -188,23 +199,21 @@ function when(w: Wrapped): string {
 </section>`;
 }
 
-function days(w: Wrapped): string {
+function days(w: Wrapped, stamps: Stamps): string {
   const [hero, ...rest] = w.days;
   if (!hero) throw new Error("days: empty");
   const note = (iso: string) => {
     const extra = DAY_NOTES[iso.slice(5)];
     return `${weekday(iso)}${extra ? ` · ${extra}` : ""}`;
   };
-  const filmNote = (iso: string, f: FilmRef) => DAY_FILM_NOTES[`${iso}|${f.slug}`];
-  const films = w.days.flatMap((d) => (d.film ? [{ ...d.film, date: d.date }] : []));
-  const stampDate = films[requireOdyssey(films, "days[].film")]!.date;
+  const heroNote = hero.film && DAY_FILM_NOTES[`${hero.date}|${hero.film.slug}`];
   const heroFilm = hero.film
-    ? `<div class="pf hero-film">${poster(hero.film, "w342")}<span><b>${esc(hero.film.title)}</b><br>${hero.film.logs} of the day’s logs${filmNote(hero.date, hero.film) ? `, ${filmNote(hero.date, hero.film)}` : ""}${hero.date === stampDate ? sight(3) : ""}</span></div>`
+    ? `<div class="pf hero-film">${poster(hero.film, "w342")}<span><b>${esc(hero.film.title)}</b><br>${hero.film.logs} of the day’s logs${heroNote ? `, ${heroNote}` : ""}${stamps.at(hero.film.slug)}</span></div>`
     : "";
   const others = rest
     .map((d, i) => {
       const film = d.film
-        ? `<span class="pf">${poster(d.film, "w154")}<span>${esc(d.film.title)}<br>${d.film.logs} logs${d.date === stampDate ? sight(3) : ""}</span></span>`
+        ? `<span class="pf">${poster(d.film, "w154")}<span>${esc(d.film.title)}<br>${d.film.logs} logs${stamps.at(d.film.slug)}</span></span>`
         : "";
       return `<li style="--i:${i}"><span class="rank">${i + 2}</span><span class="disp date">${monthDay(d.date)}</span><span class="wd">${note(d.date)}</span><span class="stat">${d.members} members · ${d.logs} logs</span>${film}</li>`;
     })
@@ -228,13 +237,12 @@ function days(w: Wrapped): string {
 </section>`;
 }
 
-function opening(w: Wrapped): string {
-  const stamp = requireOdyssey(w.opening, "opening");
+function opening(w: Wrapped, stamps: Stamps): string {
   const max = w.opening[0]!.logs;
   const items = w.opening
     .map((f, i) => {
-      const day = WEEKDAYS[(utcDate(f.releaseDate).getUTCDay() + 6) % 7]!.slice(0, 3);
-      return `<li${i === 0 ? ' class="top"' : ""} style="--i:${i};--w:${((f.logs / max) * 100).toFixed(1)}%"><span class="sr-only">${esc(f.title)}, opened ${monthDay(f.releaseDate, true)}: ${f.logs} logs.</span><span class="rank" aria-hidden="true">${i + 1}</span>${poster(f, i === 0 ? "w342" : "w154")}<span class="info" aria-hidden="true"><b>${esc(f.title)}</b><span>Opened ${day}, ${monthDay(f.releaseDate)}${i === stamp ? sight(4) : ""}</span></span><span class="bar" aria-hidden="true"></span><span class="v" aria-hidden="true">${f.logs}</span></li>`;
+      const day = weekday(f.releaseDate).slice(0, 3);
+      return `<li${i === 0 ? ' class="top"' : ""} style="--i:${i};--w:${((f.logs / max) * 100).toFixed(1)}%"><span class="sr-only">${esc(f.title)}, opened ${monthDay(f.releaseDate, true)}: ${f.logs} logs.</span><span class="rank" aria-hidden="true">${i + 1}</span>${poster(f, "w154")}<span class="info" aria-hidden="true"><b>${esc(f.title)}</b><span>Opened ${day}, ${monthDay(f.releaseDate)}${stamps.at(f.slug)}</span></span><span class="bar" aria-hidden="true"></span><span class="v" aria-hidden="true">${f.logs}</span></li>`;
     })
     .join("");
   return `<section class="opening" data-reveal>
@@ -246,7 +254,7 @@ function opening(w: Wrapped): string {
 </section>`;
 }
 
-function decades(w: Wrapped): string {
+function decades(w: Wrapped, stamps: Stamps): string {
   const d = w.decades;
   const current = Math.floor(w.year / 10) * 10;
   const byDecade = new Map(d.logs.map((x) => [x.decade, x.logs]));
@@ -262,11 +270,10 @@ function decades(w: Wrapped): string {
     .join("");
   const nowLogs = buckets.at(-1)!.logs;
   const phone = `<span style="grid-column: 1 / ${buckets.length}"><b>Before ${current}</b>${pct(total - nowLogs, total)}%</span><span><b>${current}s</b>${pct(nowLogs, total)}%</span>`;
-  const stamp = requireOdyssey(d.top, "decades.top");
   const posters = d.top
     .map(
       (f, i) =>
-        `<li style="--i:${i}">${poster(f, "w154")}<span class="dec">${f.decade}s</span><span class="ttl">${esc(f.title)}</span>${i === stamp ? sight(5) : ""}</li>`,
+        `<li style="--i:${i}">${poster(f, "w154")}<span class="dec">${f.decade}s</span><span class="ttl">${esc(f.title)}</span>${stamps.at(f.slug)}</li>`,
     )
     .join("");
   return `<section class="decades" data-reveal>
@@ -324,8 +331,7 @@ function wedge(a: number, b: number): string {
 
 function lang(w: Wrapped): string {
   const l = w.lang;
-  const names = new Intl.DisplayNames(["en"], { type: "language" });
-  const nameOf = (code: string) => names.of(code) ?? code;
+  const nameOf = (code: string) => LANGUAGE_NAMES[code] ?? new Intl.DisplayNames(["en"], { type: "language" }).of(code) ?? code;
   const slices = l.top.map((x) => ({ name: nameOf(x.code), short: nameOf(x.code), logs: x.logs, film: x.film, note: "" }));
   if (l.other.languages > 0 && l.other.film) {
     slices.push({
@@ -442,7 +448,7 @@ function directors(w: Wrapped): string {
 </section>`;
 }
 
-function actors(w: Wrapped): string {
+function actors(w: Wrapped, stamps: Stamps): string {
   const tied = (rank: number) => w.actors.filter((a) => a.rank === rank).length > 1;
   const cast = w.actors
     .map(
@@ -453,7 +459,7 @@ function actors(w: Wrapped): string {
   return `<section class="actors" data-reveal>
   <div class="ahead">
     <h2 class="disp heading"><span class="kicker">Most-watched actors</span>The Usual Suspects</h2>
-    <p class="sub">Not counting The Odyssey, which put its whole cast in the top six.${sight(6)}</p>
+    <p class="sub">Not counting The Odyssey, which put its whole cast in the top six.${stamps.next()}</p>
   </div>
   <ol class="cast">${cast}</ol>
 </section>`;
@@ -482,18 +488,16 @@ function rate(w: Wrapped): string {
 }
 
 function dots(ratings: number[], size: "lg" | "sm"): string {
+  const counts = STAR_VALUES.map((v) => ratings.filter((r) => r === v).length);
   let k = 0;
-  const cols = STAR_VALUES.map((v) => {
-    const n = ratings.filter((r) => r === v).length;
+  const cols = STAR_VALUES.map((v, i) => {
+    const n = counts[i]!;
     const mid = v > DIVISIVE_LOW && v < DIVISIVE_HIGH ? ' class="mid"' : "";
     const html = Array.from({ length: n }, (_, j) => `<i${mid} style="--d:${k + j}"></i>`).join("");
     k += n;
     return `<span class="c">${html}</span>`;
   }).join("");
-  const desc = STAR_VALUES.flatMap((v) => {
-    const n = ratings.filter((r) => r === v).length;
-    return n ? [`${n} at ${starLabel(v)}`] : [];
-  }).join(", ");
+  const desc = STAR_VALUES.flatMap((v, i) => (counts[i] ? [`${counts[i]} at ${starLabel(v)}`] : [])).join(", ");
   return `<div class="dots ${size}" role="img" aria-label="Ratings: ${desc}">${cols}</div>`;
 }
 
@@ -560,7 +564,7 @@ function lb(w: Wrapped): string {
     </div>
     <div class="lblist">
       <h3 class="lbsub">We liked it more</h3>
-      <ol>${l.more.map((f, i) => row(f, i)).join("")}</ol>
+      <ol>${l.more.map(row).join("")}</ol>
       <h3 class="lbsub">We liked it less</h3>
       <ol>${l.less.map((f, i) => row(f, i + l.more.length)).join("")}</ol>
       <div class="lbaxis" aria-hidden="true"><span></span><span></span><span class="tk">${ticks}</span><span></span></div>
@@ -611,17 +615,15 @@ function hater(w: Wrapped): string {
 </section>`;
 }
 
-function foty(w: Wrapped): string {
+function foty(w: Wrapped, stamps: Stamps): string {
   const [winner, ...rest] = w.foty;
   if (!winner) throw new Error("foty: empty");
-  const stamp = requireOdyssey(rest, "foty[1..]");
   const run = rest
-    .map((f, i) => ({ f, i }))
-    .reverse()
     .map(
-      ({ f, i }, c) =>
-        `<li style="--c:${c + 1}"><span class="rank">${i + 2}</span>${poster(f, "w185")}<span class="ft"><b class="disp">${esc(f.title)}</b><span class="meta"><span>${f.avg.toFixed(2)} avg ·</span> <span>${f.members} members</span>${i === stamp ? sight(7, true) : ""}</span></span></li>`,
+      (f, i) =>
+        `<li style="--c:${rest.length - i}"><span class="rank">${i + 2}</span>${poster(f, "w185")}<span class="ft"><b class="disp">${esc(f.title)}</b><span class="meta"><span>${f.avg.toFixed(2)} avg ·</span> <span>${f.members} members</span>${stamps.at(f.slug)}</span></span></li>`,
     )
+    .reverse()
     .join("");
   const high = winner.ratings.filter((r) => r >= 4.5).length;
   return `<section class="foty" data-reveal>
@@ -646,7 +648,7 @@ function foty(w: Wrapped): string {
 function thanks(w: Wrapped): string {
   const lines = THANKS_PAIRS.map(
     ([a, b], i) =>
-      `<span class="tl">${i === 0 ? "From " : ""}<cite>${esc(a!)}</cite> to <cite>${esc(b!)}</cite>${i < THANKS_PAIRS.length - 1 ? "," : ""}</span>`,
+      `<span class="tl">${i === 0 ? "From " : ""}<cite>${esc(a)}</cite> to <cite>${esc(b)}</cite>${i < THANKS_PAIRS.length - 1 ? "," : ""}</span>`,
   ).join("");
   return `<section class="outro thanks" data-reveal>
   <div class="fall" aria-hidden="true"></div>
@@ -656,15 +658,19 @@ function thanks(w: Wrapped): string {
 </section>`;
 }
 
-const SLIDES = [hours, ratings, rewatch, heat, when, days, opening, decades, genres, lang, solo, directors, actors, rate, divisive, lb, hater, foty, thanks];
+const SLIDES: ((w: Wrapped, stamps: Stamps) => string)[] = [hours, ratings, rewatch, heat, when, days, opening, decades, genres, lang, solo, directors, actors, rate, divisive, lb, hater, foty, thanks];
 
 /** The full static page: the v159 mockup template with every data slide rendered from `w`. */
 export function renderWrapped(w: Wrapped): string {
-  const md = (iso: string) => iso.slice(5);
+  const stamps = new Stamps();
+  const slides = SLIDES.map((slide) => slide(w, stamps))
+    .join("\n\n")
+    .replace(`No.&nbsp;${stamps.count}</span>`, `No.&nbsp;${stamps.count} · final</span>`);
   const filled = readFileSync(TEMPLATE, "utf8")
-    .replace("<!--@slides-->", SLIDES.map((slide) => slide(w)).join("\n\n"))
+    .replace("<!--@slides-->", slides)
+    .replace("@@HEAT_STAMP@@", String(stamps.heat))
     .replace("@@POSTERS@@", JSON.stringify(w.intro.posters))
-    .replace("@@DAYS@@", JSON.stringify(w.heat.map((d) => [md(d.date), d.logs, d.members])));
+    .replace("@@DAYS@@", JSON.stringify(w.heat.map((d) => [d.date.slice(5), d.logs, d.members])));
   if (filled.includes("@@") || filled.includes("<!--@")) throw new Error("template: unfilled slot");
   return filled;
 }
