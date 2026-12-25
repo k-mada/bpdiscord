@@ -76,6 +76,17 @@ const tmdbGet = async <T>(
   }
 };
 
+/** A person's TMDB photo path; null when TMDB has none or no longer knows the id. */
+export async function fetchPersonProfilePath(personId: number): Promise<string | null> {
+  try {
+    const person = await tmdbGet<{ profile_path: string | null }>(`/person/${personId}`);
+    return person.profile_path ?? null;
+  } catch (err) {
+    if (err instanceof TmdbNotFoundError) return null;
+    throw err;
+  }
+}
+
 type TmdbPersonResponse = {
   id: number;
   name: string;
