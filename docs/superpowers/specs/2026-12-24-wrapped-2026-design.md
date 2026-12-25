@@ -11,7 +11,7 @@ The approved visual design is the mockup at `assets/wrapped-2026/mockup.html` (o
 ## Goals, non-goals, anti-goals
 
 **Goals**
-- Live at `thebigpicdiscord.com/wrapped-2026` before 2027-01-01, then refreshed once with the full year (see *Launch and data refresh*).
+- Live at `thebigpicdiscord.com/wrapped-2026` on **2026-12-25**, when the owner shares it in Discord. The data stops at the last backfill before that; the owner accepts that the last days of December are missing.
 - Every number comes from one generated, committed JSON file. No API, no DB query at request time.
 - Group numbers only. No member names, avatars or per-member rows anywhere.
 - Every slide fits one viewport at desktop sizes (≥ 720 px wide), works on a 320 px phone, and reads correctly with motion off.
@@ -21,6 +21,8 @@ The approved visual design is the mockup at `assets/wrapped-2026/mockup.html` (o
 - Per-member Wrapped ("your year"). Privacy decision: the solo slide is numbers only for this reason.
 - A live or interactive analytics view. Hover tooltips on charts are the only interaction.
 - A reusable year-agnostic framework. 2027 may copy this; do not abstract for it now.
+- A site navigation link. The page is reached only through the shared URL for now.
+- A full-year data refresh after 2026-12-31. The generator stays rerunnable, but no refresh is planned.
 
 **Anti-goals** (failure even if it works)
 - Anything that identifies a member: a name, a "top logger", a per-member count.
@@ -29,7 +31,7 @@ The approved visual design is the mockup at `assets/wrapped-2026/mockup.html` (o
 
 ## Constraints
 
-- Deadline: 2026-12-31. The final diary backfill can only run after the year ends.
+- Deadline: **2026-12-25** (owner shares the link on Christmas Day). Less than a day of build time; see *Build plan outline*.
 - Repo rules (AGENTS.md) apply in full: `letterboxd-*` colour tokens gated by `palette.contrast.test.ts`, `type-*` typography roles, jsx-a11y at `error`, the tooltip rules (`useDocumentEscape`, `isKeyboardFocus`), the 2-line comment ceiling, PRs of about 400 lines.
 - Data rules from the epic: Discord profiles only (`Users.is_discord`); a 2026 log is `user_diary_entries.watched_on` in 2026; TV is excluded (`Films.tmdb_link` contains `/tv/`, plus slugs `stranger-things-5-the-finale` and `twin-peaks`); log totals count every log, rewatches included; every rating figure uses one rating per member per film, their latest that year.
 - Ties break by a stable key (title, then slug, or date), so reruns do not reorder.
@@ -77,10 +79,10 @@ Order, ids and titles are final. "Kicker" is the small uppercase label above a p
 | 15 | `rate` | Rating of the Year | The most-used star value; its count, share of all ratings, distinct films; the film with the most ratings at that value | Stars + count-up + poster |
 | 16 | `divisive` | Rater vs. Rater (Most divisive) | 2026 releases, ≥ 10 raters. Low = ≤ 2★, high = ≥ 4★. Rank by min(low, high) / raters, then (low + high) / raters, then standard deviation. Top 5 | Dot plots per film; middle ratings hollow |
 | 17 | `lb` | The People vs. Letterboxd | 2026 releases, ≥ 15 raters, `Films.lb_rating` > 0. Headline: how many of them we rated lower than Letterboxd. Top 3 each way | Dumbbell rows |
-| 18 | `hater` | Film of the Year (Hater Division) | Score = (group mean − Bayesian average, prior weight 5) × ln(1 + members who logged it); ≥ 10 members, 2026 releases. Runners-up sorted by average | Winner with one star row per rating |
+| 18 | `hater` | Film of the Year (Hater Division) | Score = (group mean − Bayesian average, prior weight 5) × ln(1 + members who logged it); ≥ 10 members, 2026 releases (the sub line says so). Runners-up sorted by average | Winner with one star row per rating |
 | 19 | `foty` | Film of the Year | Score = (Bayesian average − group mean) × ln(1 + members); ≥ 10 members, 2026 releases. Countdown 5 → 2, then the winner | Countdown list, winner reveal |
 | 20 | `thanks` | "Thank you for being a part of the Big Picture Discord server this year!" | Owner's text; the hours figure is slide 2's total | Greyscale poster waterfall on gold |
-| 21 | `end` | "See you at the movies!" | — | Owner's image `assets/wrapped-2026/see-you.webp`, text overlaid left; phone crop keeps the text off the faces |
+| 21 | `end` | "See you at the movies!" | — | Owner's image `assets/wrapped-2026/see-you.webp`, text overlaid left; phone crop keeps the text off the faces. Below the image, a "Back to the beginning" link scrolls to slide 1 (smooth unless reduced motion) and moves focus there |
 
 **Odyssey sightings**: a running joke. Seven small rotated stamps, "Odyssey sighting No. N", wherever *The Odyssey* appears: slides 4, 5 (a second label line), 7, 8, 9, 14 and 19 ("No. 7 · final"). The generator marks a film by slug; the page numbers the stamps in slide order, so a changed ranking renumbers them. If *The Odyssey* drops off a slide after the final run, that stamp disappears.
 
@@ -101,22 +103,24 @@ Order, ids and titles are final. "Kicker" is the small uppercase label above a p
 - **Type**: Anybody (display, `wdth` 62, weight 850), Bricolage Grotesque (body), Newsreader italic (the intro tagline and the thank-you remarks). New `type-wrapped-*` roles in `THEME.md` and `@utility` classes for every `clamp()` size; no raw sizes, no arbitrary values. Fonts load only in the Wrapped chunk. *Builder's call:* self-hosted packages vs a Google Fonts link injected by the route.
 - **Spacing**: section padding `clamp(32px, min(8vw, 6svh), 120px)`; headings capped by viewport height. These height caps are what keep every slide inside one viewport; keep them.
 
-## Launch and data refresh
+## Launch
 
-1. Ship the page by **2026-12-31** with data from the latest backfill.
-2. After midnight, run the final diary backfill (moviemaestro, which also runs `enrich:films`), refresh `Films.lb_rating` for slide 17's films, run `yarn wrapped:generate --year 2026`, and open a data-only PR. Review the diff: rankings, the Odyssey stamps and the hand-written day labels may need edits.
+1. Before generating, run the diary backfill (moviemaestro, which also runs `enrich:films`) and refresh `Films.lb_rating` for slide 17's films.
+2. `yarn wrapped:generate --year 2026`, review the JSON diff against the mockup numbers, commit it with the page.
+3. Check the hand-written parts against the new data: day labels on slide 7, heatmap annotations, the Odyssey stamps, the December footnote (it names `dataThrough`).
+4. Merge to `main` (Vercel deploys), open `/wrapped-2026` in production, check the Discord preview card, then the owner shares the URL.
 
 ## Build plan outline (detailed in the implementation plan)
 
 | PR | Content |
 |---|---|
-| 1 | Shared type, generator, SQL tests on local fixtures (rewatch counting, non-Discord excluded, year bounds, TV excluded, tie-breaks), first generated JSON |
-| 2 | Tokens, type roles, fonts, lazy route, page shell (scroll, reveal, motion), slides 1–7 |
-| 3 | Slides 8–14 |
-| 4 | Slides 15–21, Odyssey stamps, embed card, AGENTS.md |
-| 5 | Final data refresh (after 2027-01-01) |
+| 1 | Shared type, generator, SQL tests on local fixtures (rewatch counting, non-Discord excluded, year bounds, TV excluded, tie-breaks), generated JSON |
+| 2 | Tokens, type roles, fonts, lazy route, page shell (scroll, reveal, motion), slides 1–11 |
+| 3 | Slides 12–21, Odyssey stamps, back-to-start link, embed card, AGENTS.md |
 
-Each PR runs the quality gates and the self-review in AGENTS.md. PRs 2–4 are checked at 1440×760, 1200×800, 900×700, 720×700, 390×760 and 320×640: no slide taller than the viewport at ≥ 720 px, no sideways scroll, no console errors.
+PRs 2 and 3 will exceed the 400-line guide; the deadline is the reason, and the split still keeps the generator reviewable on its own. PR 2 can start against a hand-made fixture of the shared type while PR 1 is in review.
+
+Each PR runs the quality gates and the self-review in AGENTS.md. PRs 2 and 3 are checked at 1440×760, 1200×800, 900×700, 720×700, 390×760 and 320×640: no slide taller than the viewport at ≥ 720 px, no sideways scroll, no console errors.
 
 ## Left to the builder
 
