@@ -1,9 +1,10 @@
 import { sql, type SQL } from "drizzle-orm";
 
-import type { db } from "../db";
 import type { FilmRef } from "../../shared/wrapped";
 
-export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+import type { Transaction as Tx } from "../db/utils";
+
+export type { Tx };
 
 const TV_SLUGS = ["stranger-things-5-the-finale", "twin-peaks"];
 

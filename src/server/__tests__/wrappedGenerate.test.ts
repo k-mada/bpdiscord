@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from "vites
 import { sql } from "drizzle-orm";
 import path from "node:path";
 
-import { db } from "../db";
 import { buildWrapped, fillDirectorFaces, parseArgs, readOnly, serialize } from "../scripts/generateWrapped";
 import { pgCode } from "./helpers/pgErrors";
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
@@ -66,8 +65,9 @@ describe("buildWrapped", () => {
   });
 
   it("is deterministic", async () => {
-    const first = serialize(await readOnly((tx) => buildWrapped(tx, WRAPPED_YEAR)));
-    const second = serialize(await readOnly((tx) => buildWrapped(tx, WRAPPED_YEAR)));
+    const build = () => readOnly((tx) => buildWrapped(tx, WRAPPED_YEAR, { minGenreLogs: 1, minFilmRatings: 1 }));
+    const first = serialize(await build());
+    const second = serialize(await build());
     expect(second).toBe(first);
     expect(JSON.parse(first)).toMatchObject({ version: 1, year: 2026, dataThrough: "2026-12-23" });
   });

@@ -4,7 +4,7 @@ import path from "node:path";
 import { sql } from "drizzle-orm";
 
 import { db } from "../db";
-import { getTmdbClient, setTmdbTimeout } from "../controllers/graphController";
+import { fetchPersonProfilePath, setTmdbTimeout } from "../controllers/graphController";
 import { WRAPPED_VERSION, assertWrapped, type Wrapped } from "../../shared/wrapped";
 import type { Tx } from "../wrapped/base";
 import * as activity from "../wrapped/activity";
@@ -48,7 +48,11 @@ export function readOnly<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
 }
 
 /** Every slide except the director faces, which need TMDB (see `fillDirectorFaces`). */
-export async function buildWrapped(tx: Tx, year: number): Promise<Wrapped & { directors: breadth.DirectorRow[] }> {
+export async function buildWrapped(
+  tx: Tx,
+  year: number,
+  genreRules: breadth.GenreRules = breadth.GENRE_RULES,
+): Promise<Omit<Wrapped, "directors"> & { directors: breadth.DirectorRow[] }> {
   return {
     version: WRAPPED_VERSION,
     year,
@@ -62,7 +66,7 @@ export async function buildWrapped(tx: Tx, year: number): Promise<Wrapped & { di
     days: await activity.days(tx, year),
     opening: await activity.opening(tx, year),
     decades: await breadth.decades(tx, year),
-    genres: await breadth.genres(tx, year),
+    genres: await breadth.genres(tx, year, genreRules),
     lang: await breadth.lang(tx, year),
     solo: await breadth.solo(tx, year),
     directors: await breadth.directors(tx, year),
@@ -91,10 +95,7 @@ export async function fillDirectorFaces(rows: breadth.DirectorRow[], lookup: Fac
   return filled;
 }
 
-const tmdbProfile: FaceLookup = async (personId) => {
-  const { data } = await withTmdbRetry(() => getTmdbClient().get<{ profile_path: string | null }>(`/person/${personId}`));
-  return data.profile_path ?? null;
-};
+const tmdbProfile: FaceLookup = (personId) => withTmdbRetry(() => fetchPersonProfilePath(personId));
 
 function sortKeys(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sortKeys);
@@ -108,7 +109,7 @@ function sortKeys(value: unknown): unknown {
   return value;
 }
 
-export const serialize = (w: Wrapped): string => `${JSON.stringify(sortKeys(w), null, 2)}\n`;
+export const serialize = (w: object): string => `${JSON.stringify(sortKeys(w), null, 2)}\n`;
 
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));

@@ -77,23 +77,27 @@ export interface Wrapped {
   foty: RankedFilm[];
 }
 
+/** List sizes the slides are laid out for; the metrics use them as LIMITs. */
+export const WRAPPED_SIZES = { introPosters: 72, top: 5, genres: 10, languages: 7, lbEachWay: 3, actors: 8 } as const;
+
+const { introPosters, top, genres, languages, lbEachWay } = WRAPPED_SIZES;
 const EXACT_LENGTHS: [string, (w: Wrapped) => unknown[], number][] = [
-  ["intro.posters", (w) => w.intro.posters, 72],
-  ["rewatch.top", (w) => w.rewatch.top, 5],
+  ["intro.posters", (w) => w.intro.posters, introPosters],
+  ["rewatch.top", (w) => w.rewatch.top, top],
   ["when.months", (w) => w.when.months, 12],
   ["when.weekdays", (w) => w.when.weekdays, 7],
-  ["days", (w) => w.days, 5],
-  ["opening", (w) => w.opening, 5],
-  ["genres.top", (w) => w.genres.top, 10],
-  ["lang.top", (w) => w.lang.top, 7],
-  ["directors", (w) => w.directors, 5],
-  ["divisive", (w) => w.divisive, 5],
-  ["lb.more", (w) => w.lb.more, 3],
-  ["lb.less", (w) => w.lb.less, 3],
-  ["hater", (w) => w.hater, 5],
-  ["foty", (w) => w.foty, 5],
+  ["days", (w) => w.days, top],
+  ["opening", (w) => w.opening, top],
+  ["genres.top", (w) => w.genres.top, genres],
+  ["lang.top", (w) => w.lang.top, languages],
+  ["directors", (w) => w.directors, top],
+  ["divisive", (w) => w.divisive, top],
+  ["lb.more", (w) => w.lb.more, lbEachWay],
+  ["lb.less", (w) => w.lb.less, lbEachWay],
+  ["hater", (w) => w.hater, top],
+  ["foty", (w) => w.foty, top],
 ];
-const MIN_ACTORS = 8;
+const MIN_ACTORS = WRAPPED_SIZES.actors;
 
 function walk(value: unknown, path: string): void {
   if (value === undefined) throw new Error(`${path}: missing`);

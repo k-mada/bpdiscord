@@ -41,7 +41,7 @@ export function setTmdbTimeout(ms: number): void {
   tmdbClient = null;
 }
 
-export const getTmdbClient = (): AxiosInstance => {
+const getTmdbClient = (): AxiosInstance => {
   if (tmdbClient) return tmdbClient;
   const token = process.env.TMDB_READ_API_TOKEN;
   if (!token) {
@@ -75,6 +75,17 @@ const tmdbGet = async <T>(
     throw err;
   }
 };
+
+/** A person's TMDB photo path; null when TMDB has none or no longer knows the id. */
+export async function fetchPersonProfilePath(personId: number): Promise<string | null> {
+  try {
+    const person = await tmdbGet<{ profile_path: string | null }>(`/person/${personId}`);
+    return person.profile_path ?? null;
+  } catch (err) {
+    if (err instanceof TmdbNotFoundError) return null;
+    throw err;
+  }
+}
 
 type TmdbPersonResponse = {
   id: number;

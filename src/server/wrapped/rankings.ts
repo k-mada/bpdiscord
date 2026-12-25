@@ -1,10 +1,9 @@
 import { sql, type SQL } from "drizzle-orm";
 
-import type { Wrapped } from "../../shared/wrapped";
+import { WRAPPED_SIZES, type Wrapped } from "../../shared/wrapped";
 import { ctes, filmRef, rows, type FilmRow, type Tx } from "./base";
 
-const TOP = 5;
-const LB_EACH_WAY = 3;
+const { top: TOP, lbEachWay: LB_EACH_WAY } = WRAPPED_SIZES;
 const DIVISIVE_MIN_RATERS = 10;
 const DIVISIVE_LOW = 2;
 const DIVISIVE_HIGH = 4;
@@ -49,11 +48,12 @@ export async function lb(tx: Tx, year: number): Promise<Wrapped["lb"]> {
     ORDER BY avg - lb_rating DESC, title, film_slug`,
   );
   const gap = (r: (typeof result)[number]) => ({ ...filmRef(r), ours: r.ours, letterboxd: r.letterboxd });
+  const below = result.filter((r) => r.ours < r.letterboxd);
   return {
     films: result.length,
-    below: result.filter((r) => r.ours < r.letterboxd).length,
+    below: below.length,
     more: result.filter((r) => r.ours > r.letterboxd).slice(0, LB_EACH_WAY).map(gap),
-    less: result.filter((r) => r.ours < r.letterboxd).reverse().slice(0, LB_EACH_WAY).map(gap),
+    less: below.reverse().slice(0, LB_EACH_WAY).map(gap),
   };
 }
 

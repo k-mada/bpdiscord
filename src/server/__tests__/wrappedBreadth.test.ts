@@ -3,13 +3,10 @@ import { eq } from "drizzle-orm";
 
 import { db } from "../db";
 import { agFilms } from "../db/schema";
-import type { Tx } from "../wrapped/base";
 import * as breadth from "../wrapped/breadth";
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
-import { WRAPPED_YEAR, resetWrappedAgRows, seedPeopleFixture, seedWrappedFixture } from "./helpers/wrappedSeed";
+import { WRAPPED_YEAR, runMetric, resetWrappedAgRows, seedPeopleFixture, seedWrappedFixture } from "./helpers/wrappedSeed";
 
-const run = <T>(metric: (tx: Tx, year: number) => Promise<T>) =>
-  db.transaction((tx) => metric(tx, WRAPPED_YEAR));
 
 describe("wrapped breadth and people metrics", () => {
   beforeAll(assertTestEnvironment);
@@ -25,7 +22,7 @@ describe("wrapped breadth and people metrics", () => {
   });
 
   it("decades bucket logs by release decade", async () => {
-    const d = await run(breadth.decades);
+    const d = await runMetric(breadth.decades);
     expect(d.logs).toEqual([
       { decade: 1930, logs: 2 },
       { decade: 2020, logs: 4 },
@@ -51,7 +48,7 @@ describe("wrapped breadth and people metrics", () => {
   });
 
   it("lang counts only non-English logs against all logs, Cantonese as Chinese", async () => {
-    const l = await run(breadth.lang);
+    const l = await runMetric(breadth.lang);
     expect(l).toMatchObject({ logs: 3, allLogs: 8, films: 2, languages: 2 });
     expect(l.top).toEqual([
       { code: "ja", logs: 2, film: { slug: "wf-b", title: "Film B", poster: "/b.jpg", logs: 2 } },
@@ -62,18 +59,18 @@ describe("wrapped breadth and people metrics", () => {
 
   it("lang leaves out films with no spoken language", async () => {
     await db.update(agFilms).set({ originalLanguage: "xx" }).where(eq(agFilms.tmdbId, 930002));
-    const l = await run(breadth.lang);
+    const l = await runMetric(breadth.lang);
     expect(l).toMatchObject({ logs: 1, films: 1, languages: 1 });
   });
 
   it("solo counts films logged by exactly one member", async () => {
-    expect(await run(breadth.solo)).toEqual({
+    expect(await runMetric(breadth.solo)).toEqual({
       films: 4, solo: 2, tenPlus: 0, members: 3, membersWithSolo: 2, medianSolo: 1,
     });
   });
 
   it("rate picks the most used star value, higher value on a tie", async () => {
-    expect(await run(breadth.rate)).toEqual({
+    expect(await runMetric(breadth.rate)).toEqual({
       stars: 4.5,
       count: 1,
       ratings: 4,
@@ -86,14 +83,14 @@ describe("wrapped breadth and people metrics", () => {
     beforeEach(seedPeopleFixture);
 
     it("directors with identical film sets merge into one row", async () => {
-      const d = await run(breadth.directors);
+      const d = await runMetric(breadth.directors);
       expect(d[0]).toMatchObject({ names: ["Dir One", "Dir Two"], personIds: [950001, 950002], logs: 3, films: 1, members: 2 });
       expect(d[0].topFilm).toEqual({ slug: "wf-a", title: "Film A", poster: "/a.jpg", logs: 3 });
       expect(d[1].names).toEqual(["Dir Three"]);
     });
 
     it("actors exclude the Odyssey and billing past 15, and keep ties", async () => {
-      const a = await run(breadth.actors);
+      const a = await runMetric(breadth.actors);
       expect(a.map((x) => [x.rank, x.name])).toEqual([
         [1, "Actor Five"],
         [1, "Actor One"],

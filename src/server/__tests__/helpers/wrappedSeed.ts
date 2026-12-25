@@ -12,8 +12,12 @@ import {
   users,
 } from "../../db/schema";
 import { ODYSSEY_SLUG } from "../../../shared/wrapped";
+import type { Tx } from "../../wrapped/base";
 
 export const WRAPPED_YEAR = 2026;
+
+export const runMetric = <T>(metric: (tx: Tx, year: number) => Promise<T>): Promise<T> =>
+  db.transaction((tx) => metric(tx, WRAPPED_YEAR));
 export const WRAPPED_AG_IDS = [930001, 930002, 930003, 930005, 930010];
 export const WRAPPED_PEOPLE_IDS = [940001, 940002, 940003, 940004, 940005, 950001, 950002, 950003];
 
@@ -33,14 +37,14 @@ async function seed(label: string, run: () => Promise<unknown>): Promise<void> {
   try {
     await run();
   } catch (error) {
-    throw new Error(`Wrapped seed failed: ${label}: ${(error as Error).message}`);
+    if (error instanceof Error) error.message = `Wrapped seed failed: ${label}: ${error.message}`;
+    throw error;
   }
 }
 
 export async function resetWrappedAgRows(): Promise<void> {
   await db.delete(agActedIn).where(inArray(agActedIn.movieTmdbId, WRAPPED_AG_IDS));
   await db.delete(agActors).where(inArray(agActors.tmdbId, WRAPPED_PEOPLE_IDS));
-  await db.delete(agFilmDirectors).where(inArray(agFilmDirectors.movieTmdbId, WRAPPED_AG_IDS));
   await db.delete(agFilms).where(inArray(agFilms.tmdbId, WRAPPED_AG_IDS));
 }
 

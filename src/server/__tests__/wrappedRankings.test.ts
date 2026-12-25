@@ -1,13 +1,10 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
 
 import { db } from "../db";
-import type { Tx } from "../wrapped/base";
 import * as rankings from "../wrapped/rankings";
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
-import { WRAPPED_YEAR, seedRatedFilms } from "./helpers/wrappedSeed";
+import { WRAPPED_YEAR, runMetric, seedRatedFilms } from "./helpers/wrappedSeed";
 
-const run = <T>(metric: (tx: Tx, year: number) => Promise<T>) =>
-  db.transaction((tx) => metric(tx, WRAPPED_YEAR));
 const same = (n: number, rating: number) => Array<number>(n).fill(rating);
 
 describe("wrapped ranked film metrics", () => {
@@ -33,14 +30,14 @@ describe("wrapped ranked film metrics", () => {
   });
 
   it("divisive ranks by the smaller camp share and needs 10 raters", async () => {
-    const d = await run(rankings.divisive);
+    const d = await runMetric(rankings.divisive);
     expect(d.slice(0, 2).map((f) => f.slug)).toEqual(["d1", "d2"]);
     expect(d[0].ratings).toEqual([1, 1, 1, 3, 3, 3, 3, 5, 5, 5]);
     expect(d.some((f) => f.slug === "d3")).toBe(false);
   });
 
   it("lb needs 15 raters and a Letterboxd average, and splits by direction", async () => {
-    const lb = await run(rankings.lb);
+    const lb = await runMetric(rankings.lb);
     expect(lb.films).toBe(2);
     expect(lb.below).toBe(1);
     expect(lb.more).toEqual([{ slug: "l1", title: "L1", poster: null, ours: 4, letterboxd: 3 }]);
@@ -57,7 +54,7 @@ describe("wrapped ranked film metrics", () => {
   });
 
   it("foty rewards reach between equal averages", async () => {
-    const foty = await run(rankings.foty);
+    const foty = await runMetric(rankings.foty);
     expect(foty.slice(0, 2).map((f) => [f.slug, f.members, f.avg])).toEqual([
       ["r2", 20, 5],
       ["r1", 10, 5],
@@ -65,7 +62,7 @@ describe("wrapped ranked film metrics", () => {
   });
 
   it("hater puts the winner first, then the rest by average", async () => {
-    const hater = await run(rankings.hater);
+    const hater = await runMetric(rankings.hater);
     expect(hater[0].slug).toBe("l2");
     const rest = hater.slice(1).map((f) => f.avg);
     expect(rest).toEqual([...rest].sort((a, b) => a - b));

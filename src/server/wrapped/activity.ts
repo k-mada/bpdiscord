@@ -1,10 +1,9 @@
 import { sql } from "drizzle-orm";
 
-import type { Wrapped } from "../../shared/wrapped";
+import { WRAPPED_SIZES, type Wrapped } from "../../shared/wrapped";
 import { ctes, filmRef, one, rows, type FilmRow, type Tx } from "./base";
 
-const INTRO_POSTERS = 72;
-const TOP = 5;
+const { introPosters: INTRO_POSTERS, top: TOP } = WRAPPED_SIZES;
 const DAY_FILM_MIN_LOGS = 3;
 
 export async function dataThrough(tx: Tx, year: number): Promise<string> {
@@ -23,16 +22,15 @@ export async function intro(tx: Tx, year: number): Promise<Wrapped["intro"]> {
 }
 
 export async function hours(tx: Tx, year: number): Promise<Wrapped["hours"]> {
-  const row = await one<Wrapped["hours"]>(
+  return one<Wrapped["hours"]>(
     tx,
     sql`${ctes(year)}
     SELECT coalesce(round(sum(runtime) / 60.0), 0)::int AS hours, count(DISTINCT lbusername)::int AS members FROM logs`,
   );
-  return row;
 }
 
 export async function ratings(tx: Tx, year: number): Promise<Wrapped["ratings"]> {
-  const row = await one<Wrapped["ratings"]>(
+  return one<Wrapped["ratings"]>(
     tx,
     sql`${ctes(year)}
     SELECT (SELECT count(*) FROM mr)::int AS ratings,
@@ -42,7 +40,6 @@ export async function ratings(tx: Tx, year: number): Promise<Wrapped["ratings"]>
            count(DISTINCT lbusername)::int AS members
     FROM logs`,
   );
-  return row;
 }
 
 export async function rewatch(tx: Tx, year: number): Promise<Wrapped["rewatch"]> {
