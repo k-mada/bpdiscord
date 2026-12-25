@@ -40,8 +40,8 @@ describe("wrapped ranked film metrics", () => {
     const lb = await runMetric(rankings.lb);
     expect(lb.films).toBe(2);
     expect(lb.below).toBe(1);
-    expect(lb.more).toEqual([{ slug: "l1", title: "L1", poster: null, ours: 4, letterboxd: 3 }]);
-    expect(lb.less).toEqual([{ slug: "l2", title: "L2", poster: null, ours: 2, letterboxd: 3.5 }]);
+    expect(lb.more).toEqual([{ slug: "l1", title: "L1", poster: null, members: 15, ours: 4, letterboxd: 3 }]);
+    expect(lb.less).toEqual([{ slug: "l2", title: "L2", poster: null, members: 15, ours: 2, letterboxd: 3.5 }]);
   });
 
   it("hater and foty need a release in the year", async () => {

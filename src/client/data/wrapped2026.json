@@ -2860,6 +2860,7 @@
     "less": [
       {
         "letterboxd": 4.4,
+        "members": 16,
         "ours": 3.47,
         "poster": "/snFM00mpNAfUzUtkdEW0uDEvXA0.jpg",
         "slug": "wildwood-2026",
@@ -2867,6 +2868,7 @@
       },
       {
         "letterboxd": 4.45,
+        "members": 19,
         "ours": 3.55,
         "poster": "/jT5SR5qc9KvVg7HUEmjMWEUYMce.jpg",
         "slug": "la-bola-negra",
@@ -2874,6 +2876,7 @@
       },
       {
         "letterboxd": 4.14,
+        "members": 26,
         "ours": 3.35,
         "poster": "/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg",
         "slug": "spider-man-brand-new-day",
@@ -2883,6 +2886,7 @@
     "more": [
       {
         "letterboxd": 3.37,
+        "members": 16,
         "ours": 3.75,
         "poster": "/p6oLmq5KmuWY6uRXBQBL2q30jia.jpg",
         "slug": "paper-tiger-2026",
@@ -2890,6 +2894,7 @@
       },
       {
         "letterboxd": 3,
+        "members": 20,
         "ours": 3.2,
         "poster": "/uVcsN3yoHh7ZcJ6ecj1FJfv7dLa.jpg",
         "slug": "mother-mary-2026",
@@ -2897,6 +2902,7 @@
       },
       {
         "letterboxd": 3.15,
+        "members": 27,
         "ours": 3.33,
         "poster": "/7DmtuAK5gYGlMFA45Oxkl1bEpIC.jpg",
         "slug": "the-end-of-oak-street",

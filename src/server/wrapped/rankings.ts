@@ -40,14 +40,14 @@ export async function divisive(tx: Tx, year: number): Promise<Wrapped["divisive"
 }
 
 export async function lb(tx: Tx, year: number): Promise<Wrapped["lb"]> {
-  const result = await rows<FilmRow & { ours: number; letterboxd: number }>(
+  const result = await rows<FilmRow & { members: number; ours: number; letterboxd: number }>(
     tx,
     sql`${filmStats(year)}
-    SELECT film_slug, title, poster, round(avg::numeric, 2)::float8 AS ours, round(lb_rating::numeric, 2)::float8 AS letterboxd
+    SELECT film_slug, title, poster, raters AS members, round(avg::numeric, 2)::float8 AS ours, round(lb_rating::numeric, 2)::float8 AS letterboxd
     FROM fs WHERE raters >= ${LB_MIN_RATERS} AND lb_rating > 0
     ORDER BY avg - lb_rating DESC, title, film_slug`,
   );
-  const gap = (r: (typeof result)[number]) => ({ ...filmRef(r), ours: r.ours, letterboxd: r.letterboxd });
+  const gap = (r: (typeof result)[number]) => ({ ...filmRef(r), members: r.members, ours: r.ours, letterboxd: r.letterboxd });
   const below = result.filter((r) => r.ours < r.letterboxd);
   return {
     films: result.length,

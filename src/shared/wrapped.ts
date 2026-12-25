@@ -15,6 +15,8 @@ interface RankedFilm extends FilmRef {
 }
 
 interface GapFilm extends FilmRef {
+  /** Members who rated it. */
+  members: number;
   ours: number;
   letterboxd: number;
 }

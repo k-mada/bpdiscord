@@ -21,6 +21,7 @@
     "seed:graph": "cd src/server && yarn seed:graph",
     "enrich:films": "cd src/server && yarn enrich:films",
     "wrapped:generate": "cd src/server && yarn wrapped:generate",
+    "wrapped:render": "cd src/server && yarn wrapped:render",
     "seed:retry": "cd src/server && yarn seed:retry",
     "backfill:film-years": "cd src/server && yarn backfill:film-years",
     "backfill:roles": "cd src/server && yarn backfill:roles",

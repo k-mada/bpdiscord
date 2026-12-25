@@ -32,7 +32,7 @@ The approved visual design is the mockup at `assets/wrapped-2026/mockup.html` (o
 ## Constraints
 
 - Deadline: **2026-12-25** (owner shares the link on Christmas Day). Less than a day of build time; see *Build plan outline*.
-- Repo rules (AGENTS.md) apply in full: `letterboxd-*` colour tokens gated by `palette.contrast.test.ts`, `type-*` typography roles, jsx-a11y at `error`, the tooltip rules (`useDocumentEscape`, `isKeyboardFocus`), the 2-line comment ceiling, PRs of about 400 lines.
+- Repo rules (AGENTS.md) apply to the generator and renderer code: the 2-line comment ceiling, PRs of about 400 lines. The page itself is a static HTML file (decision of 2026-12-25, below), so the `.tsx` gates (colour tokens, type roles, jsx-a11y) do not reach it; its contrast and a11y were checked by hand on the mockup.
 - Data rules from the epic: Discord profiles only (`Users.is_discord`); a 2026 log is `user_diary_entries.watched_on` in 2026; TV is excluded (`Films.tmdb_link` contains `/tv/`, plus slugs `stranger-things-5-the-finale` and `twin-peaks`); log totals count every log, rewatches included; every rating figure uses one rating per member per film, their latest that year.
 - Ties break by a stable key (title, then slug, or date), so reruns do not reorder.
 - Design ban list from the owner: no Inter/Roboto/Poppins/Montserrat/Open Sans/system fonts, no purple or blue-to-purple gradients, no cream-and-terracotta, no emoji icons, no card-with-soft-shadow grids, no frosted glass, no stock people, not everything centred, no black-with-one-neon, no thin newspaper rules, no coloured side bars, no marketing-verb headlines. The mockup already complies; keep it that way.
@@ -50,7 +50,7 @@ The approved visual design is the mockup at `assets/wrapped-2026/mockup.html` (o
 1. **Shared type** `src/shared/wrapped.ts`: `Wrapped2026` with `version`, `year`, `dataThrough` (latest `watched_on` in the data, never wall-clock time) and one key per slide. The generator and the page both import it.
 2. **Generator** `src/server/scripts/generateWrapped.ts`, root alias `yarn wrapped:generate` (mirrors `enrich:films`): prints `Target DB:` and asks for confirmation (`--yes` skips), runs every query in one `BEGIN READ ONLY` transaction, validates the result against the type, writes JSON with sorted keys and a trailing newline. Fails without writing on any validation error.
 3. **Data file** `src/client/data/wrapped2026.json`, committed. Poster and face paths are TMDB paths; the page builds `https://image.tmdb.org/t/p/<size><path>`.
-4. **Page**: a `React.lazy` route at `/wrapped-2026`, the repo's first lazy route, with the JSON loaded by dynamic `import()` inside that chunk. It renders **outside `MainLayout`** (full-bleed slides, no site header), with a small fixed link back to the site. *Builder's call:* the exact form of that link.
+4. **Page** (changed 2026-12-25: a React port was too heavy for the deadline): `src/server/wrapped/page/render.ts` fills the v159 mockup (`page/template.html`, plus the static film-reel art in `page/reel.svg`) from the JSON and writes `src/client/public/wrapped-2026/index.html`. Vite copies it to the build unchanged; a `vercel.json` route serves `/wrapped-2026` after the bot route and before the SPA catch-all. `yarn wrapped:render` rebuilds the page with no database; `wrapped:generate` runs it after writing the default JSON. A test fails when the committed page does not match the committed JSON.
 5. **Embed card**: an `embedPages` entry in `src/server/embeds/pages.ts` with title, description and a static image.
 6. **AGENTS.md**: record the generated-file exception, when to regenerate, and any new tokens/roles.
 
@@ -67,7 +67,7 @@ Order, ids and titles are final. "Kicker" is the small uppercase label above a p
 | 3 | `ratings` | Rate Expectations (labels "Films Rated", "Reviews Written") | Films rated = distinct (member, film) pairs with a rating. Reviews = logs with `has_review`; share per 100 logs; members with ≥ 1 review | Two count-ups, 10×10 waffle |
 | 4 | `rewatch` | Live, Watch, Repeat (Rewatches) | Rewatch logs and share of logs. Top 5 films by rewatch logs, with distinct members | Posters with titles |
 | 5 | `heat` | You Can Watch Everything (Every day of 2026) | Distinct members per day; minimum over the year in the sub line. Bins ≤16, 17–18, 19–20, 21–22, 23+ | Calendar heatmap, hand-placed annotations: New Year's Day, Valentine's Day, Odyssey Premiere Weekend (07-17–19), Halloween, Dunesday Weekend (12-18–20) |
-| 6 | `when` | Eight Days a Week (When we watched) | Logs per month (busiest month, logs per day) and per weekday (busiest vs quietest, % more). Footnote on December while `dataThrough` < 12-31 | Column chart + bar chart, side by side; stacked on phones |
+| 6 | `when` | Saturday Night Fever (Months and weekdays) | Logs per month (busiest month, logs per day) and per weekday (busiest vs quietest, % more). Footnote on December while `dataThrough` < 12-31 | Column chart + bar chart, side by side; stacked on phones |
 | 7 | `days` | One of Them Days (Busiest days) | Top 5 days by distinct members, then logs. A day shows a film only when one film led its logs uniquely with ≥ 3 logs; a footnote states the rule. Day labels (holiday, "first Saturday") are hand-written | Hero No. 1 + four smaller |
 | 8 | `opening` | The Debut (Biggest opening weekends) | Logs per film from the day before its US release through the first Sunday on or after it (Thursday to Sunday for a Friday release; 16 of 175 2026 releases are midweek). Release date from `MFLFilms.release_date` | Ranked bars with posters |
 | 9 | `decades` | Once Upon a Time… in Hollywood (Decades) | Share of logs per release decade (pre-1960 grouped); 2020s share in the headline; oldest year; most-logged film per decade from the 1920s (tie: higher group average, then title) | Segmented bar + poster row |
@@ -115,12 +115,11 @@ Order, ids and titles are final. "Kicker" is the small uppercase label above a p
 | PR | Content |
 |---|---|
 | 1 | Shared type, generator, SQL tests on local fixtures (rewatch counting, non-Discord excluded, year bounds, TV excluded, tie-breaks), generated JSON |
-| 2 | Tokens, type roles, fonts, lazy route, page shell (scroll, reveal, motion), slides 1–11 |
-| 3 | Slides 12–21, Odyssey stamps, back-to-start link, embed card, AGENTS.md |
+| 2 | Static page renderer, template, Vercel route, embed card, AGENTS.md (replaces the React PRs 2 and 3) |
 
-PRs 2 and 3 will exceed the 400-line guide; the deadline is the reason, and the split still keeps the generator reviewable on its own. PR 2 can start against a hand-made fixture of the shared type while PR 1 is in review.
+PR 2 exceeds the 400-line guide; most of it is the template moved from the mockup.
 
-Each PR runs the quality gates and the self-review in AGENTS.md. PRs 2 and 3 are checked at 1440×760, 1200×800, 900×700, 720×700, 390×760 and 320×640: no slide taller than the viewport at ≥ 720 px, no sideways scroll, no console errors.
+Each PR runs the quality gates and the self-review in AGENTS.md. PR 2 is checked at 1440×760, 1200×800, 900×700, 720×700, 390×760 and 320×640: no slide taller than the viewport at ≥ 720 px, no sideways scroll, no console errors.
 
 ## Left to the builder
 
