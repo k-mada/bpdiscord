@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
 
 import { db } from "../db";
-import { agFilms } from "../db/schema";
+import { agFilmDirectors, agFilms } from "../db/schema";
 import * as breadth from "../wrapped/breadth";
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
 import { WRAPPED_YEAR, runMetric, resetWrappedAgRows, seedPeopleFixture, seedWrappedFixture } from "./helpers/wrappedSeed";
@@ -87,6 +87,12 @@ describe("wrapped breadth and people metrics", () => {
       expect(d[0]).toMatchObject({ names: ["Dir One", "Dir Two"], personIds: [950001, 950002], logs: 3, films: 1, members: 2 });
       expect(d[0].topFilm).toEqual({ slug: "wf-a", title: "Film A", poster: "/a.jpg", logs: 3 });
       expect(d[1].names).toEqual(["Dir Three"]);
+    });
+
+    it("a director spelled two ways across films is one row", async () => {
+      await db.insert(agFilmDirectors).values({ movieTmdbId: 930002, personTmdbId: 950001, name: "Dir 1" });
+      const d = await runMetric(breadth.directors);
+      expect(d.filter((x) => x.personIds.includes(950001))).toHaveLength(1);
     });
 
     it("actors exclude the Odyssey and billing past 15, and keep ties", async () => {

@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 
 import { ODYSSEY_SLUG, WRAPPED_SIZES, type Wrapped } from "../../shared/wrapped";
-import { ctes, filmRef, one, rows, type FilmRow, type Tx } from "./base";
+import { byText, ctes, filmRef, one, rows, type FilmRow, type Tx } from "./base";
 
 const ACTOR_EXCLUDED_SLUGS = [ODYSSEY_SLUG];
 const FIRST_DECADE = 1920;
@@ -72,7 +72,7 @@ export async function genres(
   const used = new Set<string>();
   const byAvg = stats
     .flatMap((s) => (s.logs >= rules.minGenreLogs && s.avg !== null ? [{ genre: s.genre, avg: s.avg, logs: s.logs }] : []))
-    .sort((a, b) => b.avg - a.avg || a.genre.localeCompare(b.genre));
+    .sort((a, b) => b.avg - a.avg || byText(a.genre, b.genre));
   const highest = byAvg[0];
   const lowest = byAvg.at(-1);
   if (!highest || !lowest) throw new Error(`genres: no genre has ${rules.minGenreLogs}+ logs and a rating`);
@@ -120,7 +120,7 @@ export async function lang(tx: Tx, year: number): Promise<Wrapped["lang"]> {
   const rest = langs.slice(TOP_LANGUAGES);
   const restFilm = topFilms
     .filter((t) => rest.some((r) => r.code === t.code))
-    .sort((a, b) => b.logs - a.logs || a.title.localeCompare(b.title) || a.film_slug.localeCompare(b.film_slug))[0];
+    .sort((a, b) => b.logs - a.logs || byText(a.title, b.title) || byText(a.film_slug, b.film_slug))[0];
   return {
     logs: totals.logs,
     allLogs: totals.all_logs,
@@ -163,7 +163,7 @@ export async function directors(tx: Tx, year: number): Promise<DirectorRow[]> {
     logs: number;
     films: number;
     members: number;
-    avg: number;
+    avg: number | null;
     film_slug: string;
     title: string;
     poster: string | null;
@@ -172,9 +172,9 @@ export async function directors(tx: Tx, year: number): Promise<DirectorRow[]> {
     tx,
     sql`${ctes(year)},
     df AS (
-      SELECT d.person_tmdb_id, d.name, array_agg(DISTINCT l.tmdb_id ORDER BY l.tmdb_id) AS films
+      SELECT d.person_tmdb_id, max(d.name) AS name, array_agg(DISTINCT l.tmdb_id ORDER BY l.tmdb_id) AS films
       FROM logs l JOIN ag_film_directors d ON d.movie_tmdb_id = l.tmdb_id
-      GROUP BY d.person_tmdb_id, d.name
+      GROUP BY d.person_tmdb_id
     ),
     teams AS (
       SELECT films, array_agg(name ORDER BY name) AS names, array_agg(person_tmdb_id ORDER BY name) AS person_ids
@@ -204,7 +204,7 @@ export async function directors(tx: Tx, year: number): Promise<DirectorRow[]> {
     logs: r.logs,
     films: r.films,
     members: r.members,
-    avg: r.avg ?? 0,
+    avg: r.avg,
     topFilm: { ...filmRef(r), logs: r.film_logs },
   }));
 }

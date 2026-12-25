@@ -29,6 +29,16 @@ describe("parseArgs", () => {
     expect(exit).toHaveBeenCalledWith(1);
     vi.restoreAllMocks();
   });
+
+  it("requires --year and a value for --out", () => {
+    vi.spyOn(process, "exit").mockImplementation(() => {
+      throw new Error("exit");
+    });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() => parseArgs(["--yes"])).toThrow("exit");
+    expect(() => parseArgs(["--year", "2026", "--out"])).toThrow("exit");
+    vi.restoreAllMocks();
+  });
 });
 
 describe("serialize", () => {
@@ -70,6 +80,11 @@ describe("buildWrapped", () => {
     const second = serialize(await build());
     expect(second).toBe(first);
     expect(JSON.parse(first)).toMatchObject({ version: 1, year: 2026, dataThrough: "2026-12-23" });
+  });
+
+  it("reads one snapshot for every query", async () => {
+    const level = await readOnly((tx) => tx.execute(sql`SELECT current_setting('transaction_isolation') AS level`));
+    expect([...level][0]).toEqual({ level: "repeatable read" });
   });
 
   it("runs in a read-only transaction", async () => {

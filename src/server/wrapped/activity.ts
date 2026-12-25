@@ -62,8 +62,10 @@ export async function heat(tx: Tx, year: number): Promise<Wrapped["heat"]> {
   return rows<Wrapped["heat"][number]>(
     tx,
     sql`${ctes(year)}
-    SELECT watched_on::text AS date, count(*)::int AS logs, count(DISTINCT lbusername)::int AS members
-    FROM logs GROUP BY watched_on ORDER BY watched_on`,
+    SELECT d::date::text AS date, count(l.viewing_id)::int AS logs, count(DISTINCT l.lbusername)::int AS members
+    FROM generate_series(make_date(${year}::int, 1, 1), (SELECT max(watched_on) FROM logs), interval '1 day') AS d
+    LEFT JOIN logs l ON l.watched_on = d::date
+    GROUP BY d ORDER BY d`,
   );
 }
 
@@ -126,7 +128,7 @@ export async function opening(tx: Tx, year: number): Promise<Wrapped["opening"]>
            m.release_date::text AS release_date, count(*)::int AS logs
     FROM logs l JOIN "MFLFilms" m ON m.film_slug = l.film_slug
     WHERE extract(year FROM m.release_date) = ${year}
-      AND l.watched_on BETWEEN m.release_date - 1 AND m.release_date + 2
+      AND l.watched_on BETWEEN m.release_date - 1 AND m.release_date + (7 - extract(isodow FROM m.release_date)::int) % 7
     GROUP BY m.film_slug, m.release_date
     ORDER BY logs DESC, min(l.title), m.film_slug LIMIT ${TOP}`,
   );

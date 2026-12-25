@@ -58,7 +58,8 @@ export interface Wrapped {
     logs: number;
     films: number;
     members: number;
-    avg: number;
+    /** Null when none of the director's logs in the year carry a rating. */
+    avg: number | null;
     topFilm: FilmRef & { logs: number };
   }[];
   actors: {
@@ -99,8 +100,15 @@ const EXACT_LENGTHS: [string, (w: Wrapped) => unknown[], number][] = [
 ];
 const MIN_ACTORS = WRAPPED_SIZES.actors;
 
+const NULLABLE_KEYS = new Set(["poster", "face", "film"]);
+const isNullable = (path: string) =>
+  NULLABLE_KEYS.has(path.slice(path.lastIndexOf(".") + 1)) || /^directors\[\d+\]\.avg$/.test(path);
+
 function walk(value: unknown, path: string): void {
   if (value === undefined) throw new Error(`${path}: missing`);
+  if (value === null && !isNullable(path)) {
+    throw new Error(`${path}: null`);
+  }
   if (typeof value === "number" && !Number.isFinite(value)) throw new Error(`${path}: not a finite number`);
   if (Array.isArray(value)) {
     value.forEach((item, i) => walk(item, `${path}[${i}]`));

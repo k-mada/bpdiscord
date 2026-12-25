@@ -81,6 +81,15 @@ describe("assertWrapped", () => {
     expect(() => assertWrapped(w)).toThrow(/foty\[0\]\.title/);
   });
 
+  it("rejects null outside the nullable fields", () => {
+    const w = validWrapped();
+    w.directors[0]!.avg = null;
+    w.rewatch.top[0]!.poster = null;
+    expect(() => assertWrapped(w)).not.toThrow();
+    (w.decades as { oldestYear: number | null }).oldestYear = null;
+    expect(() => assertWrapped(w)).toThrow(/decades\.oldestYear: null/);
+  });
+
   it("rejects too few actors", () => {
     const w = validWrapped();
     w.actors = w.actors.slice(0, 7);

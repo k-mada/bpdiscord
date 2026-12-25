@@ -47,6 +47,9 @@ export async function one<T>(tx: Tx, query: SQL): Promise<T> {
   return row;
 }
 
+/** Code-unit order: unlike localeCompare it cannot vary with ICU or the Node version. */
+export const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
 export interface FilmRow {
   film_slug: string;
   title: string;

@@ -20,29 +20,38 @@ interface Args {
 
 const defaultOut = (year: number) => path.resolve(__dirname, `../../client/data/wrapped${year}.json`);
 
+function fail(message: string): never {
+  console.error(message);
+  process.exit(1);
+}
+
+// The root script cd's into src/server; INIT_CWD is where the user typed the command.
+function resolveOut(raw: string | undefined): string {
+  if (!raw || raw.startsWith("-")) fail("--out needs a file path");
+  return path.resolve(process.env.INIT_CWD ?? process.cwd(), raw);
+}
+
 export function parseArgs(argv: string[]): Args {
-  let year = new Date().getUTCFullYear();
+  let year: number | null = null;
   let yes = false;
   let out: string | null = null;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--year") year = parsePosInt(argv[++i], "year");
-    else if (arg === "--out") out = path.resolve(argv[++i] ?? "");
+    else if (arg === "--out") out = resolveOut(argv[++i]);
     else if (arg === "--yes" || arg === "-y") yes = true;
     else if (arg === "--help" || arg === "-h") {
-      console.log("Usage: yarn wrapped:generate [--year YYYY] [--out FILE] [--yes]");
+      console.log("Usage: yarn wrapped:generate --year YYYY [--out FILE] [--yes]");
       process.exit(0);
-    } else {
-      console.error(`Unknown argument: ${arg}`);
-      process.exit(1);
-    }
+    } else fail(`Unknown argument: ${arg}`);
   }
+  if (year === null) fail("--year is required");
   return { year, yes, out: out ?? defaultOut(year) };
 }
 
 export function readOnly<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SET TRANSACTION READ ONLY`);
+    await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`);
     return work(tx);
   });
 }

@@ -1,7 +1,7 @@
 import { sql, type SQL } from "drizzle-orm";
 
 import { WRAPPED_SIZES, type Wrapped } from "../../shared/wrapped";
-import { ctes, filmRef, rows, type FilmRow, type Tx } from "./base";
+import { byText, ctes, filmRef, rows, type FilmRow, type Tx } from "./base";
 
 const { top: TOP, lbEachWay: LB_EACH_WAY } = WRAPPED_SIZES;
 const DIVISIVE_MIN_RATERS = 10;
@@ -79,5 +79,5 @@ export const foty = (tx: Tx, year: number): Promise<Wrapped["foty"]> => scored(t
 export async function hater(tx: Tx, year: number): Promise<Wrapped["hater"]> {
   const [winner, ...rest] = await scored(tx, year, -1);
   if (!winner) return [];
-  return [winner, ...rest.sort((a, b) => a.avg - b.avg || a.title.localeCompare(b.title))];
+  return [winner, ...rest.sort((a, b) => a.avg - b.avg || byText(a.title, b.title) || byText(a.slug, b.slug))];
 }
