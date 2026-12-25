@@ -502,6 +502,8 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
 .lang-reel { overflow: clip; }
 .reel { width: min(100%, 500px, 64svh); height: auto; display: block; margin-inline: auto; overflow: visible; }
 @media (min-width: 720px) { .reel { width: min(90%, 500px, 64svh); margin-inline: 0 auto; } }
+@media (orientation: landscape) and (max-height: 500px) { .reel { width: min(100%, calc((100svh - 24px) * 485 / 383)); } }
+@media (min-width: 720px) and (max-height: 500px) { .lang .piebox { position: sticky; top: 12px; align-self: start; } }
 .reel .rim { fill: url(#cylmetal); }
 .reel .backface { fill: color-mix(in oklab, var(--steel-dark), #000 30%); }
 .reel .packside { fill: url(#cylfilm); }
