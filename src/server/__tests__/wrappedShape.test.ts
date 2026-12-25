@@ -44,8 +44,8 @@ function validWrapped(): Wrapped {
     lb: {
       films: 6,
       below: 4,
-      more: times(3, (i) => ({ ...film(i), ours: 4, letterboxd: 3.5 })),
-      less: times(3, (i) => ({ ...film(i + 3), ours: 3, letterboxd: 4 })),
+      more: times(3, (i) => ({ ...film(i), members: 15, ours: 4, letterboxd: 3.5 })),
+      less: times(3, (i) => ({ ...film(i + 3), members: 15, ours: 3, letterboxd: 4 })),
     },
     hater: times(5, ranked),
     foty: times(5, ranked),

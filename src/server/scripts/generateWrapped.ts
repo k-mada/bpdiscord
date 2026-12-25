@@ -10,6 +10,7 @@ import type { Tx } from "../wrapped/base";
 import * as activity from "../wrapped/activity";
 import * as breadth from "../wrapped/breadth";
 import * as rankings from "../wrapped/rankings";
+import { wrappedPaths, writeWrappedPage } from "./renderWrapped";
 import { BATCH_TMDB_TIMEOUT_MS, confirm, getDbHost, parsePosInt, withTmdbRetry } from "./seedActorGraph";
 
 interface Args {
@@ -18,7 +19,7 @@ interface Args {
   out: string;
 }
 
-const defaultOut = (year: number) => path.resolve(__dirname, `../../client/data/wrapped${year}.json`);
+const defaultOut = (year: number) => wrappedPaths(year).data;
 
 function fail(message: string): never {
   console.error(message);
@@ -132,6 +133,7 @@ async function main(): Promise<void> {
   assertWrapped(wrapped);
   writeFileSync(args.out, serialize(wrapped));
   console.log(`Wrote ${args.out} (data through ${wrapped.dataThrough})`);
+  if (args.out === defaultOut(args.year)) console.log(`Wrote ${writeWrappedPage(args.year)}`);
   process.exit(0);
 }
 
