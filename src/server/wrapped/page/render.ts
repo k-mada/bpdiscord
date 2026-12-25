@@ -180,7 +180,7 @@ function when(w: Wrapped): string {
     )
     .join("");
   return `<section class="months when" data-reveal>
-  <h2 class="disp heading"><span class="kicker">When we watched</span>Saturday Night Fever</h2>
+  <h2 class="disp heading"><span class="kicker">Months and weekdays</span>Saturday Night Fever</h2>
   <div class="wgrid">
     <div class="wpanel">
       <h3 class="kicker">Busiest month</h3>
