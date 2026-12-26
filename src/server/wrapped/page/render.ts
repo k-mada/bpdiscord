@@ -304,7 +304,7 @@ function genres(w: Wrapped): string {
   const items = g.top
     .map(
       (x, i) =>
-        `<li style="--i:${i};--s:${(x.logs / max).toFixed(3)}">${x.film ? image(x.film.poster, "w154", 154, 231, "poster gposter") : ""}<span class="disp gname">${esc(x.genre)}</span><span class="gpct">${pct(x.logs, g.logs)}%</span><span class="sr-only">, ${num(x.logs)} logs.${x.film ? ` Highest rated: ${esc(x.film.title)}.` : ""}</span></li>`,
+        `<li style="--i:${i};--s:${(x.logs / max).toFixed(3)}">${x.film ? image(x.film.poster, "w154", 154, 231, "poster gposter") : `<span class="gposter"></span>`}<span class="disp gname">${esc(x.genre)}</span><span class="gmeter"><span class="gbar" aria-hidden="true"></span><span class="gpct">${pct(x.logs, g.logs)}%</span></span><span class="sr-only">, ${num(x.logs)} logs.${x.film ? ` Highest rated: ${esc(x.film.title)}.` : ""}</span></li>`,
     )
     .join("");
   const side = (label: string, s: Wrapped["genres"]["highest"]) =>
