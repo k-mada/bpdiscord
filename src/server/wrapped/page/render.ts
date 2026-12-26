@@ -202,37 +202,41 @@ function when(w: Wrapped): string {
 function days(w: Wrapped, stamps: Stamps): string {
   const [hero, ...rest] = w.days;
   if (!hero) throw new Error("days: empty");
-  const note = (iso: string) => {
-    const extra = DAY_NOTES[iso.slice(5)];
-    return `${weekday(iso)}${extra ? ` · ${extra}` : ""}`;
+  const sheet = (iso: string, long: boolean) => {
+    const d = utcDate(iso);
+    const month = MONTHS[d.getUTCMonth()]!;
+    return `<span class="${long ? "page" : "leaf"}" aria-hidden="true"><span class="mo">${long ? month : month.slice(0, 3)}</span><span class="disp dd">${d.getUTCDate()}</span>${long ? `<span class="wk">${weekday(iso)}</span>` : ""}</span>`;
   };
+  const extra = (iso: string) => DAY_NOTES[iso.slice(5)];
   const heroNote = hero.film && DAY_FILM_NOTES[`${hero.date}|${hero.film.slug}`];
   const heroFilm = hero.film
-    ? `<div class="pf hero-film">${poster(hero.film, "w342")}<span><b>${esc(hero.film.title)}</b><br>${hero.film.logs} of the day’s logs${heroNote ? `, ${heroNote}` : ""}${stamps.at(hero.film.slug)}</span></div>`
+    ? `<div class="pf hero-film">${poster(hero.film, "w154")}<span><b>${esc(hero.film.title)}</b><br>${hero.film.logs} of the day’s logs${heroNote ? `, ${heroNote}` : ""}${stamps.at(hero.film.slug)}</span></div>`
     : "";
   const others = rest
     .map((d, i) => {
+      const note = extra(d.date);
       const film = d.film
         ? `<span class="pf">${poster(d.film, "w154")}<span>${esc(d.film.title)}<br>${d.film.logs} logs${stamps.at(d.film.slug)}</span></span>`
         : "";
-      return `<li style="--i:${i}"><span class="rank">${i + 2}</span><span class="disp date">${monthDay(d.date)}</span><span class="wd">${note(d.date)}</span><span class="stat">${d.members} members · ${d.logs} logs</span>${film}</li>`;
+      return `<li style="--i:${i}">${sheet(d.date, false)}<span class="info"><span class="rank">${i + 2}</span><b class="wd"><span class="sr-only">${monthDay(d.date, true)}, </span>${weekday(d.date)}${note ? ` · ${note}` : ""}</b><span class="stat">${d.members} members · ${d.logs} logs</span></span>${film}</li>`;
     })
     .join("");
+  const heroExtra = extra(hero.date);
   return `<section class="days" data-reveal>
   <h2 class="disp heading"><span class="kicker">Busiest days</span>One of Them Days</h2>
-  <div class="hero">
-    <div class="fit">
-      <span class="rank">1</span>
-      <div class="disp figure-word">${monthDay(hero.date)}</div>
-      <p class="sub">${note(hero.date)}</p>
+  <div class="cal">
+    <div class="hero">
+      <div class="pad"><span class="sr-only">${weekday(hero.date)}, ${monthDay(hero.date, true)}</span>${sheet(hero.date, true)}</div>
+      <div class="nums">
+        <span class="rank">1</span>
+        ${heroExtra ? `<p class="disp occasion">${heroExtra}</p>` : ""}
+        <p><span class="disp big count" data-to="${hero.members}"></span><span>members logged a film, the most of any day</span></p>
+        <p><span class="disp big count" data-to="${hero.logs}"></span><span>logs</span></p>
+        ${heroFilm}
+      </div>
     </div>
-    <div class="nums">
-      <p><span class="disp big count" data-to="${hero.members}"></span><span>members logged a film, the most of any day</span></p>
-      <p><span class="disp big count" data-to="${hero.logs}"></span><span>logs</span></p>
-    </div>
-    ${heroFilm}
+    <ol class="others" aria-label="Next busiest days">${others}</ol>
   </div>
-  <ol class="others">${others}</ol>
   <p class="foot">A film shows only where one film led the day with at least 3 logs.</p>
 </section>`;
 }
