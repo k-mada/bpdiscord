@@ -298,13 +298,20 @@ function decades(w: Wrapped, stamps: Stamps): string {
 </section>`;
 }
 
+const GENRE_SHORT: Record<string, string> = { "Science Fiction": "Sci-fi" };
+const genreLabel = (genre: string): string => {
+  const short = GENRE_SHORT[genre];
+  return short ? `<span aria-hidden="true">${short}</span><span class="sr-only">${esc(genre)}</span>` : esc(genre);
+};
+const labelLength = (genre: string): number => (GENRE_SHORT[genre] ?? genre).length;
+
 function genres(w: Wrapped): string {
   const g = w.genres;
   const max = g.top[0]!.logs;
   const items = g.top
     .map(
       (x, i) =>
-        `<li style="--i:${i};--s:${(x.logs / max).toFixed(3)}">${x.film ? image(x.film.poster, "w154", 154, 231, "poster gposter") : ""}<span class="disp gname">${esc(x.genre)}</span><span class="gpct">${pct(x.logs, g.logs)}%</span><span class="sr-only">, ${num(x.logs)} logs.${x.film ? ` Highest rated: ${esc(x.film.title)}.` : ""}</span></li>`,
+        `<li style="--i:${i};--s:${(x.logs / max).toFixed(3)};--n:${labelLength(x.genre)}">${x.film ? image(x.film.poster, "w154", 154, 231, "poster gposter") : `<span class="gposter"></span>`}<span class="gmeter"><span class="gbar"><span class="disp gname">${genreLabel(x.genre)}</span></span><span class="gpct">${pct(x.logs, g.logs)}%</span></span><span class="sr-only">, ${num(x.logs)} logs.${x.film ? ` Highest rated: ${esc(x.film.title)}.` : ""}</span></li>`,
     )
     .join("");
   const side = (label: string, s: Wrapped["genres"]["highest"]) =>
