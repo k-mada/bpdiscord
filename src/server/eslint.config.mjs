@@ -1,6 +1,9 @@
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import globals from "globals";
+import jsxA11y from "eslint-plugin-jsx-a11y";
+
+import { a11yTsx } from "../../eslint.a11y.mjs";
 
 export default tseslint.config(
   { ignores: ["dist", "coverage"] },
@@ -10,8 +13,14 @@ export default tseslint.config(
     files: ["wrapped/page/*.js"],
     languageOptions: { sourceType: "script", globals: globals.browser },
   },
+  a11yTsx(jsxA11y),
   {
-    files: ["**/*.ts"],
+    // Stays at error; a month column takes keyboard focus to show its count, as hover does.
+    files: ["wrapped/page/MonthColumns.tsx"],
+    rules: { "jsx-a11y/no-noninteractive-tabindex": ["error", { tags: ["li"], roles: ["tabpanel"] }] },
+  },
+  {
+    files: ["**/*.{ts,tsx}"],
     languageOptions: {
       globals: { ...globals.node, ...globals.es2021 },
     },

@@ -8,6 +8,7 @@ import {
   TYPOGRAPHY_UTILITY,
   SPACING_UTILITY,
 } from "./palette-utilities.mjs";
+import { a11yTsx } from "../../eslint.a11y.mjs";
 
 const rawColourMessage =
   "Use a letterboxd-* colour token instead of a raw Tailwind palette colour. " +
@@ -44,29 +45,6 @@ const tailwindBan = {
     "no-raw-typography": classScanRule(TYPOGRAPHY_UTILITY, typographyMessage),
     "no-raw-spacing": classScanRule(SPACING_UTILITY, spacingMessage),
   },
-};
-
-// Severity-only override. A bare string would drop recommended's options, and
-// several rules' schema defaults are far wider than what recommended sets.
-const atSeverity = (severity) => (rule) => {
-  const config = jsxA11y.flatConfigs.recommended.rules[rule];
-  return [
-    rule,
-    Array.isArray(config) ? [severity, ...config.slice(1)] : severity,
-  ];
-};
-
-// Every jsx-a11y rule is an error. No list of PROTECTED files: an unmatched
-// flat-config `files` pattern is silent, so a rename downgraded one to `warn`.
-const a11yErrors = Object.fromEntries(
-  Object.keys(jsxA11y.flatConfigs.recommended.rules).map(atSeverity("error")),
-);
-
-// Defaults only inspect onMouseOver/onMouseOut; the hover-revealed content in
-// this codebase uses onMouseEnter/onMouseLeave. Declared once, on purpose.
-const MOUSE_EVENT_OPTIONS = {
-  hoverInHandlers: ["onMouseOver", "onMouseEnter"],
-  hoverOutHandlers: ["onMouseOut", "onMouseLeave"],
 };
 
 // Raw palette colours are banned everywhere; the burn-down is complete.
@@ -110,17 +88,7 @@ export default tseslint.config(
     files: ["__tests__/**", "e2e/**", "**/*.{test,spec}.{ts,tsx}"],
     rules: { "tailwind-ban/no-raw-spacing": "off" },
   },
-  {
-    files: ["**/*.tsx"],
-    ...jsxA11y.flatConfigs.recommended,
-    rules: {
-      ...a11yErrors,
-      // Deprecated in favour of label-has-associated-control, which is also in
-      // recommended; keeping both reports every label twice.
-      "jsx-a11y/label-has-for": "off",
-      "jsx-a11y/mouse-events-have-key-events": ["error", MOUSE_EVENT_OPTIONS],
-    },
-  },
+  a11yTsx(jsxA11y),
   {
     // Not a promotion: both stay at `error`, options widened for one shape —
     // a focusable role="group" chart owning the arrow keys that move its readout.

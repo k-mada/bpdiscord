@@ -17,14 +17,8 @@ describe("renderWrapped", () => {
 
   it("fills every slot and renders every slide", () => {
     const html = renderWrapped(committed());
-    expect(html).not.toMatch(/@@|<!--@|\{\{/);
+    expect(html).not.toContain("/*@edition-css*/");
     expect(html.match(/<section /g)).toHaveLength(21);
-  });
-
-  it("keeps $ patterns in titles literal", () => {
-    const w = committed();
-    w.foty[0]!.title = "Ca$$h $& Money $'";
-    expect(renderWrapped(w)).toContain("Ca$$h $&amp; Money $&#39;");
   });
 
   it("refuses a year with no edition", () => {
@@ -33,14 +27,14 @@ describe("renderWrapped", () => {
 
   it("escapes film titles", () => {
     const w = committed();
-    w.foty[0]!.title = `Tom & Jerry <script>`;
-    expect(renderWrapped(w)).toContain("Tom &amp; Jerry &lt;script&gt;");
+    w.foty[0]!.title = `Tom & Jerry's <script>`;
+    expect(renderWrapped(w)).toContain("Tom &amp; Jerry&#x27;s &lt;script&gt;");
   });
 
   it("numbers the Odyssey stamps in slide order and marks the last one final", () => {
     const html = renderWrapped(committed());
     expect(html).toContain("ODYSSEY SIGHTING NO. 2");
-    expect(html).toContain("Odyssey sighting No.&nbsp;7 · final");
+    expect(html).toContain("Odyssey sighting No.\u00a07 · final");
   });
 
   it("drops a stamp and renumbers when the Odyssey leaves a list", () => {
@@ -48,8 +42,16 @@ describe("renderWrapped", () => {
     w.rewatch.top = w.rewatch.top.map((f) => (f.slug === ODYSSEY_SLUG ? { ...f, slug: "other" } : f));
     const html = renderWrapped(w);
     expect(html).toContain("ODYSSEY SIGHTING NO. 1");
-    expect(html).toContain("Odyssey sighting No.&nbsp;6 · final");
-    expect(html).not.toContain("No.&nbsp;7");
+    expect(html).toContain("Odyssey sighting No.\u00a06 · final");
+    expect(html).not.toContain("No.\u00a07");
+  });
+
+  it("marks the last stamp final when a heat note took the last number", () => {
+    const w = committed();
+    w.rewatch.top[0]!.slug = "only-here";
+    const html = renderWrapped(w, { ...edition2026, sighting: { slug: "only-here", label: "Sighting" }, actorsNote: null });
+    expect(html).toContain("Sighting No.\u00a01 · final");
+    expect(html).toContain("SIGHTING NO. 2");
   });
 
   it("drops the heat lead sentence when some day had no logs", () => {
@@ -89,10 +91,10 @@ describe("editions", () => {
     expect(renderWrapped(w)).not.toContain("Not counting The Odyssey");
   });
 
-  it("keeps slot markers in titles literal", () => {
-    const w = committed();
-    w.foty[1]!.title = "@@DATA@@ <!--@css-->";
-    expect(renderWrapped(w)).toContain("@@DATA@@ &lt;!--@css--&gt;");
+  it("escapes edition copy and keeps its markup", () => {
+    const html = renderWrapped(committed(), { ...edition2026, titles: { ...edition2026.titles, hours: "<b>Hours</b> & more" } });
+    expect(html).toContain("&lt;b&gt;Hours&lt;/b&gt; &amp; more</h2>");
+    expect(html).toContain('Film of the Year <span class="hdiv">(Hater Division)</span></h2>');
   });
 
   it("drops every stamp and the actors note when the edition has none", () => {
@@ -109,7 +111,7 @@ describe("decades", () => {
     w.rules = { ...w.rules, firstDecade: 2000 };
     w.decades.top = w.decades.top.filter((f) => f.decade >= 2000);
     const html = renderWrapped(w);
-    expect(html).toContain('<span style="grid-column: 1 / 4"><b>Before 2020</b>');
+    expect(html).toContain('<span style="grid-column:1 / 4"><b>Before 2020</b>');
     expect(html).toContain(`<ol class="decposters" style="--n:${w.decades.top.length}">`);
   });
 });

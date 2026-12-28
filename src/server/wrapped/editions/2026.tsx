@@ -14,7 +14,7 @@ export const edition2026: Edition = {
     when: "Saturday Night Fever",
     days: "One of Them Days",
     opening: "The Debut",
-    decades: "Once Upon a Time&hellip; in Hollywood",
+    decades: "Once Upon a Time… in Hollywood",
     genres: "Everything Everywhere All at Once",
     lang: (w) => `Around the World in ${num(w.lang.films)} Films`,
     solo: "Solo: A Big Picture Story",
@@ -23,7 +23,11 @@ export const edition2026: Edition = {
     rate: "Rating of the Year",
     divisive: "Rater vs. Rater",
     lb: "The People vs. Letterboxd",
-    hater: `Film of the Year <span class="hdiv">(Hater Division)</span>`,
+    hater: (
+      <>
+        Film of the Year <span className="hdiv">(Hater Division)</span>
+      </>
+    ),
     foty: "Film of the Year",
     thanks: "Thank you for being a part of the Big Picture Discord server this year!",
   },
@@ -48,7 +52,7 @@ export const edition2026: Edition = {
     { from: "12-18", to: "12-20", label: "Dunesday Weekend" },
   ],
   sighting: { slug: ODYSSEY_SLUG, label: "Odyssey sighting" },
-  actorsNote: { html: "Not counting The Odyssey, which would have put its whole cast in the top six.", sighting: true },
+  actorsNote: { text: "Not counting The Odyssey, which would have put its whole cast in the top six.", sighting: true },
   // The stamps are hidden for now; drop this rule to show them.
   css: ".sight, #hsvg .sight-t { display: none; }",
   rankedSlides: "Film of the Year, the Hater Division, Rater vs. Rater and The People vs. Letterboxd",

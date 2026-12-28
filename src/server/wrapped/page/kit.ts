@@ -1,9 +1,4 @@
-import type { FilmRef } from "../../../shared/wrapped";
-import { escapeHtml as esc } from "../../embeds/renderMetaHtml";
-
-export { esc };
-
-const IMG = "https://image.tmdb.org/t/p/";
+export const IMG = "https://image.tmdb.org/t/p/";
 export const STAR = "M12 1.6l3.1 6.9 7.5.8-5.6 5 1.6 7.4L12 18l-6.6 3.7 1.6-7.4-5.6-5 7.5-.8z";
 export const STAR_VALUES = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -26,21 +21,13 @@ export function utcDate(iso: string): Date {
 }
 export const weekday = (iso: string): string => WEEKDAYS[(utcDate(iso).getUTCDay() + 6) % 7]!;
 export const daysInYear = (year: number): number => (new Date(Date.UTC(year, 1, 29)).getUTCDate() === 29 ? 366 : 365);
-export const monthDay = (iso: string, long = false): string => {
-  const d = utcDate(iso);
-  const month = MONTHS[d.getUTCMonth()]!;
-  return `${long ? month : month.slice(0, 3)} ${d.getUTCDate()}`;
+export const monthName = (iso: string, long = false): string => {
+  const month = MONTHS[utcDate(iso).getUTCMonth()]!;
+  return long ? month : month.slice(0, 3);
 };
-
-export function image(src: string | null, size: string, w: number, h: number, cls: string): string {
-  if (!src) return `<span class="${cls} noimg" aria-hidden="true"></span>`;
-  return `<img class="${cls}" src="${IMG}${size}${esc(src)}" alt="" width="${w}" height="${h}" loading="lazy" decoding="async">`;
-}
-const POSTER_SIZES: Record<string, [number, number]> = { w154: [154, 231], w185: [185, 278], w342: [342, 513], w500: [500, 750] };
-export const poster = (f: FilmRef, size: "w154" | "w185" | "w342" | "w500"): string => {
-  const [w, h] = POSTER_SIZES[size]!;
-  return image(f.poster, size, w, h, "poster");
-};
+export const monthDay = (iso: string, long = false): string => `${monthName(iso, long)} ${utcDate(iso).getUTCDate()}`;
+/** A bar's length as a CSS percentage of the longest bar. */
+export const barWidth = (value: number, max: number): string => `${((value / max) * 100).toFixed(1)}%`;
 
 const HEAT_COLOURS = 5;
 type HeatStep = [min: number, label: string, colour: number];
@@ -69,36 +56,6 @@ const pt = (r: number, a: number) => `${(r * Math.cos(a)).toFixed(1)},${(r * Mat
 export function wedge(a: number, b: number): string {
   const large = b - a > Math.PI ? 1 : 0;
   return `M${pt(R_IN, a)} L${pt(R_OUT, a)} A${R_OUT},${R_OUT} 0 ${large} 1 ${pt(R_OUT, b)} L${pt(R_IN, b)} A${R_IN},${R_IN} 0 ${large} 0 ${pt(R_IN, a)} Z`;
-}
-
-export function dots(ratings: number[], size: "lg" | "sm", low: number, high: number): string {
-  const counts = STAR_VALUES.map((v) => ratings.filter((r) => r === v).length);
-  let k = 0;
-  const cols = STAR_VALUES.map((v, i) => {
-    const n = counts[i]!;
-    const mid = v > low && v < high ? ' class="mid"' : "";
-    const html = Array.from({ length: n }, (_, j) => `<i${mid} style="--d:${k + j}"></i>`).join("");
-    k += n;
-    return `<span class="c">${html}</span>`;
-  }).join("");
-  const desc = STAR_VALUES.flatMap((v, i) => (counts[i] ? [`${counts[i]} at ${starLabel(v)}`] : [])).join(", ");
-  return `<div class="dots ${size}" role="img" aria-label="Ratings: ${desc}">${cols}</div>`;
-}
-
-export function starRow(v: number, k: number): string {
-  const svgs = Array.from({ length: 5 }, (_, s) => {
-    const fill = v >= s + 1 ? `<path d="${STAR}"/>` : v > s ? `<path d="${STAR}" clip-path="url(#hhalf)"/>` : "";
-    return `<svg viewBox="0 0 24 24"><path class="o" d="${STAR}"/>${fill}</svg>`;
-  }).join("");
-  return `<li style="--k:${k}"><span class="sr-only">${starLabel(v)} stars</span><span class="srow" aria-hidden="true">${svgs}</span></li>`;
-}
-
-/** Replaces each slot exactly once; a function replacer keeps `$` in titles literal. */
-export function fill(template: string, slots: Record<string, string>): string {
-  return Object.entries(slots).reduce((html, [slot, value]) => {
-    if (html.split(slot).length !== 2) throw new Error(`template: slot ${slot} must appear exactly once`);
-    return html.replace(slot, () => value);
-  }, template);
 }
 
 // Inline <script> JSON: "<" escaped so a value can never close the script block.
