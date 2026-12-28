@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
 
 import { db } from "../db";
-import { mflFilms } from "../db/schema";
+import { agFilms } from "../db/schema";
 import * as activity from "../wrapped/activity";
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
 import { runMetric, resetWrappedAgRows, seedWrappedFixture } from "./helpers/wrappedSeed";
@@ -69,10 +69,30 @@ describe("wrapped activity metrics", () => {
     expect(days[1].date).toBe("2026-07-18");
   });
 
+  const setUsDates = (dates: Partial<typeof agFilms.$inferInsert>) =>
+    db.update(agFilms).set({ usLimitedDate: null, usWideDate: null, usDigitalDate: null, ...dates }).where(eq(agFilms.tmdbId, 930001));
+
   it("opening runs through the first Sunday for a midweek release", async () => {
-    await db.update(mflFilms).set({ releaseDate: "2026-07-15" }).where(eq(mflFilms.filmSlug, "wf-a"));
+    await setUsDates({ usWideDate: "2026-07-15" });
     const opening = await runMetric(activity.opening);
     expect(opening[0]).toMatchObject({ slug: "wf-a", releaseDate: "2026-07-15", logs: 1 });
+  });
+
+  it("opening starts at the earlier of the limited and wide US release", async () => {
+    await setUsDates({ usLimitedDate: "2026-07-17", usWideDate: "2026-07-24" });
+    expect((await runMetric(activity.opening))[0]).toMatchObject({ slug: "wf-a", releaseDate: "2026-07-17" });
+  });
+
+  it("opening falls back to the US digital release when there is no theatrical one", async () => {
+    await setUsDates({ usDigitalDate: "2026-07-17" });
+    expect((await runMetric(activity.opening))[0]).toMatchObject({ slug: "wf-a", releaseDate: "2026-07-17" });
+  });
+
+  it("opening leaves out a film with no US date or a US release in another year", async () => {
+    await setUsDates({});
+    expect(await runMetric(activity.opening)).toEqual([]);
+    await setUsDates({ usWideDate: "2025-07-18" });
+    expect(await runMetric(activity.opening)).toEqual([]);
   });
 
   it("opening counts Thursday through Sunday of the US release", async () => {
