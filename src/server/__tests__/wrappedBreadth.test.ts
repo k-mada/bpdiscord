@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 
 import { db } from "../db";
 import { agFilmDirectors, agFilms } from "../db/schema";
+import { WRAPPED_RULES } from "../../shared/wrapped";
 import * as breadth from "../wrapped/breadth";
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
 import { WRAPPED_YEAR, runMetric, resetWrappedAgRows, seedPeopleFixture, seedWrappedFixture } from "./helpers/wrappedSeed";
@@ -35,7 +36,7 @@ describe("wrapped breadth and people metrics", () => {
   });
 
   it("genres count a film in each of its genres and give each film one genre", async () => {
-    const g = await db.transaction((tx) => breadth.genres(tx, WRAPPED_YEAR, { minGenreLogs: 1, minFilmRatings: 1 }));
+    const g = await db.transaction((tx) => breadth.genres(tx, WRAPPED_YEAR, { ...WRAPPED_RULES, genres: { minGenreLogs: 1, minFilmRatings: 1 } }));
     expect(g.logs).toBe(8);
     expect(g.top.map((x) => [x.genre, x.logs])).toEqual([
       ["Drama", 5],
@@ -65,8 +66,13 @@ describe("wrapped breadth and people metrics", () => {
 
   it("solo counts films logged by exactly one member", async () => {
     expect(await runMetric(breadth.solo)).toEqual({
-      films: 4, solo: 2, tenPlus: 0, members: 3, membersWithSolo: 2, medianSolo: 1,
+      films: 4, solo: 2, wide: 0, members: 3, membersWithSolo: 2, medianSolo: 1,
     });
+  });
+
+  it("solo counts wide films against the ranked minimum", async () => {
+    const s = await db.transaction((tx) => breadth.solo(tx, WRAPPED_YEAR, { ...WRAPPED_RULES, rankedMinMembers: 2 }));
+    expect(s.wide).toBe(2);
   });
 
   it("rate picks the most used star value, higher value on a tie", async () => {

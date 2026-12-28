@@ -1,4 +1,4 @@
-export const WRAPPED_VERSION = 1;
+export const WRAPPED_VERSION = 2;
 export const ODYSSEY_SLUG = "the-odyssey-2026";
 
 /** A film as the page shows it. `poster` is a TMDB path, or null when the film has no TMDB row. */
@@ -21,11 +21,35 @@ interface GapFilm extends FilmRef {
   letterboxd: number;
 }
 
+/** Thresholds the metrics apply. The generator writes them into the file, so the page states what the SQL did. */
+export interface WrappedRules {
+  /** A busiest day names its top film only when that film led the day outright with this many logs. */
+  dayFilmMinLogs: number;
+  /** Release decades before this one pool into one "Before" bucket and get no top film. */
+  firstDecade: number;
+  genres: { minGenreLogs: number; minFilmRatings: number };
+  /** Ratings at or below `low` and at or above `high` are the two camps. */
+  divisive: { minRaters: number; low: number; high: number };
+  /** Members who logged a film, needed for Film of the Year, the Hater Division and `solo.wide`. */
+  rankedMinMembers: number;
+  lbMinRaters: number;
+}
+
+export const WRAPPED_RULES: WrappedRules = {
+  dayFilmMinLogs: 3,
+  firstDecade: 1920,
+  genres: { minGenreLogs: 150, minFilmRatings: 8 },
+  divisive: { minRaters: 10, low: 2, high: 4 },
+  rankedMinMembers: 10,
+  lbMinRaters: 15,
+};
+
 /** The generated Wrapped data file. Written by `yarn wrapped:generate`, read by `/wrapped-<year>`. */
 export interface Wrapped {
   version: typeof WRAPPED_VERSION;
   year: number;
   dataThrough: string;
+  rules: WrappedRules;
   intro: { posters: string[] };
   hours: { hours: number; members: number };
   ratings: { ratings: number; reviews: number; logs: number; reviewers: number; members: number };
@@ -53,7 +77,8 @@ export interface Wrapped {
     top: { code: string; logs: number; film: FilmRef & { logs: number } }[];
     other: { languages: number; logs: number; film: (FilmRef & { logs: number; code: string }) | null };
   };
-  solo: { films: number; solo: number; tenPlus: number; members: number; membersWithSolo: number; medianSolo: number };
+  /** `wide`: films logged by at least `rules.rankedMinMembers` members. */
+  solo: { films: number; solo: number; wide: number; members: number; membersWithSolo: number; medianSolo: number };
   directors: {
     names: string[];
     face: string | null;
@@ -125,13 +150,26 @@ function walk(value: unknown, path: string): void {
   }
 }
 
+function assertRules(rules: WrappedRules): void {
+  // The solo slide splits films into 1, 2 to (rankedMinMembers - 1) and rankedMinMembers+ members.
+  if (rules.rankedMinMembers < 3) throw new Error("rules.rankedMinMembers: must be at least 3");
+  // It also says the ranked slides use only those films; every rater is a member.
+  if (rules.divisive.minRaters < rules.rankedMinMembers || rules.lbMinRaters < rules.rankedMinMembers) {
+    throw new Error("rules: divisive.minRaters and lbMinRaters must be at least rankedMinMembers");
+  }
+  if (rules.divisive.low >= rules.divisive.high) throw new Error("rules.divisive: low must be below high");
+  if (rules.firstDecade % 10 !== 0) throw new Error("rules.firstDecade: must be a multiple of 10");
+}
+
 /** Throws with the failing path when the file would render a broken or short slide. */
 export function assertWrapped(w: Wrapped): void {
+  if (w.version !== WRAPPED_VERSION) throw new Error(`version: expected ${WRAPPED_VERSION}, got ${w.version}`);
   walk(w, "");
   for (const [path, get, expected] of EXACT_LENGTHS) {
     const got = get(w).length;
     if (got !== expected) throw new Error(`${path}: expected ${expected}, got ${got}`);
   }
+  assertRules(w.rules);
   if (w.actors.length < MIN_ACTORS) {
     throw new Error(`actors: expected at least ${MIN_ACTORS}, got ${w.actors.length}`);
   }

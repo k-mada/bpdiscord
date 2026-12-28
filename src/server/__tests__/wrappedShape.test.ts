@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { WRAPPED_VERSION, assertWrapped, type FilmRef, type Wrapped } from "../../shared/wrapped";
+import { WRAPPED_RULES, WRAPPED_VERSION, assertWrapped, type FilmRef, type Wrapped } from "../../shared/wrapped";
 
 const film = (n: number): FilmRef => ({ slug: `film-${n}`, title: `Film ${n}`, poster: null });
 const times = <T>(n: number, make: (i: number) => T): T[] => Array.from({ length: n }, (_, i) => make(i));
@@ -11,6 +11,7 @@ function validWrapped(): Wrapped {
     version: WRAPPED_VERSION,
     year: 2026,
     dataThrough: "2026-12-23",
+    rules: WRAPPED_RULES,
     intro: { posters: times(72, (i) => `/p${i}.jpg`) },
     hours: { hours: 100, members: 3 },
     ratings: { ratings: 10, reviews: 5, logs: 20, reviewers: 2, members: 3 },
@@ -34,7 +35,7 @@ function validWrapped(): Wrapped {
       top: times(7, (i) => ({ code: `l${i}`, logs: 1, film: { ...film(i), logs: 1 } })),
       other: { languages: 1, logs: 1, film: { ...film(9), logs: 1, code: "pt" } },
     },
-    solo: { films: 10, solo: 6, tenPlus: 1, members: 3, membersWithSolo: 3, medianSolo: 2 },
+    solo: { films: 10, solo: 6, wide: 1, members: 3, membersWithSolo: 3, medianSolo: 2 },
     directors: times(5, (i) => ({
       names: [`Director ${i}`], face: null, logs: 5, films: 2, members: 2, avg: 3.5, topFilm: { ...film(i), logs: 2 },
     })),
@@ -88,6 +89,27 @@ describe("assertWrapped", () => {
     expect(() => assertWrapped(w)).not.toThrow();
     (w.decades as { oldestYear: number | null }).oldestYear = null;
     expect(() => assertWrapped(w)).toThrow(/decades\.oldestYear: null/);
+  });
+
+  it("rejects a file from another version", () => {
+    const w = { ...validWrapped(), version: 1 } as unknown as Wrapped;
+    expect(() => assertWrapped(w)).toThrow(/version: expected 2, got 1/);
+  });
+
+  it.each([
+    [{ rankedMinMembers: 2, divisive: { minRaters: 10, low: 2, high: 4 } }, /rankedMinMembers: must be at least 3/],
+    [{ divisive: { minRaters: 10, low: 4, high: 3 } }, /low must be below high/],
+    [{ firstDecade: 1925 }, /multiple of 10/],
+  ])("rejects inconsistent rules %o", (patch, message) => {
+    const w = validWrapped();
+    w.rules = { ...w.rules, ...patch };
+    expect(() => assertWrapped(w)).toThrow(message);
+  });
+
+  it("rejects rater minimums below the ranked member minimum", () => {
+    const w = validWrapped();
+    w.rules = { ...w.rules, lbMinRaters: 9 };
+    expect(() => assertWrapped(w)).toThrow(/rules: divisive\.minRaters and lbMinRaters/);
   });
 
   it("rejects too few actors", () => {

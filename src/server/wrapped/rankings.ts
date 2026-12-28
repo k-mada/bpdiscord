@@ -1,14 +1,9 @@
 import { sql, type SQL } from "drizzle-orm";
 
-import { WRAPPED_SIZES, type Wrapped } from "../../shared/wrapped";
+import { WRAPPED_SIZES, type Wrapped, type WrappedRules } from "../../shared/wrapped";
 import { byText, ctes, filmRef, rows, type FilmRow, type Tx } from "./base";
 
 const { top: TOP, lbEachWay: LB_EACH_WAY } = WRAPPED_SIZES;
-const DIVISIVE_MIN_RATERS = 10;
-const DIVISIVE_LOW = 2;
-const DIVISIVE_HIGH = 4;
-const LB_MIN_RATERS = 15;
-const FOTY_MIN_MEMBERS = 10;
 const PRIOR_WEIGHT = 5;
 
 type RatingsRow = FilmRow & { ratings: number[] };
@@ -21,16 +16,17 @@ const filmStats = (year: number): SQL => sql`${ctes(year)},
     FROM mr WHERE release_year = ${year} GROUP BY film_slug
   )`;
 
-export async function divisive(tx: Tx, year: number): Promise<Wrapped["divisive"]> {
+export async function divisive(tx: Tx, year: number, rules: WrappedRules): Promise<Wrapped["divisive"]> {
+  const { minRaters, low, high } = rules.divisive;
   const result = await rows<RatingsRow>(
     tx,
     sql`${filmStats(year)},
     c AS (
       SELECT fs.*,
-             (SELECT count(*) FROM unnest(ratings) r WHERE r <= ${DIVISIVE_LOW}) AS lo,
-             (SELECT count(*) FROM unnest(ratings) r WHERE r >= ${DIVISIVE_HIGH}) AS hi,
+             (SELECT count(*) FROM unnest(ratings) r WHERE r <= ${low}) AS lo,
+             (SELECT count(*) FROM unnest(ratings) r WHERE r >= ${high}) AS hi,
              (SELECT stddev_samp(r) FROM unnest(ratings) r) AS sd
-      FROM fs WHERE raters >= ${DIVISIVE_MIN_RATERS}
+      FROM fs WHERE raters >= ${minRaters}
     )
     SELECT film_slug, title, poster, ratings FROM c
     ORDER BY least(lo, hi)::numeric / raters DESC, (lo + hi)::numeric / raters DESC, sd DESC, title, film_slug
@@ -39,12 +35,12 @@ export async function divisive(tx: Tx, year: number): Promise<Wrapped["divisive"
   return result.map((r) => ({ ...filmRef(r), ratings: r.ratings }));
 }
 
-export async function lb(tx: Tx, year: number): Promise<Wrapped["lb"]> {
+export async function lb(tx: Tx, year: number, rules: WrappedRules): Promise<Wrapped["lb"]> {
   const result = await rows<FilmRow & { members: number; ours: number; letterboxd: number }>(
     tx,
     sql`${filmStats(year)}
     SELECT film_slug, title, poster, raters AS members, round(avg::numeric, 2)::float8 AS ours, round(lb_rating::numeric, 2)::float8 AS letterboxd
-    FROM fs WHERE raters >= ${LB_MIN_RATERS} AND lb_rating > 0
+    FROM fs WHERE raters >= ${rules.lbMinRaters} AND lb_rating > 0
     ORDER BY avg - lb_rating DESC, title, film_slug`,
   );
   const gap = (r: (typeof result)[number]) => ({ ...filmRef(r), members: r.members, ours: r.ours, letterboxd: r.letterboxd });
@@ -58,7 +54,7 @@ export async function lb(tx: Tx, year: number): Promise<Wrapped["lb"]> {
 }
 
 /** `direction` 1 ranks well-liked films, -1 disliked ones. Score = ±(Bayesian avg − group mean) × ln(1 + members). */
-async function scored(tx: Tx, year: number, direction: 1 | -1): Promise<Wrapped["foty"]> {
+async function scored(tx: Tx, year: number, direction: 1 | -1, minMembers: number): Promise<Wrapped["foty"]> {
   const result = await rows<RatingsRow & { members: number; avg: number }>(
     tx,
     sql`${filmStats(year)},
@@ -66,7 +62,7 @@ async function scored(tx: Tx, year: number, direction: 1 | -1): Promise<Wrapped[
     prior AS (SELECT avg(rating) AS c FROM mr)
     SELECT fs.film_slug, fs.title, fs.poster, fs.ratings, m.members, round(fs.avg::numeric, 2)::float8 AS avg
     FROM fs JOIN members m USING (film_slug), prior p
-    WHERE m.members >= ${FOTY_MIN_MEMBERS}
+    WHERE m.members >= ${minMembers}
     ORDER BY ${direction} * ((fs.raters * fs.avg + ${PRIOR_WEIGHT} * p.c) / (fs.raters + ${PRIOR_WEIGHT}) - p.c)
              * ln(1 + m.members) DESC, fs.title, fs.film_slug
     LIMIT ${TOP}`,
@@ -74,10 +70,11 @@ async function scored(tx: Tx, year: number, direction: 1 | -1): Promise<Wrapped[
   return result.map((r) => ({ ...filmRef(r), members: r.members, ratings: r.ratings, avg: r.avg }));
 }
 
-export const foty = (tx: Tx, year: number): Promise<Wrapped["foty"]> => scored(tx, year, 1);
+export const foty = (tx: Tx, year: number, rules: WrappedRules): Promise<Wrapped["foty"]> =>
+  scored(tx, year, 1, rules.rankedMinMembers);
 
-export async function hater(tx: Tx, year: number): Promise<Wrapped["hater"]> {
-  const [winner, ...rest] = await scored(tx, year, -1);
+export async function hater(tx: Tx, year: number, rules: WrappedRules): Promise<Wrapped["hater"]> {
+  const [winner, ...rest] = await scored(tx, year, -1, rules.rankedMinMembers);
   if (!winner) return [];
   return [winner, ...rest.sort((a, b) => a.avg - b.avg || byText(a.title, b.title) || byText(a.slug, b.slug))];
 }

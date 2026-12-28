@@ -9,8 +9,6 @@ const REEL = path.join(__dirname, "reel.svg");
 const IMG = "https://image.tmdb.org/t/p/";
 const STAR = "M12 1.6l3.1 6.9 7.5.8-5.6 5 1.6 7.4L12 18l-6.6 3.7 1.6-7.4-5.6-5 7.5-.8z";
 const STAR_VALUES = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
-const DIVISIVE_LOW = 2;
-const DIVISIVE_HIGH = 4;
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -156,6 +154,27 @@ function heat(w: Wrapped, stamps: Stamps): string {
 <div class="tip" id="htip" role="tooltip" hidden></div>`;
 }
 
+const HEAT_COLOURS = 5;
+type HeatStep = [min: number, label: string, colour: number];
+
+/**
+ * Heatmap colour steps cut at the quintiles of members per day, so each colour covers about a fifth of
+ * the year. Ties merge steps; the busiest step always takes the top colour.
+ */
+export function heatScale(members: number[]): HeatStep[] {
+  const sorted = [...members].sort((a, b) => a - b);
+  const cuts = [0.2, 0.4, 0.6, 0.8].map((q) => sorted[Math.floor(q * sorted.length)]!);
+  const bins = cuts.filter((c, i) => c > sorted[0]! && (i === 0 || c > cuts[i - 1]!));
+  const mins = [0, ...bins];
+  const first = HEAT_COLOURS - mins.length;
+  const span = (lo: number, hi: number) => (lo === hi ? `${lo}` : `${lo}–${hi}`);
+  return mins.map((min, i) => {
+    const next = mins[i + 1];
+    const label = next === undefined ? `${min}+` : i === 0 ? `≤${next - 1}` : span(min, next - 1);
+    return [min, label, first + i];
+  });
+}
+
 function when(w: Wrapped): string {
   const { months, weekdays } = w.when;
   const through = utcDate(w.dataThrough);
@@ -237,7 +256,7 @@ function days(w: Wrapped, stamps: Stamps): string {
     </div>
     <ol class="others" aria-label="Next busiest days">${others}</ol>
   </div>
-  <p class="foot">A film shows only where one film led the day with at least 3 logs.</p>
+  <p class="foot">A film shows only where one film led the day with at least ${w.rules.dayFilmMinLogs} logs.</p>
 </section>`;
 }
 
@@ -258,19 +277,23 @@ function opening(w: Wrapped, stamps: Stamps): string {
 </section>`;
 }
 
+/** Desktop labels pool the "Before" bucket and the next decades into one label. */
+const DESK_POOLED = 5;
+
 function decades(w: Wrapped, stamps: Stamps): string {
   const d = w.decades;
   const current = Math.floor(w.year / 10) * 10;
+  const first = w.rules.firstDecade;
   const byDecade = new Map(d.logs.map((x) => [x.decade, x.logs]));
   const total = d.logs.reduce((n, x) => n + x.logs, 0);
-  const buckets = [{ label: "Before 1920", logs: d.logs.filter((x) => x.decade < 1920).reduce((n, x) => n + x.logs, 0) }];
-  for (let dec = 1920; dec <= current; dec += 10) buckets.push({ label: `${dec}s`, logs: byDecade.get(dec) ?? 0 });
+  const buckets = [{ label: `Before ${first}`, logs: d.logs.filter((x) => x.decade < first).reduce((n, x) => n + x.logs, 0) }];
+  for (let dec = first; dec <= current; dec += 10) buckets.push({ label: `${dec}s`, logs: byDecade.get(dec) ?? 0 });
   const cols = buckets.map((b) => `minmax(0, ${b.logs}fr)`).join(" ");
   const segs = buckets.map((_, i) => `<i style="--i:${i}"${i === buckets.length - 1 ? ' class="now"' : ""}></i>`).join("");
   const aria = buckets.map((b) => `${b.label}: ${num(b.logs)} logs`).join("; ");
-  const early = buckets.slice(0, 5).reduce((n, b) => n + b.logs, 0);
-  const desk = [`<span style="grid-column: 1 / 6"><b>Before 1960</b>${pct(early, total)}%</span>`]
-    .concat(buckets.slice(5).map((b) => `<span><b>${b.label}</b>${pct(b.logs, total)}%</span>`))
+  const early = buckets.slice(0, DESK_POOLED).reduce((n, b) => n + b.logs, 0);
+  const desk = [`<span style="grid-column: 1 / ${DESK_POOLED + 1}"><b>Before ${first + (DESK_POOLED - 1) * 10}</b>${pct(early, total)}%</span>`]
+    .concat(buckets.slice(DESK_POOLED).map((b) => `<span><b>${b.label}</b>${pct(b.logs, total)}%</span>`))
     .join("");
   const nowLogs = buckets.at(-1)!.logs;
   const phone = `<span style="grid-column: 1 / ${buckets.length}"><b>Before ${current}</b>${pct(total - nowLogs, total)}%</span><span><b>${current}s</b>${pct(nowLogs, total)}%</span>`;
@@ -315,11 +338,11 @@ function genres(w: Wrapped): string {
       <h2 class="disp heading"><span class="kicker">Top genres</span>Everything Everywhere All at Once</h2>
       <p class="sub">Share of logs. A film can count in more than one genre. Each poster is the genre’s highest rated film.</p>
     </div>
-    <ol class="glist" aria-label="Top 10 genres by share of logs">${items}</ol>
+    <ol class="glist" aria-label="Top ${g.top.length} genres by share of logs">${items}</ol>
     <div class="gside">
       ${side("Highest rated genre", g.highest)}
       ${side("Lowest rated genre", g.lowest)}
-      <p class="foot">Genres with at least 150 logs. Films with at least 8 ratings; each film shows under one genre only.</p>
+      <p class="foot">Genres with at least ${num(w.rules.genres.minGenreLogs)} logs. Films with at least ${w.rules.genres.minFilmRatings} ratings; each film shows under one genre only.</p>
     </div>
   </div>
 </section>`;
@@ -391,11 +414,12 @@ function lang(w: Wrapped): string {
 
 function solo(w: Wrapped): string {
   const s = w.solo;
-  const some = s.films - s.solo - s.tenPlus;
+  const k = w.rules.rankedMinMembers;
+  const some = s.films - s.solo - s.wide;
   const groups = [
     { cls: "g1", label: "Logged by one member", n: s.solo },
-    { cls: "g2", label: "By 2 to 9 members", n: some },
-    { cls: "g3", label: "By 10 or more members", n: s.tenPlus },
+    { cls: "g2", label: `By 2 to ${k - 1} members`, n: some },
+    { cls: "g3", label: `By ${k} or more members`, n: s.wide },
   ];
   const bar = groups.map((g) => `<i class="${g.cls}" style="--w:${(g.n / s.films).toFixed(4)}"></i>`).join("");
   const legend = groups
@@ -413,9 +437,9 @@ function solo(w: Wrapped): string {
     </div>
     <div class="sdist">
       <p class="skick">Every film we logged, by how many of us logged it</p>
-      <div class="sbar" role="img" aria-label="${num(s.solo)} films logged by one member, ${num(some)} by 2 to 9, ${num(s.tenPlus)} by 10 or more">${bar}</div>
+      <div class="sbar" role="img" aria-label="${num(s.solo)} films logged by one member, ${num(some)} by 2 to ${k - 1}, ${num(s.wide)} by ${k} or more">${bar}</div>
       <ul class="slegend">${legend}</ul>
-      <p class="snote">Film of the Year, the Hater Division, Rater vs. Rater and The People vs. Letterboxd only rank films from that last ${pct(s.tenPlus, s.films)}%.</p>
+      <p class="snote">Film of the Year, the Hater Division, Rater vs. Rater and The People vs. Letterboxd only rank films from that last ${pct(s.wide, s.films)}%.</p>
     </div>
   </div>
 </section>`;
@@ -489,12 +513,12 @@ function rate(w: Wrapped): string {
 </section>`;
 }
 
-function dots(ratings: number[], size: "lg" | "sm"): string {
+function dots(ratings: number[], size: "lg" | "sm", low: number, high: number): string {
   const counts = STAR_VALUES.map((v) => ratings.filter((r) => r === v).length);
   let k = 0;
   const cols = STAR_VALUES.map((v, i) => {
     const n = counts[i]!;
-    const mid = v > DIVISIVE_LOW && v < DIVISIVE_HIGH ? ' class="mid"' : "";
+    const mid = v > low && v < high ? ' class="mid"' : "";
     const html = Array.from({ length: n }, (_, j) => `<i${mid} style="--d:${k + j}"></i>`).join("");
     k += n;
     return `<span class="c">${html}</span>`;
@@ -506,19 +530,20 @@ function dots(ratings: number[], size: "lg" | "sm"): string {
 function divisive(w: Wrapped): string {
   const [hero, ...rest] = w.divisive;
   if (!hero) throw new Error("divisive: empty");
+  const { minRaters, low, high } = w.rules.divisive;
   const axis = `<div class="axis" aria-hidden="true">${STAR_VALUES.map((v) => `<span>${starLabel(v)}</span>`).join("")}</div>`;
   const camps = (rs: number[]) =>
-    `<span>${rs.filter((r) => r <= DIVISIVE_LOW).length} at ≤${DIVISIVE_LOW}★</span> <span>· ${rs.filter((r) => r >= DIVISIVE_HIGH).length} at ≥${DIVISIVE_HIGH}★</span>`;
+    `<span>${rs.filter((r) => r <= low).length} at ≤${low}★</span> <span>· ${rs.filter((r) => r >= high).length} at ≥${high}★</span>`;
   const rows = rest
     .map(
       (f, i) =>
-        `<li style="--i:${i}"><span class="rank">${i + 2}</span>${poster(f, "w154")}<span class="dt"><b class="disp">${esc(f.title)}</b><span class="meta"><span>${f.ratings.length} members ·</span> ${camps(f.ratings)}</span></span>${dots(f.ratings, "sm")}</li>`,
+        `<li style="--i:${i}"><span class="rank">${i + 2}</span>${poster(f, "w154")}<span class="dt"><b class="disp">${esc(f.title)}</b><span class="meta"><span>${f.ratings.length} members ·</span> ${camps(f.ratings)}</span></span>${dots(f.ratings, "sm", low, high)}</li>`,
     )
     .join("");
   return `<section class="divisive" data-reveal>
   <div class="dvhead">
     <h2 class="disp heading"><span class="kicker">Most divisive</span>Rater vs. Rater</h2>
-    <p class="sub">${w.year} releases rated by 10 or more members, ranked by how evenly they split into two camps: ${DIVISIVE_LOW} stars or less, and ${DIVISIVE_HIGH} or more. One dot is one member; hollow dots are the members in between.</p>
+    <p class="sub">${w.year} releases rated by ${minRaters} or more members, ranked by how evenly they split into two camps: ${low} stars or less, and ${high} or more. One dot is one member; hollow dots are the members in between.</p>
   </div>
   <div class="dvwrap">
     <div class="dvhero">
@@ -527,7 +552,7 @@ function divisive(w: Wrapped): string {
         <span class="rank">1</span>
         <p class="disp dvtitle">${esc(hero.title)}</p>
         <p class="meta"><span>${hero.ratings.length} members ·</span> ${camps(hero.ratings)}</p>
-        ${dots(hero.ratings, "lg")}
+        ${dots(hero.ratings, "lg", low, high)}
         ${axis}
       </div>
     </div>
@@ -561,7 +586,7 @@ function lb(w: Wrapped): string {
   <div class="lbwrap">
     <div class="lbmain">
       <p class="lblead"><span class="disp big"><span class="count" data-to="${l.below}"></span> of ${l.films}</span>
-        <span>films rated by 15 or more members got a lower average from us than on Letterboxd.</span></p>
+        <span>films rated by ${w.rules.lbMinRaters} or more members got a lower average from us than on Letterboxd.</span></p>
       <p class="lbkey"><span><i class="usd"></i>Us</span><span><i class="lbd"></i>Letterboxd</span></p>
     </div>
     <div class="lblist">
@@ -598,7 +623,7 @@ function hater(w: Wrapped): string {
   <svg width="0" height="0" aria-hidden="true" style="position:absolute"><clipPath id="hhalf" clipPathUnits="userSpaceOnUse"><rect width="12" height="24"/></clipPath></svg>
   <div class="hhead">
     <h2 class="disp heading">Film of the Year <span class="hdiv">(Hater Division)</span></h2>
-    <p class="sub">${w.year} releases, low ratings weighted by how many members watched it. Minimum 10 members.</p>
+    <p class="sub">${w.year} releases, low ratings weighted by how many members watched it. Minimum ${w.rules.rankedMinMembers} members.</p>
   </div>
   <div class="hwrap">
     <div class="hhero">
@@ -631,7 +656,7 @@ function foty(w: Wrapped, stamps: Stamps): string {
   return `<section class="foty" data-reveal>
   <div class="fhead">
     <h2 class="disp heading">Film of the Year</h2>
-    <p class="sub">${w.year} releases, high ratings weighted by how many members watched. Minimum 10 members.</p>
+    <p class="sub">${w.year} releases, high ratings weighted by how many members watched. Minimum ${w.rules.rankedMinMembers} members.</p>
   </div>
   <div class="fwrap">
     <ol class="frun" reversed aria-label="Ranks ${w.foty.length} to 2">${run}</ol>
@@ -688,5 +713,6 @@ export function renderWrapped(w: Wrapped): string {
     "@@HEAT_STAMP@@": String(stamps.heat),
     "@@POSTERS@@": scriptJson(w.intro.posters),
     "@@DAYS@@": scriptJson(w.heat.map((d) => [d.date.slice(5), d.logs, d.members])),
+    "@@HEAT_SCALE@@": scriptJson(heatScale(w.heat.map((d) => d.members))),
   });
 }

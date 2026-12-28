@@ -1,16 +1,15 @@
 import { sql } from "drizzle-orm";
 
-import { ODYSSEY_SLUG, WRAPPED_SIZES, type Wrapped } from "../../shared/wrapped";
+import { ODYSSEY_SLUG, WRAPPED_SIZES, type Wrapped, type WrappedRules } from "../../shared/wrapped";
 import { byText, ctes, filmRef, one, rows, type FilmRow, type Tx } from "./base";
 
 const ACTOR_EXCLUDED_SLUGS = [ODYSSEY_SLUG];
-const FIRST_DECADE = 1920;
 const { genres: TOP_GENRES, languages: TOP_LANGUAGES, top: TOP_DIRECTORS, actors: ACTOR_MAX_RANK } = WRAPPED_SIZES;
 // TMDB splits Chinese into zh (Mandarin) and cn (Cantonese); xx is "no language" (mostly silents).
 const NO_LANGUAGE = "xx";
 const ACTOR_BILLING_LIMIT = 15;
 
-export async function decades(tx: Tx, year: number): Promise<Wrapped["decades"]> {
+export async function decades(tx: Tx, year: number, rules: WrappedRules): Promise<Wrapped["decades"]> {
   const base = sql`${ctes(year)},
     film_avg AS (SELECT film_slug, avg(rating) AS avg FROM mr GROUP BY film_slug),
     dl AS (SELECT l.*, l.release_year / 10 * 10 AS decade FROM logs l WHERE l.release_year IS NOT NULL)`;
@@ -26,7 +25,7 @@ export async function decades(tx: Tx, year: number): Promise<Wrapped["decades"]>
       SELECT dl.decade, dl.film_slug, min(dl.title) AS title, min(dl.poster) AS poster,
              count(*)::int AS logs, min(fa.avg) AS avg
       FROM dl LEFT JOIN film_avg fa USING (film_slug)
-      WHERE dl.decade >= ${FIRST_DECADE}
+      WHERE dl.decade >= ${rules.firstDecade}
       GROUP BY dl.decade, dl.film_slug
     ) f
     ORDER BY decade, logs DESC, avg DESC NULLS LAST, title, film_slug`,
@@ -38,18 +37,8 @@ export async function decades(tx: Tx, year: number): Promise<Wrapped["decades"]>
   };
 }
 
-export const GENRE_RULES = { minGenreLogs: 150, minFilmRatings: 8 };
-
-export interface GenreRules {
-  minGenreLogs: number;
-  minFilmRatings: number;
-}
-
-export async function genres(
-  tx: Tx,
-  year: number,
-  rules: GenreRules = GENRE_RULES,
-): Promise<Wrapped["genres"]> {
+export async function genres(tx: Tx, year: number, rules: WrappedRules): Promise<Wrapped["genres"]> {
+  const { minGenreLogs, minFilmRatings } = rules.genres;
   const base = sql`${ctes(year)},
     g AS (SELECT l.*, x.genre FROM logs l, unnest(l.genres) AS x(genre)),
     gr AS (SELECT m.*, x.genre FROM mr m, unnest(m.genres) AS x(genre))`;
@@ -66,16 +55,16 @@ export async function genres(
     tx,
     sql`${base}
     SELECT genre, film_slug, min(title) AS title, min(poster) AS poster
-    FROM gr GROUP BY genre, film_slug HAVING count(*) >= ${rules.minFilmRatings}
+    FROM gr GROUP BY genre, film_slug HAVING count(*) >= ${minFilmRatings}
     ORDER BY genre, avg(rating) DESC, count(*) DESC, min(title), film_slug`,
   );
   const used = new Set<string>();
   const byAvg = stats
-    .flatMap((s) => (s.logs >= rules.minGenreLogs && s.avg !== null ? [{ genre: s.genre, avg: s.avg, logs: s.logs }] : []))
+    .flatMap((s) => (s.logs >= minGenreLogs && s.avg !== null ? [{ genre: s.genre, avg: s.avg, logs: s.logs }] : []))
     .sort((a, b) => b.avg - a.avg || byText(a.genre, b.genre));
   const highest = byAvg[0];
   const lowest = byAvg.at(-1);
-  if (!highest || !lowest) throw new Error(`genres: no genre has ${rules.minGenreLogs}+ logs and a rating`);
+  if (!highest || !lowest) throw new Error(`genres: no genre has ${minGenreLogs}+ logs and a rating`);
   return {
     logs,
     top: top.map(({ genre, logs: n }) => {
@@ -135,7 +124,7 @@ export async function lang(tx: Tx, year: number): Promise<Wrapped["lang"]> {
   };
 }
 
-export async function solo(tx: Tx, year: number): Promise<Wrapped["solo"]> {
+export async function solo(tx: Tx, year: number, rules: WrappedRules): Promise<Wrapped["solo"]> {
   return one<Wrapped["solo"]>(
     tx,
     sql`${ctes(year)},
@@ -146,7 +135,7 @@ export async function solo(tx: Tx, year: number): Promise<Wrapped["solo"]> {
     )
     SELECT (SELECT count(*) FROM per)::int AS films,
            (SELECT count(*) FROM per WHERE members = 1)::int AS solo,
-           (SELECT count(*) FROM per WHERE members >= 10)::int AS "tenPlus",
+           (SELECT count(*) FROM per WHERE members >= ${rules.rankedMinMembers})::int AS wide,
            count(*)::int AS members,
            count(*) FILTER (WHERE solo > 0)::int AS "membersWithSolo",
            percentile_cont(0.5) WITHIN GROUP (ORDER BY solo)::float8 AS "medianSolo"
