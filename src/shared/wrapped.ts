@@ -152,7 +152,7 @@ function walk(value: unknown, path: string): void {
   }
 }
 
-function assertRules(rules: WrappedRules): void {
+function assertRules(rules: WrappedRules, year: number): void {
   // The solo slide splits films into 1, 2 to (rankedMinMembers - 1) and rankedMinMembers+ members.
   if (rules.rankedMinMembers < 3) throw new Error("rules.rankedMinMembers: must be at least 3");
   // It also says the ranked slides use only those films; every rater is a member.
@@ -167,7 +167,12 @@ function assertRules(rules: WrappedRules): void {
   if (!Number.isInteger(rules.dayFilmMinLogs) || rules.dayFilmMinLogs < 1) {
     throw new Error("rules.dayFilmMinLogs: must be a whole number of at least 1");
   }
-  if (rules.firstDecade % 10 !== 0) throw new Error("rules.firstDecade: must be a multiple of 10");
+  if (rules.firstDecade % 10 !== 0 || rules.firstDecade >= Math.floor(year / 10) * 10) {
+    throw new Error("rules.firstDecade: must be a multiple of 10 before the year's decade");
+  }
+  if (!Array.isArray(rules.actorExcludedSlugs) || !rules.actorExcludedSlugs.every((s) => typeof s === "string" && s)) {
+    throw new Error("rules.actorExcludedSlugs: must be a list of film slugs");
+  }
 }
 
 /** Throws with the failing path when the file would render a broken or short slide. */
@@ -178,7 +183,7 @@ export function assertWrapped(w: Wrapped): void {
     const got = get(w).length;
     if (got !== expected) throw new Error(`${path}: expected ${expected}, got ${got}`);
   }
-  assertRules(w.rules);
+  assertRules(w.rules, w.year);
   if (w.actors.length < MIN_ACTORS) {
     throw new Error(`actors: expected at least ${MIN_ACTORS}, got ${w.actors.length}`);
   }

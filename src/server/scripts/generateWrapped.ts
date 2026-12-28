@@ -62,7 +62,7 @@ export function readOnly<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
 export async function buildWrapped(
   tx: Tx,
   year: number,
-  rules: WrappedRules = WRAPPED_RULES,
+  rules: WrappedRules = { ...WRAPPED_RULES, ...findEdition(year)?.rules },
 ): Promise<Omit<Wrapped, "directors"> & { directors: breadth.DirectorRow[] }> {
   return {
     version: WRAPPED_VERSION,
@@ -129,15 +129,13 @@ async function main(): Promise<void> {
   console.log(`Year: ${args.year} → ${args.out}`);
   if (!args.yes && !(await confirm("Generate Wrapped from this database? [y/N] "))) process.exit(1);
 
-  const edition = findEdition(args.year);
-  const rules = { ...WRAPPED_RULES, ...edition?.rules };
-  const raw = await readOnly((tx) => buildWrapped(tx, args.year, rules));
+  const raw = await readOnly((tx) => buildWrapped(tx, args.year));
   setTmdbTimeout(BATCH_TMDB_TIMEOUT_MS);
   const wrapped: Wrapped = { ...raw, directors: await fillDirectorFaces(raw.directors, tmdbProfile) };
   assertWrapped(wrapped);
   // The page renders before anything is written, so a render error leaves both files as they were.
   const written =
-    args.out === defaultOut(args.year) && edition
+    args.out === defaultOut(args.year) && findEdition(args.year)
       ? writeWrappedFiles(wrapped, serialize(wrapped))
       : (writeFileSync(args.out, serialize(wrapped)), [args.out]);
   console.log(`Wrote ${written.join(", ")} (data through ${wrapped.dataThrough})`);

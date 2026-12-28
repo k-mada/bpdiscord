@@ -83,6 +83,18 @@ describe("editions", () => {
     expect(pageData(html).year).toBe(2028);
   });
 
+  it("drops the actors note when the file excluded no film", () => {
+    const w = committed();
+    w.rules = { ...w.rules, actorExcludedSlugs: [] };
+    expect(renderWrapped(w)).not.toContain("Not counting The Odyssey");
+  });
+
+  it("keeps slot markers in titles literal", () => {
+    const w = committed();
+    w.foty[1]!.title = "@@DATA@@ <!--@css-->";
+    expect(renderWrapped(w)).toContain("@@DATA@@ &lt;!--@css--&gt;");
+  });
+
   it("drops every stamp and the actors note when the edition has none", () => {
     const html = renderWrapped(committed(), { ...edition2026, sighting: null, actorsNote: null });
     expect(html).not.toContain('class="sight"');

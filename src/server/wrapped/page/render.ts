@@ -19,7 +19,6 @@ export function renderWrapped(w: Wrapped, edition: Edition = editionFor(w.year))
     "/*@edition-css*/": edition.css,
     "<!--@script-->": text("wrapped.js"),
     "@@END_IMAGE@@": `data:image/webp;base64,${readFileSync(asset("end.webp")).toString("base64")}`,
-    "<!--@slides-->": slides,
     "@@DATA@@": scriptJson({
       year: w.year,
       posters: w.intro.posters,
@@ -27,5 +26,7 @@ export function renderWrapped(w: Wrapped, edition: Edition = editionFor(w.year))
       heatNotes: ctx.heatNotes,
       heatScale: heatScale(w.heat.map((d) => d.members)),
     }),
+    // Last: a title is never scanned for the slots after it. scriptJson escapes "<", so data cannot hold this one.
+    "<!--@slides-->": slides,
   });
 }

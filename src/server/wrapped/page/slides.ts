@@ -421,7 +421,7 @@ function directors(w: Wrapped, ctx: SlideContext): string {
 }
 
 function actors(w: Wrapped, ctx: SlideContext): string {
-  const note = ctx.edition.actorsNote;
+  const note = w.rules.actorExcludedSlugs.length ? ctx.edition.actorsNote : null;
   const tied = (rank: number) => w.actors.filter((a) => a.rank === rank).length > 1;
   const cast = w.actors
     .map(

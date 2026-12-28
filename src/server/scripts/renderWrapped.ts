@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { assertWrapped, type Wrapped } from "../../shared/wrapped";
@@ -15,13 +15,16 @@ export function writeWrappedPage(year: number): string {
   const { data, page } = wrappedPaths(year);
   const wrapped = JSON.parse(readFileSync(data, "utf8")) as Wrapped;
   assertWrapped(wrapped);
-  writeFileSync(page, renderWrapped(wrapped));
+  const html = renderWrapped(wrapped);
+  mkdirSync(path.dirname(page), { recursive: true });
+  writeFileSync(page, html);
   return page;
 }
 
 export function writeWrappedFiles(wrapped: Wrapped, json: string): string[] {
   const { data, page } = wrappedPaths(wrapped.year);
   const html = renderWrapped(wrapped);
+  mkdirSync(path.dirname(page), { recursive: true });
   writeFileSync(data, json);
   writeFileSync(page, html);
   return [data, page];
