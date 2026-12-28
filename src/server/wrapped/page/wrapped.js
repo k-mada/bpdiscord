@@ -145,7 +145,7 @@
   const utc = md => Date.UTC(YEAR, +md.slice(0, 2) - 1, +md.slice(3));
   const OFF = (new Date(utc("01-01")).getUTCDay() + 6) % 7; // rows run Monday to Sunday
   const slot = md => { const k = (utc(md) - utc("01-01")) / 864e5 + OFF; return { w: Math.floor(k / 7), d: k % 7 }; };
-  const bin = members => SCALE.findLast(([min]) => members >= min)[2];
+  const bin = members => SCALE.filter(([min]) => members >= min).pop()[2];
   const byDate = new Map(DAYS.map(([md, logs, members]) => [md, { md, logs, members, q: bin(members), ...slot(md) }]));
   const label = md => new Date(utc(md)).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 

@@ -179,7 +179,7 @@ section { min-height: 100svh; padding: clamp(32px, min(8vw, 6svh), 120px) var(--
 .labs span { display: grid; padding-left: 4px; border-left: 1.5px solid var(--ink); white-space: nowrap; }
 .labs.phone { display: none; }
 @media (max-width: 999.98px) { .labs.desk { display: none; } .labs.phone { display: grid; } }
-.decposters { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: clamp(6px, 1vw, 14px); }
+.decposters { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: clamp(6px, 1vw, 14px); }
 .decposters li { display: grid; align-content: start; gap: 6px; }
 .decposters .dec { font-family: "Anybody", sans-serif; font-variation-settings: "wdth" 90; font-weight: 650; font-size: 1.05rem; line-height: 1;  letter-spacing: 0.01em;}
 .decposters .ttl { font-size: 0.75rem; line-height: 1.25; }
@@ -409,8 +409,7 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
 .when .rows .top .b { background: var(--gold); }
 .sight { display: table; margin: 5px 0 2px; padding: 1px 6px; border: 1.5px solid currentColor; border-radius: 3px; font-family: "Bricolage Grotesque", sans-serif; font-variation-settings: "opsz" 14; font-style: normal; font-weight: 700; font-size: 0.62rem; letter-spacing: 0.08em; line-height: 1.4; text-transform: uppercase; white-space: normal; max-width: 100%; rotate: -3deg; }
 #hsvg .sight-t { fill: var(--gold); font-size: 9px; font-weight: 700; letter-spacing: 0.08em; }
-/* Odyssey stamps are hidden for now; delete this rule to bring them back. */
-.sight, #hsvg .sight-t { display: none; }
+/*@edition-css*/
 @media (max-width: 719.98px) {
   .wgrid { grid-template-columns: 1fr; }
 }

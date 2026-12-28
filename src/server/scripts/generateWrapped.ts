@@ -10,7 +10,7 @@ import type { Tx } from "../wrapped/base";
 import * as activity from "../wrapped/activity";
 import * as breadth from "../wrapped/breadth";
 import * as rankings from "../wrapped/rankings";
-import { WRAPPED_PAGE_YEAR } from "../wrapped/page/render";
+import { findEdition } from "../wrapped/edition";
 import { wrappedPaths, writeWrappedFiles } from "./renderWrapped";
 import { BATCH_TMDB_TIMEOUT_MS, confirm, getDbHost, parsePosInt, withTmdbRetry } from "./seedActorGraph";
 
@@ -82,7 +82,7 @@ export async function buildWrapped(
     lang: await breadth.lang(tx, year),
     solo: await breadth.solo(tx, year, rules),
     directors: await breadth.directors(tx, year),
-    actors: await breadth.actors(tx, year),
+    actors: await breadth.actors(tx, year, rules),
     rate: await breadth.rate(tx, year),
     divisive: await rankings.divisive(tx, year, rules),
     lb: await rankings.lb(tx, year, rules),
@@ -129,13 +129,15 @@ async function main(): Promise<void> {
   console.log(`Year: ${args.year} → ${args.out}`);
   if (!args.yes && !(await confirm("Generate Wrapped from this database? [y/N] "))) process.exit(1);
 
-  const raw = await readOnly((tx) => buildWrapped(tx, args.year));
+  const edition = findEdition(args.year);
+  const rules = { ...WRAPPED_RULES, ...edition?.rules };
+  const raw = await readOnly((tx) => buildWrapped(tx, args.year, rules));
   setTmdbTimeout(BATCH_TMDB_TIMEOUT_MS);
   const wrapped: Wrapped = { ...raw, directors: await fillDirectorFaces(raw.directors, tmdbProfile) };
   assertWrapped(wrapped);
   // The page renders before anything is written, so a render error leaves both files as they were.
   const written =
-    args.out === defaultOut(args.year) && args.year === WRAPPED_PAGE_YEAR
+    args.out === defaultOut(args.year) && edition
       ? writeWrappedFiles(wrapped, serialize(wrapped))
       : (writeFileSync(args.out, serialize(wrapped)), [args.out]);
   console.log(`Wrote ${written.join(", ")} (data through ${wrapped.dataThrough})`);

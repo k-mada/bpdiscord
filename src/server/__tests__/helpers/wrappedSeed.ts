@@ -11,7 +11,8 @@ import {
   userDiaryEntries,
   users,
 } from "../../db/schema";
-import { ODYSSEY_SLUG, WRAPPED_RULES, type WrappedRules } from "../../../shared/wrapped";
+import { WRAPPED_RULES, type WrappedRules } from "../../../shared/wrapped";
+import { ODYSSEY_SLUG } from "../../wrapped/editions/2026";
 import type { Tx } from "../../wrapped/base";
 
 export const WRAPPED_YEAR = 2026;

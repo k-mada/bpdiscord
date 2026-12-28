@@ -5,6 +5,7 @@ import { db } from "../db";
 import { agFilmDirectors, agFilms } from "../db/schema";
 import { WRAPPED_RULES } from "../../shared/wrapped";
 import * as breadth from "../wrapped/breadth";
+import { ODYSSEY_SLUG } from "../wrapped/editions/2026";
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
 import { WRAPPED_YEAR, runMetric, resetWrappedAgRows, seedPeopleFixture, seedWrappedFixture } from "./helpers/wrappedSeed";
 
@@ -101,8 +102,9 @@ describe("wrapped breadth and people metrics", () => {
       expect(d.filter((x) => x.personIds.includes(950001))).toHaveLength(1);
     });
 
-    it("actors exclude the Odyssey and billing past 15, and keep ties", async () => {
-      const a = await runMetric(breadth.actors);
+    it("actors exclude the listed films and billing past 15, and keep ties", async () => {
+      const rules = { ...WRAPPED_RULES, actorExcludedSlugs: [ODYSSEY_SLUG] };
+      const a = await db.transaction((tx) => breadth.actors(tx, WRAPPED_YEAR, rules));
       expect(a.map((x) => [x.rank, x.name])).toEqual([
         [1, "Actor Five"],
         [1, "Actor One"],
@@ -110,6 +112,11 @@ describe("wrapped breadth and people metrics", () => {
       ]);
       expect(a[1]).toMatchObject({ face: "/1.jpg", logs: 3, films: 1, members: 2 });
       expect(a[1].topFilm).toEqual({ slug: "wf-a", title: "Film A", poster: "/a.jpg", logs: 3 });
+    });
+
+    it("actors count every film when nothing is excluded", async () => {
+      const a = await runMetric(breadth.actors);
+      expect(a[0]).toMatchObject({ rank: 1, name: "Odyssey Only", logs: 4 });
     });
   });
 });

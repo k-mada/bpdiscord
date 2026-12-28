@@ -3009,6 +3009,9 @@
     ]
   },
   "rules": {
+    "actorExcludedSlugs": [
+      "the-odyssey-2026"
+    ],
     "dayFilmMinLogs": 3,
     "divisive": {
       "high": 4,

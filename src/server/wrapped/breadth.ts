@@ -1,9 +1,8 @@
 import { sql } from "drizzle-orm";
 
-import { ODYSSEY_SLUG, WRAPPED_SIZES, type Wrapped, type WrappedRules } from "../../shared/wrapped";
+import { WRAPPED_SIZES, type Wrapped, type WrappedRules } from "../../shared/wrapped";
 import { byText, ctes, filmRef, one, rows, type FilmRow, type Tx } from "./base";
 
-const ACTOR_EXCLUDED_SLUGS = [ODYSSEY_SLUG];
 const { genres: TOP_GENRES, languages: TOP_LANGUAGES, top: TOP_DIRECTORS, actors: ACTOR_MAX_RANK } = WRAPPED_SIZES;
 // TMDB splits Chinese into zh (Mandarin) and cn (Cantonese); xx is "no language" (mostly silents).
 const NO_LANGUAGE = "xx";
@@ -198,7 +197,8 @@ export async function directors(tx: Tx, year: number): Promise<DirectorRow[]> {
   }));
 }
 
-export async function actors(tx: Tx, year: number): Promise<Wrapped["actors"]> {
+export async function actors(tx: Tx, year: number, rules: WrappedRules): Promise<Wrapped["actors"]> {
+  const excluded = rules.actorExcludedSlugs;
   const result = await rows<
     Omit<Wrapped["actors"][number], "topFilm"> & FilmRow & { film_logs: number }
   >(
@@ -207,7 +207,7 @@ export async function actors(tx: Tx, year: number): Promise<Wrapped["actors"]> {
     al AS (
       SELECT e.actor_tmdb_id, l.*
       FROM logs l JOIN ag_acted_in e ON e.movie_tmdb_id = l.tmdb_id AND e.billing_order < ${ACTOR_BILLING_LIMIT}
-      WHERE l.film_slug NOT IN ${ACTOR_EXCLUDED_SLUGS}
+      ${excluded.length ? sql`WHERE l.film_slug NOT IN ${excluded}` : sql``}
     ),
     a AS (
       SELECT ac.tmdb_id, ac.name, ac.profile_path AS face, count(*)::int AS logs,

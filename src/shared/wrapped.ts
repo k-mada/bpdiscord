@@ -1,5 +1,4 @@
 export const WRAPPED_VERSION = 2;
-export const ODYSSEY_SLUG = "the-odyssey-2026";
 
 /** A film as the page shows it. `poster` is a TMDB path, or null when the film has no TMDB row. */
 export interface FilmRef {
@@ -33,6 +32,8 @@ export interface WrappedRules {
   /** Members who logged a film, needed for Film of the Year, the Hater Division and `solo.wide`. */
   rankedMinMembers: number;
   lbMinRaters: number;
+  /** Films left out of the actor ranking, such as one whose whole cast would fill it. */
+  actorExcludedSlugs: string[];
 }
 
 export const WRAPPED_RULES: WrappedRules = {
@@ -42,6 +43,7 @@ export const WRAPPED_RULES: WrappedRules = {
   divisive: { minRaters: 10, low: 2, high: 4 },
   rankedMinMembers: 10,
   lbMinRaters: 15,
+  actorExcludedSlugs: [],
 };
 
 /** The generated Wrapped data file. Written by `yarn wrapped:generate`, read by `/wrapped-<year>`. */
@@ -157,7 +159,14 @@ function assertRules(rules: WrappedRules): void {
   if (rules.divisive.minRaters < rules.rankedMinMembers || rules.lbMinRaters < rules.rankedMinMembers) {
     throw new Error("rules: divisive.minRaters and lbMinRaters must be at least rankedMinMembers");
   }
-  if (rules.divisive.low >= rules.divisive.high) throw new Error("rules.divisive: low must be below high");
+  const { low, high } = rules.divisive;
+  if (low >= high) throw new Error("rules.divisive: low must be below high");
+  if (![low, high].every((v) => Number.isInteger(v * 2) && v >= 0.5 && v <= 5)) {
+    throw new Error("rules.divisive: low and high must be star values (0.5 to 5 in halves)");
+  }
+  if (!Number.isInteger(rules.dayFilmMinLogs) || rules.dayFilmMinLogs < 1) {
+    throw new Error("rules.dayFilmMinLogs: must be a whole number of at least 1");
+  }
   if (rules.firstDecade % 10 !== 0) throw new Error("rules.firstDecade: must be a multiple of 10");
 }
 

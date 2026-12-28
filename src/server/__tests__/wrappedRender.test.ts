@@ -1,8 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 
-import { ODYSSEY_SLUG, type Wrapped } from "../../shared/wrapped";
-import { heatScale, renderWrapped } from "../wrapped/page/render";
+import type { Wrapped } from "../../shared/wrapped";
+import { ODYSSEY_SLUG, edition2026 } from "../wrapped/editions/2026";
+import { daysInYear, heatScale } from "../wrapped/page/kit";
+import { renderWrapped } from "../wrapped/page/render";
 import { wrappedPaths } from "../scripts/renderWrapped";
 
 const paths = wrappedPaths(2026);
@@ -25,8 +27,8 @@ describe("renderWrapped", () => {
     expect(renderWrapped(w)).toContain("Ca$$h $&amp; Money $&#39;");
   });
 
-  it("refuses a year the template was not written for", () => {
-    expect(() => renderWrapped({ ...committed(), year: 2027 })).toThrow(/template is for 2026/);
+  it("refuses a year with no edition", () => {
+    expect(() => renderWrapped({ ...committed(), year: 2027 })).toThrow(/No Wrapped edition for 2027/);
   });
 
   it("escapes film titles", () => {
@@ -64,7 +66,45 @@ describe("renderWrapped", () => {
     expect(html).toContain("By 2 to 11 members");
     expect(html).toContain("rated by 20 or more members");
     expect(html).toContain("with at least 4 logs");
+    w.rules.divisive = { minRaters: 11, low: 1, high: 4.5 };
+    expect(renderWrapped(w)).toContain("1 star or less, and 4.5 or more");
     expect(html).toContain("rated by 11 or more members, ranked by how evenly they split into two camps: 1.5 stars or less, and 4.5 or more");
+  });
+});
+
+describe("editions", () => {
+  const pageData = (html: string) => JSON.parse(/id="wrapped-data">(.*?)<\/script>/.exec(html)![1]!);
+
+  it("renders another year from an edition alone", () => {
+    const html = renderWrapped({ ...committed(), year: 2028 }, { ...edition2026, year: 2028, titles: { ...edition2026.titles, hours: "Hours 2028" } });
+    expect(html).toContain("Wrapped 2028</title>");
+    expect(html).toContain("Hours 2028</h2>");
+    expect(html).toContain("in a year that had 366.");
+    expect(pageData(html).year).toBe(2028);
+  });
+
+  it("drops every stamp and the actors note when the edition has none", () => {
+    const html = renderWrapped(committed(), { ...edition2026, sighting: null, actorsNote: null });
+    expect(html).not.toContain('class="sight"');
+    expect(html).not.toContain("Not counting The Odyssey");
+    expect(pageData(html).heatNotes).toContainEqual(["07-17", "07-19", "Odyssey Premiere Weekend"]);
+  });
+});
+
+describe("decades", () => {
+  it("pools fewer decades on desktop when the first decade is late", () => {
+    const w = committed();
+    w.rules = { ...w.rules, firstDecade: 2000 };
+    w.decades.top = w.decades.top.filter((f) => f.decade >= 2000);
+    const html = renderWrapped(w);
+    expect(html).toContain('<span style="grid-column: 1 / 4"><b>Before 2020</b>');
+    expect(html).toContain(`<ol class="decposters" style="--n:${w.decades.top.length}">`);
+  });
+});
+
+describe("daysInYear", () => {
+  it("counts leap years", () => {
+    expect([2026, 2028, 1900, 2000].map(daysInYear)).toEqual([365, 366, 365, 366]);
   });
 });
 
