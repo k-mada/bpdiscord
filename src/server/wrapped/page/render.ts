@@ -4,8 +4,9 @@ import path from "node:path";
 import { ODYSSEY_SLUG, type FilmRef, type Wrapped } from "../../../shared/wrapped";
 import { escapeHtml as esc } from "../../embeds/renderMetaHtml";
 
-const TEMPLATE = path.join(__dirname, "template.html");
-const REEL = path.join(__dirname, "reel.svg");
+const asset = (name: string) => path.join(__dirname, name);
+const TEMPLATE = asset("template.html");
+const REEL = asset("reel.svg");
 const IMG = "https://image.tmdb.org/t/p/";
 const STAR = "M12 1.6l3.1 6.9 7.5.8-5.6 5 1.6 7.4L12 18l-6.6 3.7 1.6-7.4-5.6-5 7.5-.8z";
 const STAR_VALUES = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
@@ -34,6 +35,14 @@ const LANGUAGE_NAMES: Record<string, string> = {
   no: "Norwegian", pl: "Polish", pt: "Portuguese", ro: "Romanian", ru: "Russian", sv: "Swedish", th: "Thai",
   tr: "Turkish", uk: "Ukrainian", zh: "Chinese",
 };
+/** 2026 editorial copy: calendar callouts as `[from MM-DD, to MM-DD, label]`; "|" starts a second line. */
+const HEAT_NOTES: [string, string, string][] = [
+  ["01-01", "01-01", "New Year’s Day"],
+  ["02-14", "02-14", "Valentine’s Day"],
+  ["07-17", "07-19", "Odyssey Premiere Weekend|ODYSSEY SIGHTING NO. @@HEAT_STAMP@@"],
+  ["10-31", "10-31", "Halloween"],
+  ["12-18", "12-20", "Dunesday Weekend"],
+];
 const THANKS_PAIRS: [string, string][] = [
   ["The Odyssey", "Verity"],
   ["Disclosure Day", "Spider-Man: Brand New Day"],
@@ -708,11 +717,20 @@ export function renderWrapped(w: Wrapped): string {
   const finalStamp = (html: string) =>
     html.replace(`No.&nbsp;${stamps.count}</span>`, () => `No.&nbsp;${stamps.count} · final</span>`);
   const slides = finalStamp(SLIDES.map((slide) => slide(w, stamps)).join("\n\n"));
-  return fill(readFileSync(TEMPLATE, "utf8"), {
+  const text = (name: string) => readFileSync(asset(name), "utf8").replace(/\n$/, "");
+  const page = fill(readFileSync(TEMPLATE, "utf8"), {
+    "<!--@css-->": text("wrapped.css"),
+    "<!--@script-->": text("wrapped.js"),
+    "@@END_IMAGE@@": `data:image/webp;base64,${readFileSync(asset("end.webp")).toString("base64")}`,
+  });
+  return fill(page, {
     "<!--@slides-->": slides,
-    "@@HEAT_STAMP@@": String(stamps.heat),
-    "@@POSTERS@@": scriptJson(w.intro.posters),
-    "@@DAYS@@": scriptJson(w.heat.map((d) => [d.date.slice(5), d.logs, d.members])),
-    "@@HEAT_SCALE@@": scriptJson(heatScale(w.heat.map((d) => d.members))),
+    "@@DATA@@": scriptJson({
+      year: w.year,
+      posters: w.intro.posters,
+      days: w.heat.map((d) => [d.date.slice(5), d.logs, d.members]),
+      heatNotes: HEAT_NOTES.map(([from, to, text]) => [from, to, text.replace("@@HEAT_STAMP@@", String(stamps.heat))]),
+      heatScale: heatScale(w.heat.map((d) => d.members)),
+    }),
   });
 }
