@@ -1,10 +1,9 @@
 import { sql } from "drizzle-orm";
 
-import { WRAPPED_SIZES, type Wrapped } from "../../shared/wrapped";
+import { WRAPPED_SIZES, type Wrapped, type WrappedRules } from "../../shared/wrapped";
 import { ctes, filmRef, one, rows, type FilmRow, type Tx } from "./base";
 
 const { introPosters: INTRO_POSTERS, top: TOP } = WRAPPED_SIZES;
-const DAY_FILM_MIN_LOGS = 3;
 
 export async function dataThrough(tx: Tx, year: number): Promise<string> {
   const row = await one<{ d: string }>(tx, sql`${ctes(year)} SELECT max(watched_on)::text AS d FROM logs`);
@@ -83,7 +82,7 @@ export async function when(tx: Tx, year: number): Promise<Wrapped["when"]> {
   return { months, weekdays };
 }
 
-export async function days(tx: Tx, year: number): Promise<Wrapped["days"]> {
+export async function days(tx: Tx, year: number, rules: WrappedRules): Promise<Wrapped["days"]> {
   const result = await rows<{
     date: string;
     members: number;
@@ -109,7 +108,7 @@ export async function days(tx: Tx, year: number): Promise<Wrapped["days"]> {
     )
     SELECT d.watched_on::text AS date, d.members, d.logs, r.film_slug, r.title, r.poster, r.logs AS film_logs
     FROM d LEFT JOIN r ON r.watched_on = d.watched_on AND r.rn = 1
-      AND r.logs >= ${DAY_FILM_MIN_LOGS} AND (r.next_logs IS NULL OR r.logs > r.next_logs)
+      AND r.logs >= ${rules.dayFilmMinLogs} AND (r.next_logs IS NULL OR r.logs > r.next_logs)
     ORDER BY d.members DESC, d.logs DESC, d.watched_on`,
   );
   return result.map(({ date, members, logs, film_slug, title, poster, film_logs }) => ({

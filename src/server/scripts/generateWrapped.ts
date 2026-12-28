@@ -5,7 +5,7 @@ import { sql } from "drizzle-orm";
 
 import { db } from "../db";
 import { fetchPersonProfilePath, setTmdbTimeout } from "../controllers/graphController";
-import { WRAPPED_VERSION, assertWrapped, type Wrapped } from "../../shared/wrapped";
+import { WRAPPED_RULES, WRAPPED_VERSION, assertWrapped, type Wrapped, type WrappedRules } from "../../shared/wrapped";
 import type { Tx } from "../wrapped/base";
 import * as activity from "../wrapped/activity";
 import * as breadth from "../wrapped/breadth";
@@ -62,31 +62,32 @@ export function readOnly<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
 export async function buildWrapped(
   tx: Tx,
   year: number,
-  genreRules: breadth.GenreRules = breadth.GENRE_RULES,
+  rules: WrappedRules = WRAPPED_RULES,
 ): Promise<Omit<Wrapped, "directors"> & { directors: breadth.DirectorRow[] }> {
   return {
     version: WRAPPED_VERSION,
     year,
     dataThrough: await activity.dataThrough(tx, year),
+    rules,
     intro: await activity.intro(tx, year),
     hours: await activity.hours(tx, year),
     ratings: await activity.ratings(tx, year),
     rewatch: await activity.rewatch(tx, year),
     heat: await activity.heat(tx, year),
     when: await activity.when(tx, year),
-    days: await activity.days(tx, year),
+    days: await activity.days(tx, year, rules),
     opening: await activity.opening(tx, year),
-    decades: await breadth.decades(tx, year),
-    genres: await breadth.genres(tx, year, genreRules),
+    decades: await breadth.decades(tx, year, rules),
+    genres: await breadth.genres(tx, year, rules),
     lang: await breadth.lang(tx, year),
-    solo: await breadth.solo(tx, year),
+    solo: await breadth.solo(tx, year, rules),
     directors: await breadth.directors(tx, year),
     actors: await breadth.actors(tx, year),
     rate: await breadth.rate(tx, year),
-    divisive: await rankings.divisive(tx, year),
-    lb: await rankings.lb(tx, year),
-    hater: await rankings.hater(tx, year),
-    foty: await rankings.foty(tx, year),
+    divisive: await rankings.divisive(tx, year, rules),
+    lb: await rankings.lb(tx, year, rules),
+    hater: await rankings.hater(tx, year, rules),
+    foty: await rankings.foty(tx, year, rules),
   };
 }
 

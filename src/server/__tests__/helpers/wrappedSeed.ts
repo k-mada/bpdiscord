@@ -11,13 +11,13 @@ import {
   userDiaryEntries,
   users,
 } from "../../db/schema";
-import { ODYSSEY_SLUG } from "../../../shared/wrapped";
+import { ODYSSEY_SLUG, WRAPPED_RULES, type WrappedRules } from "../../../shared/wrapped";
 import type { Tx } from "../../wrapped/base";
 
 export const WRAPPED_YEAR = 2026;
 
-export const runMetric = <T>(metric: (tx: Tx, year: number) => Promise<T>): Promise<T> =>
-  db.transaction((tx) => metric(tx, WRAPPED_YEAR));
+export const runMetric = <T>(metric: (tx: Tx, year: number, rules: WrappedRules) => Promise<T>): Promise<T> =>
+  db.transaction((tx) => metric(tx, WRAPPED_YEAR, WRAPPED_RULES));
 export const WRAPPED_AG_IDS = [930001, 930002, 930003, 930005, 930010];
 export const WRAPPED_PEOPLE_IDS = [940001, 940002, 940003, 940004, 940005, 950001, 950002, 950003];
 

@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import path from "node:path";
 
 import { buildWrapped, fillDirectorFaces, parseArgs, readOnly, serialize } from "../scripts/generateWrapped";
+import { WRAPPED_RULES } from "../../shared/wrapped";
 import { pgCode } from "./helpers/pgErrors";
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
 import { WRAPPED_YEAR, resetWrappedAgRows, seedPeopleFixture, seedWrappedFixture } from "./helpers/wrappedSeed";
@@ -75,11 +76,12 @@ describe("buildWrapped", () => {
   });
 
   it("is deterministic", async () => {
-    const build = () => readOnly((tx) => buildWrapped(tx, WRAPPED_YEAR, { minGenreLogs: 1, minFilmRatings: 1 }));
+    const rules = { ...WRAPPED_RULES, genres: { minGenreLogs: 1, minFilmRatings: 1 } };
+    const build = () => readOnly((tx) => buildWrapped(tx, WRAPPED_YEAR, rules));
     const first = serialize(await build());
     const second = serialize(await build());
     expect(second).toBe(first);
-    expect(JSON.parse(first)).toMatchObject({ version: 1, year: 2026, dataThrough: "2026-12-23" });
+    expect(JSON.parse(first)).toMatchObject({ version: 2, year: 2026, dataThrough: "2026-12-23", rules });
   });
 
   it("reads one snapshot for every query", async () => {

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 
 import { ODYSSEY_SLUG, type Wrapped } from "../../shared/wrapped";
-import { renderWrapped } from "../wrapped/page/render";
+import { heatScale, renderWrapped } from "../wrapped/page/render";
 import { wrappedPaths } from "../scripts/renderWrapped";
 
 const paths = wrappedPaths(2026);
@@ -54,5 +54,45 @@ describe("renderWrapped", () => {
     const w = committed();
     w.heat[0] = { ...w.heat[0]!, logs: 0, members: 0 };
     expect(renderWrapped(w)).not.toContain("logged a film on every single day");
+  });
+
+  it("states the thresholds the file says the metrics used", () => {
+    const w = committed();
+    w.rules = { ...w.rules, rankedMinMembers: 12, lbMinRaters: 20, dayFilmMinLogs: 4, divisive: { minRaters: 11, low: 1.5, high: 4.5 } };
+    const html = renderWrapped(w);
+    expect(html.match(/Minimum 12 members\./g)).toHaveLength(2);
+    expect(html).toContain("By 2 to 11 members");
+    expect(html).toContain("rated by 20 or more members");
+    expect(html).toContain("with at least 4 logs");
+    expect(html).toContain("rated by 11 or more members, ranked by how evenly they split into two camps: 1.5 stars or less, and 4.5 or more");
+  });
+});
+
+describe("heatScale", () => {
+  it("cuts members per day at the quintiles, which gives the approved 2026 scale", () => {
+    expect(heatScale(committed().heat.map((d) => d.members))).toEqual([
+      [0, "≤16", 0],
+      [17, "17–18", 1],
+      [19, "19–20", 2],
+      [21, "21–22", 3],
+      [23, "23+", 4],
+    ]);
+  });
+
+  it("drops repeated and empty cut points and keeps the busiest days on the top colour", () => {
+    expect(heatScale([1, 1, 1, 1, 1, 2, 3, 4, 5, 6])).toEqual([
+      [0, "≤2", 2],
+      [3, "3–4", 3],
+      [5, "5+", 4],
+    ]);
+  });
+
+  it("uses one top step when every day has the same count", () => {
+    expect(heatScale([4, 4, 4])).toEqual([[0, "0+", 4]]);
+  });
+
+  it("labels a one-number step without a range", () => {
+    expect(heatScale([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).map(([, label]) => label)).toEqual(["≤1", "2–3", "4–5", "6–7", "8+"]);
+    expect(heatScale([0, 0, 2, 3, 3, 3, 5, 5, 6, 9])[1]).toEqual([2, "2", 1]);
   });
 });

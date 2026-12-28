@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
 
 import { db } from "../db";
+import { WRAPPED_RULES } from "../../shared/wrapped";
 import * as rankings from "../wrapped/rankings";
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
 import { WRAPPED_YEAR, runMetric, seedRatedFilms } from "./helpers/wrappedSeed";
@@ -46,8 +47,8 @@ describe("wrapped ranked film metrics", () => {
 
   it("hater and foty need a release in the year", async () => {
     const [hater, foty] = await db.transaction(async (tx) => [
-      await rankings.hater(tx, WRAPPED_YEAR),
-      await rankings.foty(tx, WRAPPED_YEAR),
+      await rankings.hater(tx, WRAPPED_YEAR, WRAPPED_RULES),
+      await rankings.foty(tx, WRAPPED_YEAR, WRAPPED_RULES),
     ]);
     expect(hater.some((f) => f.slug === "old")).toBe(false);
     expect(foty.some((f) => f.slug === "old")).toBe(false);

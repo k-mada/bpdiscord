@@ -3008,15 +3008,30 @@
       }
     ]
   },
+  "rules": {
+    "dayFilmMinLogs": 3,
+    "divisive": {
+      "high": 4,
+      "low": 2,
+      "minRaters": 10
+    },
+    "firstDecade": 1920,
+    "genres": {
+      "minFilmRatings": 8,
+      "minGenreLogs": 150
+    },
+    "lbMinRaters": 15,
+    "rankedMinMembers": 10
+  },
   "solo": {
     "films": 4620,
     "medianSolo": 47,
     "members": 45,
     "membersWithSolo": 45,
     "solo": 2960,
-    "tenPlus": 107
+    "wide": 107
   },
-  "version": 1,
+  "version": 2,
   "when": {
     "months": [
       984,

@@ -1083,18 +1083,18 @@ h3.kicker { margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; letter-spacin
     ["10-31", "10-31", "Halloween"], ["12-18", "12-20", "Dunesday Weekend"],
   ];
   const lbl = (text, x) => text.split("|").map((s, k) => k ? `<tspan class="sight-t" x="${x}" dy="12">${s}</tspan>` : s).join("");
-  const BINS = [17, 19, 21, 23];
+  const SCALE = [[0,"≤16",0],[17,"17–18",1],[19,"19–20",2],[21,"21–22",3],[23,"23+",4]];
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const sec = document.getElementById("heat"), svg = document.getElementById("hsvg"), tip = document.getElementById("htip");
   const utc = md => Date.UTC(YEAR, +md.slice(0, 2) - 1, +md.slice(3));
   const OFF = (new Date(utc("01-01")).getUTCDay() + 6) % 7; // rows run Monday to Sunday
   const slot = md => { const k = (utc(md) - utc("01-01")) / 864e5 + OFF; return { w: Math.floor(k / 7), d: k % 7 }; };
-  const bin = members => BINS.filter(t => members >= t).length;
+  const bin = members => SCALE.findLast(([min]) => members >= min)[2];
   const byDate = new Map(DAYS.map(([md, logs, members]) => [md, { md, logs, members, q: bin(members), ...slot(md) }]));
   const label = md => new Date(utc(md)).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 
   document.getElementById("legend").innerHTML = "Members who logged " +
-    ["≤16", "17–18", "19–20", "21–22", "23+"].map((t, q) => `<span><i style="background:var(--q${q})"></i>${t}</span>`).join("");
+    SCALE.map(([, t, q]) => `<span><i style="background:var(--q${q})"></i>${t}</span>`).join("");
 
   function drawHeat() {
     const vertical = PHONE.matches, weeks = 53;
