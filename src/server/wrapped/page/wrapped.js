@@ -139,7 +139,8 @@
 
   // Heatmap
   const { year: YEAR, days: DAYS, heatNotes: NOTES, heatScale: SCALE } = DATA;
-  const lbl = (text, x) => text.split("|").map((s, k) => k ? `<tspan class="sight-t" x="${x}" dy="12">${s}</tspan>` : s).join("");
+  const escText = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const lbl = (text, x) => text.split("|").map(escText).map((s, k) => k ? `<tspan class="sight-t" x="${x}" dy="12">${s}</tspan>` : s).join("");
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const sec = document.getElementById("heat"), svg = document.getElementById("hsvg"), tip = document.getElementById("htip");
   const utc = md => Date.UTC(YEAR, +md.slice(0, 2) - 1, +md.slice(3));

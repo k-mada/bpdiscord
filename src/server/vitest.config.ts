@@ -22,7 +22,7 @@ export default defineConfig({
     coverage: {
       reporter: ['text', 'lcov', 'html'],
       reportsDirectory: './coverage',
-      include: ['**/*.ts'],
+      include: ['**/*.{ts,tsx}'],
       exclude: [
         '**/node_modules/**',
         '__tests__/**',

@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import type { Wrapped, WrappedRules } from "../../shared/wrapped";
 
 import { edition2026 } from "./editions/2026";
@@ -6,8 +8,8 @@ export type SlideId =
   | "hours" | "ratings" | "rewatch" | "heat" | "when" | "days" | "opening" | "decades" | "genres" | "lang"
   | "solo" | "directors" | "actors" | "rate" | "divisive" | "lb" | "hater" | "foty" | "thanks";
 
-/** A title as page HTML, or built from the year's data. */
-export type Title = string | ((w: Wrapped) => string);
+/** A title as page content, or built from the year's data. */
+export type Title = ReactNode | ((w: Wrapped) => ReactNode);
 
 /** A heatmap callout from one MM-DD to another; "|" in the label starts a second line. */
 export interface HeatNote {
@@ -19,9 +21,8 @@ export interface HeatNote {
 }
 
 /**
- * One year's editorial layer: every word on the page that is copy for that year, not data. Strings are
- * trusted page HTML except the thank-you film titles, which are escaped. The slides and the kit stay
- * the same from year to year.
+ * One year's editorial layer: every word on the page that is copy for that year, not data. Markup in the
+ * copy is JSX, so every string is escaped. The slides and the kit stay the same from year to year.
  */
 export interface Edition {
   year: number;
@@ -35,12 +36,12 @@ export interface Edition {
   heatNotes: HeatNote[];
   /** A running joke: every list that holds this film gets a numbered stamp. */
   sighting: { slug: string; label: string } | null;
-  actorsNote: { html: string; sighting: boolean } | null;
+  actorsNote: { text: ReactNode; sighting: boolean } | null;
   /** Extra page CSS for the year, inlined after the sighting styles. */
   css: string;
   /** The slides that rank only widely watched films, named in the solo slide's note. */
   rankedSlides: string;
-  thanks: { pairs: [string, string][]; closing: (w: Wrapped) => string };
+  thanks: { pairs: [string, string][]; closing: (w: Wrapped) => ReactNode };
 }
 
 const EDITIONS = [edition2026];
