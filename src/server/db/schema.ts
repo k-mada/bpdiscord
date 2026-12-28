@@ -355,6 +355,11 @@ export const agFilms = pgTable('ag_films', {
   countries: text('countries').array().notNull().default([]),
   // Set only by a full /movie/{id} fetch; lightweight upserts must never reset it.
   detailsFetched: boolean('details_fetched').notNull().default(false),
+  // Earliest US release of each TMDB type; lightweight upserts never write these.
+  usLimitedDate: date('us_limited_date'),
+  usWideDate: date('us_wide_date'),
+  usDigitalDate: date('us_digital_date'),
+  usDatesCheckedAt: timestamp('us_dates_checked_at', { withTimezone: true }),
 });
 
 export const agFilmDirectors = pgTable(

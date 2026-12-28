@@ -6,6 +6,7 @@ import { tmdbMissingMovies } from "../db/schema";
 import {
   TmdbNotFoundError,
   ensureMovieWithCast,
+  refreshUsReleaseDates,
   setTmdbTimeout,
 } from "../controllers/graphController";
 import {
@@ -60,6 +61,15 @@ export function parseArgs(argv: string[]): Args {
   return args;
 }
 
+/** Diary logs by Discord members as `de`, with their `Films` row, if any, as `f`. */
+const MEMBER_LOGS = sql`
+    FROM user_diary_entries de
+    JOIN "Users" u ON u.lbusername = de.lbusername AND u.is_discord
+    LEFT JOIN "Films" f ON f.film_slug = de.film_slug`;
+
+const loggedIn = (year: number) =>
+  sql`de.watched_on >= make_date(${year}::int, 1, 1) AND de.watched_on < make_date(${year}::int + 1, 1, 1)`;
+
 export type EnrichPlan = {
   /** TMDB movie ids logged that year whose ag_films row lacks details. */
   tmdbIds: number[];
@@ -86,13 +96,10 @@ export async function planEnrichment(
   }>(sql`
     SELECT DISTINCT ON (f.tmdb_id, CASE WHEN f.tmdb_id IS NULL THEN de.film_slug END)
       f.tmdb_id, a.details_fetched, m.tmdb_id IS NOT NULL AS missing
-    FROM user_diary_entries de
-    JOIN "Users" u ON u.lbusername = de.lbusername AND u.is_discord
-    LEFT JOIN "Films" f ON f.film_slug = de.film_slug
+    ${MEMBER_LOGS}
     LEFT JOIN ag_films a ON a.tmdb_id = f.tmdb_id
     LEFT JOIN tmdb_missing_movies m ON m.tmdb_id = f.tmdb_id
-    WHERE de.watched_on >= make_date(${year}::int, 1, 1)
-      AND de.watched_on < make_date(${year}::int + 1, 1, 1)
+    WHERE ${loggedIn(year)}
   `);
 
   const plan: EnrichPlan = { tmdbIds: [], alreadyEnriched: 0, noTmdbId: 0, notOnTmdb: 0 };
@@ -104,6 +111,53 @@ export async function planEnrichment(
   }
   plan.tmdbIds.sort((a, b) => a - b);
   return plan;
+}
+
+/**
+ * Films logged during `year` whose US dates are due a check: every film once, then again after
+ * 20 hours while still open. A film is open until 180 days past its latest US date, or with none,
+ * past the end of its release year, so a limited run that goes wide or digital is caught.
+ */
+export async function planReleaseDates(year: number): Promise<number[]> {
+  const rows = await db.execute<{ tmdb_id: number }>(sql`
+    SELECT DISTINCT a.tmdb_id
+    ${MEMBER_LOGS}
+    JOIN ag_films a ON a.tmdb_id = f.tmdb_id
+    WHERE ${loggedIn(year)}
+      AND NOT EXISTS (SELECT 1 FROM tmdb_missing_movies m WHERE m.tmdb_id = a.tmdb_id)
+      AND (
+        a.us_dates_checked_at IS NULL
+        OR (a.us_dates_checked_at < now() - interval '20 hours'
+            AND a.us_dates_checked_at < coalesce(
+              greatest(a.us_limited_date, a.us_wide_date, a.us_digital_date),
+              make_date(a.release_year, 12, 31)
+            ) + 180)
+      )
+    ORDER BY a.tmdb_id
+  `);
+  return rows.map((r) => r.tmdb_id);
+}
+
+async function recordMissing(tmdbId: number): Promise<void> {
+  await db
+    .insert(tmdbMissingMovies)
+    .values({ tmdbId })
+    .onConflictDoUpdate({
+      target: tmdbMissingMovies.tmdbId,
+      set: { checkedAt: sql`now()` },
+    });
+}
+
+/** Refreshes one film's US release dates; a 404 is recorded like in `enrichOne`. */
+export async function refreshDatesOne(tmdbId: number): Promise<"refreshed" | "not_on_tmdb"> {
+  try {
+    await withTmdbRetry(() => refreshUsReleaseDates(tmdbId));
+  } catch (err) {
+    if (!(err instanceof TmdbNotFoundError)) throw err;
+    await recordMissing(tmdbId);
+    return "not_on_tmdb";
+  }
+  return "refreshed";
 }
 
 /**
@@ -120,13 +174,7 @@ export async function enrichOne(
     );
   } catch (err) {
     if (!(err instanceof TmdbNotFoundError)) throw err;
-    await db
-      .insert(tmdbMissingMovies)
-      .values({ tmdbId })
-      .onConflictDoUpdate({
-        target: tmdbMissingMovies.tmdbId,
-        set: { checkedAt: sql`now()` },
-      });
+    await recordMissing(tmdbId);
     return "not_on_tmdb";
   }
   if (retryMissing) {
@@ -147,40 +195,55 @@ async function main(): Promise<void> {
   console.log(`Diary year:  ${args.year}`);
 
   const plan = await planEnrichment(args.year, { retryMissing: args.retryMissing });
-  const ids = args.limit ? plan.tmdbIds.slice(0, args.limit) : plan.tmdbIds;
+  const applyLimit = (list: number[]) => (args.limit ? list.slice(0, args.limit) : list);
+  const ids = applyLimit(plan.tmdbIds);
+  const datesDue = await planReleaseDates(args.year);
   console.log(`\nEnrichment plan:`);
   console.log(`  Already enriched:  ${plan.alreadyEnriched}`);
   console.log(`  No TMDB movie id:  ${plan.noTmdbId} (skipped)`);
   console.log(`  Not on TMDB:       ${plan.notOnTmdb} (skipped; --retry-missing to recheck)`);
   console.log(`  To fetch:          ${ids.length} of ${plan.tmdbIds.length}`);
+  console.log(`  US dates to check: ${applyLimit(datesDue).length} of ${datesDue.length}, plus films the fetches above add`);
 
-  if (args.dryRun || ids.length === 0) process.exit(0);
+  if (args.dryRun || (ids.length === 0 && datesDue.length === 0)) process.exit(0);
   if (!args.yes && !(await confirm("\nProceed? [y/N] "))) {
     console.log("Aborted.");
     process.exit(0);
   }
 
   const failures: Array<{ tmdbId: number; error: string }> = [];
-  const renderer = new LiveRenderer({
-    successLabel: "Films enriched",
-    remainingLabel: "Films remaining",
-    failureLabel: "Failed films",
-  });
-  renderer.start(ids.length);
-
   const notOnTmdb: number[] = [];
-  await runWithConcurrency(ids, args.concurrency, async (tmdbId) => {
-    renderer.setCurrentLabel(`Fetching movie ${tmdbId}`);
-    try {
-      const outcome = await enrichOne(tmdbId, { retryMissing: args.retryMissing });
-      if (outcome === "not_on_tmdb") notOnTmdb.push(tmdbId);
-      renderer.recordSuccess();
-    } catch (err) {
-      failures.push({ tmdbId, error: describeError(err) });
-      renderer.recordFailure();
-    }
-  });
-  renderer.stop();
+  const runStep = async (
+    stepIds: number[],
+    labels: { success: string; remaining: string; verb: string },
+    one: (tmdbId: number) => Promise<string>,
+  ) => {
+    if (stepIds.length === 0) return;
+    const renderer = new LiveRenderer({
+      successLabel: labels.success,
+      remainingLabel: labels.remaining,
+      failureLabel: "Failed films",
+    });
+    renderer.start(stepIds.length);
+    await runWithConcurrency(stepIds, args.concurrency, async (tmdbId) => {
+      renderer.setCurrentLabel(`${labels.verb} movie ${tmdbId}`);
+      try {
+        if ((await one(tmdbId)) === "not_on_tmdb") notOnTmdb.push(tmdbId);
+        renderer.recordSuccess();
+      } catch (err) {
+        failures.push({ tmdbId, error: describeError(err) });
+        renderer.recordFailure();
+      }
+    });
+    renderer.stop();
+  };
+
+  await runStep(ids, { success: "Films enriched", remaining: "Films remaining", verb: "Fetching" }, (tmdbId) =>
+    enrichOne(tmdbId, { retryMissing: args.retryMissing }),
+  );
+  // Planned again: the fetches above can add ag_films rows that are due a first check.
+  const dateIds = applyLimit(await planReleaseDates(args.year));
+  await runStep(dateIds, { success: "US dates checked", remaining: "Dates remaining", verb: "Dating" }, refreshDatesOne);
 
   if (notOnTmdb.length > 0) {
     console.log(`Not on TMDB (recorded, skipped next run): ${notOnTmdb.join(", ")}`);

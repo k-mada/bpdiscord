@@ -3,6 +3,7 @@ import axios, { AxiosError, AxiosInstance } from "axios";
 import { desc, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { agActors, agFilms, agActedIn, agFilmDirectors } from "../db/schema";
+import { usReleaseDates, type TmdbReleaseDates } from "../lib/usReleaseDates";
 import { ApiResponse } from "../../shared/types";
 
 const DEFAULT_MAX_DEPTH = 8;
@@ -75,6 +76,23 @@ const tmdbGet = async <T>(
     throw err;
   }
 };
+
+/**
+ * Refetches a stored film's US release dates; a 404 throws `TmdbNotFoundError`. A date TMDB
+ * stops listing keeps its stored value, so a passing edit on TMDB cannot erase a known fact.
+ */
+export async function refreshUsReleaseDates(tmdbId: number): Promise<void> {
+  const d = usReleaseDates(await tmdbGet<TmdbReleaseDates>(`/movie/${tmdbId}/release_dates`));
+  await db
+    .update(agFilms)
+    .set({
+      usLimitedDate: sql`coalesce(${d.usLimitedDate}::date, ${agFilms.usLimitedDate})`,
+      usWideDate: sql`coalesce(${d.usWideDate}::date, ${agFilms.usWideDate})`,
+      usDigitalDate: sql`coalesce(${d.usDigitalDate}::date, ${agFilms.usDigitalDate})`,
+      usDatesCheckedAt: new Date(),
+    })
+    .where(eq(agFilms.tmdbId, tmdbId));
+}
 
 /** A person's TMDB photo path; null when TMDB has none or no longer knows the id. */
 export async function fetchPersonProfilePath(personId: number): Promise<string | null> {
