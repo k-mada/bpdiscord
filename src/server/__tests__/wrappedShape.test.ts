@@ -100,6 +100,11 @@ describe("assertWrapped", () => {
     [{ rankedMinMembers: 2, divisive: { minRaters: 10, low: 2, high: 4 } }, /rankedMinMembers: must be at least 3/],
     [{ divisive: { minRaters: 10, low: 4, high: 3 } }, /low must be below high/],
     [{ firstDecade: 1925 }, /multiple of 10/],
+    [{ divisive: { minRaters: 10, low: 2.25, high: 4 } }, /star values/],
+    [{ dayFilmMinLogs: 0 }, /dayFilmMinLogs: must be a whole number/],
+    [{ firstDecade: 2020 }, /before the year's decade/],
+    [{ actorExcludedSlugs: undefined as unknown as string[] }, /rules\.actorExcludedSlugs: missing/],
+    [{ actorExcludedSlugs: [""] }, /actorExcludedSlugs: must be a list/],
   ])("rejects inconsistent rules %o", (patch, message) => {
     const w = validWrapped();
     w.rules = { ...w.rules, ...patch };

@@ -1,7 +1,8 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { assertWrapped, type Wrapped } from "../../shared/wrapped";
+import { latestEditionYear } from "../wrapped/edition";
 import { renderWrapped } from "../wrapped/page/render";
 
 export const wrappedPaths = (year: number) => ({
@@ -14,13 +15,16 @@ export function writeWrappedPage(year: number): string {
   const { data, page } = wrappedPaths(year);
   const wrapped = JSON.parse(readFileSync(data, "utf8")) as Wrapped;
   assertWrapped(wrapped);
-  writeFileSync(page, renderWrapped(wrapped));
+  const html = renderWrapped(wrapped);
+  mkdirSync(path.dirname(page), { recursive: true });
+  writeFileSync(page, html);
   return page;
 }
 
 export function writeWrappedFiles(wrapped: Wrapped, json: string): string[] {
   const { data, page } = wrappedPaths(wrapped.year);
   const html = renderWrapped(wrapped);
+  mkdirSync(path.dirname(page), { recursive: true });
   writeFileSync(data, json);
   writeFileSync(page, html);
   return [data, page];
@@ -28,7 +32,7 @@ export function writeWrappedFiles(wrapped: Wrapped, json: string): string[] {
 
 if (require.main === module) {
   try {
-    console.log(`Wrote ${writeWrappedPage(Number(process.argv[2] ?? 2026))}`);
+    console.log(`Wrote ${writeWrappedPage(process.argv[2] ? Number(process.argv[2]) : latestEditionYear())}`);
   } catch (err) {
     console.error("Fatal:", err instanceof Error ? err.message : String(err));
     process.exit(1);

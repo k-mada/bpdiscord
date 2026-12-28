@@ -10,7 +10,7 @@ import type { Tx } from "../wrapped/base";
 import * as activity from "../wrapped/activity";
 import * as breadth from "../wrapped/breadth";
 import * as rankings from "../wrapped/rankings";
-import { WRAPPED_PAGE_YEAR } from "../wrapped/page/render";
+import { findEdition } from "../wrapped/edition";
 import { wrappedPaths, writeWrappedFiles } from "./renderWrapped";
 import { BATCH_TMDB_TIMEOUT_MS, confirm, getDbHost, parsePosInt, withTmdbRetry } from "./seedActorGraph";
 
@@ -62,7 +62,7 @@ export function readOnly<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
 export async function buildWrapped(
   tx: Tx,
   year: number,
-  rules: WrappedRules = WRAPPED_RULES,
+  rules: WrappedRules = { ...WRAPPED_RULES, ...findEdition(year)?.rules },
 ): Promise<Omit<Wrapped, "directors"> & { directors: breadth.DirectorRow[] }> {
   return {
     version: WRAPPED_VERSION,
@@ -82,7 +82,7 @@ export async function buildWrapped(
     lang: await breadth.lang(tx, year),
     solo: await breadth.solo(tx, year, rules),
     directors: await breadth.directors(tx, year),
-    actors: await breadth.actors(tx, year),
+    actors: await breadth.actors(tx, year, rules),
     rate: await breadth.rate(tx, year),
     divisive: await rankings.divisive(tx, year, rules),
     lb: await rankings.lb(tx, year, rules),
@@ -135,7 +135,7 @@ async function main(): Promise<void> {
   assertWrapped(wrapped);
   // The page renders before anything is written, so a render error leaves both files as they were.
   const written =
-    args.out === defaultOut(args.year) && args.year === WRAPPED_PAGE_YEAR
+    args.out === defaultOut(args.year) && findEdition(args.year)
       ? writeWrappedFiles(wrapped, serialize(wrapped))
       : (writeFileSync(args.out, serialize(wrapped)), [args.out]);
   console.log(`Wrote ${written.join(", ")} (data through ${wrapped.dataThrough})`);
