@@ -70,6 +70,7 @@ Columns live in `src/server/db/schema.ts`; the SQL migrations are the source of 
 - `upsert_film_and_merge_duplicates` rewrites diary slugs with `UserFilms`; `get_missing_films*` include diary slugs.
 - `Films.tmdb_id` is a stored generated column: the TMDB movie id parsed from `tmdb_link`, NULL for `/tv/` links and placeholders. Join on it, never re-parse the link.
 - **Wrapped** (`/wrapped-2026`) is a committed static page: `yarn wrapped:generate` writes the data in one READ ONLY transaction, `yarn wrapped:render` the HTML. Edit the components, renderer or edition, never the output (`wrappedRender.test.ts` fails when page and JSON disagree). No member names or lbusernames in the data. Read `.claude/wrapped.md` before changing it.
+
 **MFL (`/api/mfl`)**
 
 - `MFLFilms` is the season catalogue. **No write endpoint**: it is loaded through Supabase Studio CSV import, so the `mfl_films_price_non_negative` CHECK is the only guard on `price`. No FK to `Films` (a film may not be scraped yet). No season key; rollover is a manual truncate. External titles match on `coalesce(<source>_title, title)`, unique: `vulture_title` (Vulture), `bom_title` (Box Office Mojo), `award_title` (Wikipedia awards, compared lowercased). Set one in Studio only where that source spells a film differently.
