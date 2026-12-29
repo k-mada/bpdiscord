@@ -54,3 +54,7 @@ The symptom, if it regresses: failure counts that change between identical runs.
 `cleanDatabase()` in `beforeEach` is the default — it clears every table in FK-safe order. A file that resets only its own tables must still clear anything it inserted transitively, `Users` especially: seeding an account and leaving the row behind changes the answer for any later file that counts users.
 
 This is also what keeps the smoke fixtures out of the way. `yarn setup:local` seeds into the same local Supabase instance the tests use, so per-file reset is the only reason `yarn setup:local && yarn test` passes.
+
+## 8. No new `act()` warnings
+
+A client test must await every async state update it causes (a fetch on mount, the refresh after a save) with `findBy*` or `waitFor` before it ends. An unawaited update logs a "not wrapped in act" warning. Compare the count against `main` with `yarn --cwd src/client test:lite 2>&1 | grep -c "not wrapped in act"`; a branch must not raise it.
