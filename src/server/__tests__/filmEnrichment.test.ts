@@ -14,7 +14,8 @@ import {
   users,
 } from "../db/schema";
 import { ensureActor, ensureMovieWithCast, setTmdbTimeout } from "../controllers/graphController";
-import { enrichOne, parseArgs, planEnrichment } from "../scripts/enrichFilms";
+import { usReleaseDates } from "../lib/usReleaseDates";
+import { enrichOne, parseArgs, planEnrichment, planReleaseDates, refreshDatesOne } from "../scripts/enrichFilms";
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
 
 const FILM = 920001;
@@ -53,6 +54,30 @@ const movieResponse = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+const usRelease = (country: string, dates: [type: number, iso: string][]) => ({
+  iso_3166_1: country,
+  release_dates: dates.map(([type, iso]) => ({ type, release_date: `${iso}T00:00:00.000Z`, certification: "", note: "" })),
+});
+
+const RELEASE_DATES = {
+  results: [
+    usRelease("GB", [[3, "2026-07-01"]]),
+    usRelease("US", [
+      [1, "2026-05-20"],
+      [3, "2026-07-24"],
+      [2, "2026-07-17"],
+      [3, "2026-07-17"],
+      [4, "2026-09-01"],
+      [5, "2026-10-01"],
+    ]),
+  ],
+};
+
+const usDatesOf = async (tmdbId: number) => {
+  const { usLimitedDate, usWideDate, usDigitalDate, usDatesCheckedAt } = (await filmRow(tmdbId))!;
+  return { usLimitedDate, usWideDate, usDigitalDate, checked: usDatesCheckedAt !== null };
+};
+
 const directorsOf = (tmdbId: number) =>
   db
     .select({ id: agFilmDirectors.personTmdbId, name: agFilmDirectors.name })
@@ -90,7 +115,54 @@ describe("film enrichment", () => {
     await closeDatabase();
   });
 
+  describe("usReleaseDates", () => {
+    it("takes the earliest US date of each type and ignores other countries and types", () => {
+      expect(usReleaseDates(RELEASE_DATES)).toEqual({
+        usLimitedDate: "2026-07-17",
+        usWideDate: "2026-07-17",
+        usDigitalDate: "2026-09-01",
+      });
+    });
+
+    it("gives nulls when TMDB lists no US release", () => {
+      expect(usReleaseDates({ results: [usRelease("FR", [[3, "2026-01-01"]])] })).toEqual({
+        usLimitedDate: null,
+        usWideDate: null,
+        usDigitalDate: null,
+      });
+    });
+  });
+
   describe("ensureMovieWithCast", () => {
+    it("keeps stored US dates through a full refetch and a lightweight actor upsert", async () => {
+      await db.insert(agFilms).values({ tmdbId: FILM, title: "Old", castFullyFetched: true });
+      tmdbGet.mockResolvedValueOnce({ data: { id: FILM, ...RELEASE_DATES } });
+      await refreshDatesOne(FILM);
+      tmdbGet.mockResolvedValueOnce({ data: movieResponse() });
+      await ensureMovieWithCast(FILM);
+      await db.update(agActors).set({ fullyFetched: false }).where(eq(agActors.tmdbId, ACTOR));
+      tmdbGet.mockResolvedValueOnce({
+        data: {
+          id: ACTOR,
+          name: "Lead",
+          profile_path: null,
+          popularity: 1,
+          birthday: null,
+          biography: null,
+          place_of_birth: null,
+          movie_credits: { cast: [{ id: FILM, title: "Enriched", release_date: "2026-02-01", order: 0 }] },
+        },
+      });
+      await ensureActor(ACTOR);
+
+      expect(await usDatesOf(FILM)).toEqual({
+        usLimitedDate: "2026-07-17",
+        usWideDate: "2026-07-17",
+        usDigitalDate: "2026-09-01",
+        checked: true,
+      });
+    });
+
     it("stores runtime, language, countries and deduped directors on a full fetch", async () => {
       tmdbGet.mockResolvedValueOnce({ data: movieResponse() });
 
@@ -259,6 +331,86 @@ describe("film enrichment", () => {
         detailsFetched: true,
       });
       expect(await directorsOf(FILM)).toHaveLength(1);
+    });
+  });
+
+  describe("planReleaseDates", () => {
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000);
+    const day = (days: number) => ago(days).toISOString().slice(0, 10);
+    const thisYear = new Date().getUTCFullYear();
+    const fixtures = [
+      { slug: "never-checked", tmdbId: 930001, releaseYear: thisYear },
+      { slug: "settled", tmdbId: 930002, releaseYear: thisYear - 2, usWideDate: day(400), usDatesCheckedAt: ago(30) },
+      { slug: "open", tmdbId: 930003, releaseYear: thisYear, usWideDate: day(3), usDatesCheckedAt: ago(2) },
+      { slug: "checked-today", tmdbId: 930004, releaseYear: thisYear, usDatesCheckedAt: ago(0) },
+      { slug: "old-never-checked", tmdbId: 930005, releaseYear: 1999 },
+      { slug: "no-year", tmdbId: 930006 },
+      { slug: "missing", tmdbId: 930007, releaseYear: thisYear },
+      { slug: "never-in-us", tmdbId: 930008, releaseYear: thisYear - 3, usDatesCheckedAt: ago(10) },
+      { slug: "recent-no-us-date", tmdbId: 930009, releaseYear: thisYear, usDatesCheckedAt: ago(2) },
+      { slug: "checked-21h-ago", tmdbId: 930010, releaseYear: thisYear, usLimitedDate: day(10), usDatesCheckedAt: ago(21 / 24) },
+    ];
+    const removeFixtures = async () => {
+      await db.delete(tmdbMissingMovies).where(eq(tmdbMissingMovies.tmdbId, 930007));
+      await db.delete(agFilms).where(sql`${agFilms.tmdbId} BETWEEN 930001 AND 930010`);
+    };
+    beforeEach(async () => {
+      await removeFixtures();
+      await db.insert(users).values({ lbusername: "member" });
+      await db.insert(films).values(fixtures.map((f) => ({ filmSlug: f.slug, tmdbLink: `https://www.themoviedb.org/movie/${f.tmdbId}/` })));
+      await db.insert(agFilms).values(fixtures.map(({ slug, ...row }) => ({ ...row, title: slug })));
+      await db.insert(tmdbMissingMovies).values({ tmdbId: 930007 });
+      await db.insert(userDiaryEntries).values(
+        fixtures.map((f, i) => ({ viewingId: 100 + i, lbusername: "member", filmSlug: f.slug, watchedOn: `${thisYear}-06-01` })),
+      );
+    });
+    afterAll(removeFixtures);
+
+    it("checks every logged film once, whatever its year, and skips films TMDB does not know", async () => {
+      const due = await planReleaseDates(thisYear);
+      expect(due).toEqual(expect.arrayContaining([930001, 930005, 930006]));
+      expect(due).not.toContain(930007);
+    });
+
+    it("rechecks after 20 hours until 180 days past the latest US date, or the end of the release year", async () => {
+      expect(await planReleaseDates(thisYear)).toEqual([930001, 930003, 930005, 930006, 930009, 930010]);
+    });
+  });
+
+  describe("refreshDatesOne", () => {
+    beforeEach(async () => {
+      await db.insert(agFilms).values({ tmdbId: FILM, title: "Film", usWideDate: "2026-01-01" });
+    });
+
+    it("stores the US dates from the release_dates endpoint", async () => {
+      tmdbGet.mockResolvedValueOnce({ data: { id: FILM, ...RELEASE_DATES } });
+
+      expect(await refreshDatesOne(FILM)).toBe("refreshed");
+
+      expect(tmdbGet).toHaveBeenCalledWith(`/movie/${FILM}/release_dates`, { params: {} });
+      expect(await usDatesOf(FILM)).toEqual({
+        usLimitedDate: "2026-07-17",
+        usWideDate: "2026-07-17",
+        usDigitalDate: "2026-09-01",
+        checked: true,
+      });
+    });
+
+    it("keeps a stored date that TMDB no longer lists", async () => {
+      tmdbGet.mockResolvedValueOnce({ data: { id: FILM, results: [] } });
+
+      await refreshDatesOne(FILM);
+
+      expect(await usDatesOf(FILM)).toMatchObject({ usWideDate: "2026-01-01", checked: true });
+    });
+
+    it("records a TMDB 404 and keeps the stored dates", async () => {
+      tmdbGet.mockRejectedValueOnce(notFound());
+
+      expect(await refreshDatesOne(FILM)).toBe("not_on_tmdb");
+
+      expect((await db.select().from(tmdbMissingMovies)).map((r) => r.tmdbId)).toEqual([FILM]);
+      expect((await usDatesOf(FILM)).usWideDate).toBe("2026-01-01");
     });
   });
 

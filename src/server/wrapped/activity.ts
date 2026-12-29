@@ -119,17 +119,23 @@ export async function days(tx: Tx, year: number, rules: WrappedRules): Promise<W
   }));
 }
 
+/**
+ * Logs from the day before a film's US opening through that weekend's Sunday. The opening is the
+ * earlier of its limited and wide US release, else its US digital release (TMDB, on `ag_films`).
+ */
 export async function opening(tx: Tx, year: number): Promise<Wrapped["opening"]> {
   const result = await rows<FilmRow & { release_date: string; logs: number }>(
     tx,
     sql`${ctes(year)}
-    SELECT m.film_slug, min(l.title) AS title, min(l.poster) AS poster,
-           m.release_date::text AS release_date, count(*)::int AS logs
-    FROM logs l JOIN "MFLFilms" m ON m.film_slug = l.film_slug
-    WHERE extract(year FROM m.release_date) = ${year}
-      AND l.watched_on BETWEEN m.release_date - 1 AND m.release_date + (7 - extract(isodow FROM m.release_date)::int) % 7
-    GROUP BY m.film_slug, m.release_date
-    ORDER BY logs DESC, min(l.title), m.film_slug LIMIT ${TOP}`,
+    SELECT l.film_slug, min(l.title) AS title, min(l.poster) AS poster,
+           o.opened::text AS release_date, count(*)::int AS logs
+    FROM logs l
+    JOIN ag_films a ON a.tmdb_id = l.tmdb_id
+    CROSS JOIN LATERAL (SELECT coalesce(least(a.us_limited_date, a.us_wide_date), a.us_digital_date) AS opened) o
+    WHERE extract(year FROM o.opened) = ${year}
+      AND l.watched_on BETWEEN o.opened - 1 AND o.opened + (7 - extract(isodow FROM o.opened)::int) % 7
+    GROUP BY l.film_slug, o.opened
+    ORDER BY logs DESC, min(l.title), l.film_slug LIMIT ${TOP}`,
   );
   return result.map((r) => ({ ...filmRef(r), releaseDate: r.release_date, logs: r.logs }));
 }

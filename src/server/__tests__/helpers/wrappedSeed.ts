@@ -7,7 +7,6 @@ import {
   agFilmDirectors,
   agFilms,
   films,
-  mflFilms,
   userDiaryEntries,
   users,
 } from "../../db/schema";
@@ -65,7 +64,7 @@ export async function seedWrappedFixture(): Promise<void> {
   );
   await seed("ag_films", () =>
     db.insert(agFilms).values([
-      { tmdbId: 930001, title: "Film A", posterPath: "/a.jpg", runtimeMin: 120, releaseYear: 2026, genres: ["Drama"], originalLanguage: "en" },
+      { tmdbId: 930001, title: "Film A", posterPath: "/a.jpg", runtimeMin: 120, releaseYear: 2026, genres: ["Drama"], originalLanguage: "en", usWideDate: "2026-07-17" },
       { tmdbId: 930002, title: "Film B", posterPath: "/b.jpg", runtimeMin: 90, releaseYear: 1931, genres: ["Drama", "Horror"], originalLanguage: "ja" },
       { tmdbId: 930003, title: "Film C", posterPath: "/c.jpg", runtimeMin: 100, releaseYear: 2025, originalLanguage: "zh" },
       { tmdbId: 930005, title: "Film E", posterPath: null, runtimeMin: null, releaseYear: 2026, originalLanguage: "cn" },
@@ -79,9 +78,6 @@ export async function seedWrappedFixture(): Promise<void> {
       { filmSlug: "wf-e", title: "Film E", tmdbLink: movieLink(930005), releaseYear: 2026 },
       { filmSlug: "wf-tv", title: "A Show", tmdbLink: "https://www.themoviedb.org/tv/12/" },
     ]),
-  );
-  await seed("MFLFilms", () =>
-    db.insert(mflFilms).values([{ filmSlug: "wf-a", title: "Film A", releaseDate: "2026-07-17" }]),
   );
   await seed("diary", () =>
     db.insert(userDiaryEntries).values([
