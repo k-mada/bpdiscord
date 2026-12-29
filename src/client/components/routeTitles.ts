@@ -15,6 +15,7 @@ const ROUTE_TITLES: Array<[string, RouteTitle]> = [
   ["/mfl-new/member/:playerId", "MFL member"],
   ["/mfl-new/film/:filmSlug", "MFL film"],
   ["/mfl-new/admin", "MFL admin"],
+  ["/mfl/movies", "MFL movies"],
   ["/mfl/scoring-reference", "Scoring reference"],
   ["/mfl/admin", "Movie Fantasy League admin"],
   ["/mfl/my-picks", "My MFL picks"],
@@ -44,14 +45,27 @@ const ROUTE_TITLES: Array<[string, RouteTitle]> = [
 
 export const NOT_FOUND_TITLE = "Page not found";
 
-/** The route name on its own, for announcing. Never includes the site name. */
-export const titleForPath = (pathname: string): string => {
+const matchRoute = (pathname: string) => {
   for (const [pattern, title] of ROUTE_TITLES) {
     const match = matchPath(pattern, pathname);
-    if (match) return typeof title === "function" ? title(match.params) : title;
+    if (match) return { pattern, title, params: match.params };
   }
-  return NOT_FOUND_TITLE;
+  return null;
 };
+
+/** The route name on its own, for announcing. Never includes the site name. */
+export const titleForPath = (pathname: string): string => {
+  const route = matchRoute(pathname);
+  if (!route) return NOT_FOUND_TITLE;
+  return typeof route.title === "function" ? route.title(route.params) : route.title;
+};
+
+/**
+ * The matched route pattern (`/film/:filmSlug`), so metrics group by page, not by URL.
+ * Unmatched paths share App.tsx's catch-all, `*`.
+ */
+export const routePatternForPath = (pathname: string): string =>
+  matchRoute(pathname)?.pattern ?? "*";
 
 /** What document.title becomes. The site name trails so tabs stay readable. */
 export const documentTitleForPath = (pathname: string): string =>

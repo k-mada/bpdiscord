@@ -1,7 +1,11 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   NOT_FOUND_TITLE,
   SITE_NAME,
   documentTitleForPath,
+  routePatternForPath,
   titleForPath,
 } from "../components/routeTitles";
 
@@ -45,6 +49,37 @@ describe("titleForPath", () => {
 
   it("does not treat a prefix as a match", () => {
     expect(titleForPath("/statistics")).toBe(NOT_FOUND_TITLE);
+  });
+});
+
+describe("routePatternForPath", () => {
+  it.each([
+    ["/", "/"],
+    ["/film/anatomy-of-a-fall", "/film/:filmSlug"],
+    ["/user/kevin", "/user/:username"],
+    ["/events/admin", "/events/admin"],
+    ["/events/oscars-2027/my-picks", "/events/:slug/my-picks"],
+  ])("groups %s under %s", (pathname, expected) => {
+    expect(routePatternForPath(pathname)).toBe(expected);
+  });
+
+  // Speed Insights never loads on a null route, so unmatched paths share the catch-all.
+  it("groups an unmatched path under the catch-all", () => {
+    expect(routePatternForPath("/nope")).toBe("*");
+  });
+
+  const appSource = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../App.tsx"), "utf8");
+  const appRoutePaths = [...appSource.matchAll(/\bpath="([^"]+)"/g)].flatMap(([, path]) =>
+    path && path !== "*" ? [path] : [],
+  );
+
+  it("reads every route path in App.tsx as a string literal", () => {
+    expect(appRoutePaths.length).toBeGreaterThan(20);
+    expect(appSource).not.toMatch(/\bpath=(?!")/);
+  });
+
+  it.each(appRoutePaths)("has an entry for the App.tsx route %s", (path) => {
+    expect(routePatternForPath(path)).toBe(path);
   });
 });
 
