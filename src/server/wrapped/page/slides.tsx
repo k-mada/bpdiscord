@@ -417,6 +417,19 @@ function GenreSide({ label, side }: { label: string; side: Wrapped["genres"]["hi
   );
 }
 
+const GENRE_SHORT: Record<string, string> = { "Science Fiction": "Sci-fi" };
+
+function GenreLabel({ genre }: { genre: string }) {
+  const short = GENRE_SHORT[genre];
+  if (!short) return genre;
+  return (
+    <>
+      <span aria-hidden="true">{short}</span>
+      <span className="sr-only">{genre}</span>
+    </>
+  );
+}
+
 function Genres({ w, ctx }: SlideProps) {
   const g = w.genres;
   const max = g.top[0]!.logs;
@@ -429,10 +442,16 @@ function Genres({ w, ctx }: SlideProps) {
         </div>
         <ol className="glist" aria-label={`Top ${g.top.length} genres by share of logs`}>
           {g.top.map((x, i) => (
-            <li key={x.genre} style={vars({ "--i": i, "--s": (x.logs / max).toFixed(3) })}>
-              {x.film && <Poster film={x.film} size="w154" className="poster gposter" />}
-              <span className="disp gname">{x.genre}</span>
-              <span className="gpct">{pct(x.logs, g.logs)}%</span>
+            <li key={x.genre} style={vars({ "--i": i, "--s": (x.logs / max).toFixed(3), "--n": (GENRE_SHORT[x.genre] ?? x.genre).length })}>
+              {x.film ? <Poster film={x.film} size="w154" className="poster gposter" /> : <span className="gposter" />}
+              <span className="gmeter">
+                <span className="gbar">
+                  <span className="disp gname">
+                    <GenreLabel genre={x.genre} />
+                  </span>
+                </span>
+                <span className="gpct">{pct(x.logs, g.logs)}%</span>
+              </span>
               <span className="sr-only">
                 , {num(x.logs)} logs.{x.film ? ` Highest rated: ${x.film.title}.` : ""}
               </span>
