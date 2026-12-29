@@ -1,6 +1,8 @@
 # Agent Instructions
 
-Source of truth for anyone, human or agent, working on this repo. `CLAUDE.md` imports this file, so every tool reads the same rules. It records what the code does not say: the reasons, the traps, the workflow. For parameters, response shapes and rate limits, read the route and controller files.
+Source of truth for anyone, human or agent, working on this repo. It records what the code does not say: the reasons, the traps, the workflow. For parameters, response shapes and rate limits, read the route and controller files.
+
+**Shared rules come first.** The git workflow, PRs, beads, comments, shell, production data and session completion are in the tars `AGENTS.md` (`../tars/AGENTS.md`, repo `k-mada/tars`). `CLAUDE.md` imports it, then this file, so a rule here overrides a shared one. An agent that does not follow `@` imports must read it first.
 
 Two more committed docs (re-included from the otherwise-ignored `.claude/`):
 
@@ -19,7 +21,6 @@ Anything else under `.claude/` is local-only. Do not rely on it in docs or tooli
 - **Spacing**: `tailwind-ban/no-raw-spacing` stays at **`warn`** on purpose. Use a primitive (`pad-card`, `pad-control`, `gutter-*`, `section-gap`) when the spacing names a repeated role or a grid gutter. Do **not** rewrite `flex … gap-*` into `stack-*`/`cluster-*`. Leave incidental spacing raw. A warning is not a build failure.
 - **Accessibility**: `eslint-plugin-jsx-a11y` runs every rule at **`error`** on every `**/*.tsx` in both workspaces, tests and e2e included; both configs take the block from the root `eslint.a11y.mjs`. If a rule cannot express a legitimate shape, widen its **options** for that file and keep `error` (example: `components/RatingDistributionHistogram.tsx`). Never downgrade a file.
 - **Tooltip or popover, never both.** Tooltip: opens on hover and keyboard focus (gate on `:focus-visible`), closes on pointer-leave, blur or Esc, never pinned by click. Popover: opens and closes on activation or Esc, carries `aria-expanded`. For both (WCAG 1.4.13): the Esc listener goes on `document`; the visual gap is padding *inside* the panel wrapper and the panel is a DOM descendant of the trigger, so the pointer can reach it. Use `hooks/useDocumentEscape` for the Esc listener and `lib/isKeyboardFocus` for the focus gate. Inside a clipping scroll box, make the panel `position: fixed` from the trigger's rect (`MflNew/SplitBar.tsx`). Examples: `RatingDistributionHistogram.tsx` and `SplitBar.tsx`, proven by `src/client/e2e/histogram.spec.ts` and `splitbar.spec.ts` (jsdom has no `:focus-visible` or layout).
-- **Comments**: default to none. Non-obvious WHY only. **Hard ceiling: 2 consecutive comment lines outside JSDoc.** JSDoc on exported APIs may be longer. Narrative goes in the PR or commit body. Scan the diff for 3+-line blocks before opening a PR.
 
 # BPDiscord
 
@@ -30,7 +31,7 @@ Full-stack TypeScript app for Letterboxd rating data: React 19 + Vite client, Ex
 ## Architecture
 
 - **Read path**: every client-facing endpoint is a DB query. No Letterboxd calls, no browser, no fallback scraping in a request.
-- **Write path**: scraping runs in a separate Python worker, **moviemaestro** (Railway, `WORKER_URL=https://moviemaestro-production.up.railway.app`). Puppeteer in a Vercel function was too fragile, so the Node tier only orchestrates. A change that spans both repos gets a separate review of each diff.
+- **Write path**: scraping runs in a separate Python worker, **moviemaestro** (Railway, `WORKER_URL=https://moviemaestro-production.up.railway.app`). Puppeteer in a Vercel function was too fragile, so the Node tier only orchestrates.
 - **Exception**: `/api/actor-graph` is cache-through to TMDB. It writes on a miss, only to TMDB-backed tables, bounded per request.
 
 Worker handoff (`controllers/jobHelpers.ts`):
@@ -151,104 +152,16 @@ Env templates: `src/server/.env.example`, `src/server/.env.smoke.example`, `src/
 - Local: `supabase start`, `supabase db reset`, `supabase migration new <name>`.
 - Production: a push to `main` touching `supabase/migrations/**` runs `.github/workflows/migrations.yml`: `plan` (`supabase migration list --remote`), then a manual-approval `migrate` (`supabase db push --remote --yes`) on the `production` environment. CLI v3 needs `--yes` without a TTY; the approval is the confirmation. The CLI version is **pinned**; bump it deliberately. **The `production` environment must have required reviewers**, or the gate silently does nothing. Secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`.
 
-## Git workflow — never commit to main
+## Workflow
 
-**Every change reaches `main` through a PR from a feature branch. No exceptions**, not for tiny or docs-only changes.
+The git workflow, PR rules, beads, shell and session completion are shared (tars `AGENTS.md`). Only what differs here:
 
-1. Branch first: `git checkout -b <topic>` (kebab-case, include the beads id, e.g. `feat/scrape-removal-bpdiscord-5rn`).
-2. Implement the issue, with tests, until the quality gates pass.
-3. **Self-review, every issue, no exceptions:** first a simplification pass (reuse, simplification, efficiency, altitude), then a correctness review of the whole diff. In Claude Code: `/simplify`, then `/code-review`. Fix what they find (a bug fix gets a test that fails first), skip false positives, and re-run the quality gates.
-4. Commit, `git push -u origin <branch>`, `gh pr create`, reference the beads issue. Say in the PR body what the self-review fixed and what it skipped.
-5. Committed on `main` by mistake? Before pushing: `git branch <topic>`, `git reset --hard origin/main`, push the branch.
-
-### Resolving PR conflicts
-
-**Never use GitHub's web editor.** Merge locally:
-
-```bash
-git checkout <branch>
-git merge origin/main   # resolve, commit
-git push
-```
-
-`.beads/issues.jsonl` is a `bd` export with unstable line order. A clean filter sorts it and a merge driver unions it by record id. The driver runs only locally, so GitHub may still show a conflict; merge locally. Never hand-resolve it (that duplicates records); if forced, take either side and run `bd export --all -o .beads/issues.jsonl`.
-
-One-time per clone. Git **silently skips** both when not configured:
-
-```bash
-git config merge.beads-jsonl.name "beads JSONL union merge"
-git config merge.beads-jsonl.driver "node scripts/merge-beads-jsonl.mjs %O %A %B"
-git config filter.beads-jsonl.clean "LC_ALL=C sort"
-git config filter.beads-jsonl.smudge cat
-```
-
-`LC_ALL=C` is required for one canonical order on every machine. If `git diff` on a freshly written export is not empty, check `git check-attr filter -- .beads/issues.jsonl`.
-
-### PR descriptions
-
-**About 200 words maximum.** Follow `.github/pull_request_template.md`.
-
-- Lead with what changed and why. Tables for anything enumerable.
-- Include only what the diff cannot say: deviations, questionable decisions, findings.
-- No process narration, no restating the diff. Long reasoning goes in the commit body.
-- Self-contained: do not lean on other issues or PRs to explain. Cite one only for a real dependency (e.g. a PR that must merge first).
-
-### PR size
-
-**About 10 files or 400 added lines: stop and reconsider.** It is a prompt to think, not a hard rule. Check when planning (propose a split up front) and again when scope grows mid-branch. Split along seams that stand alone, e.g. an endpoint with tests first, the UI that calls it next.
-
-### Verify a push before reporting it
-
-A failed `git checkout main` can leave you branching from the wrong base.
-
-```bash
-git branch --show-current
-gh pr diff <n> --name-only
-```
-
-Files you did not touch mean a wrong base: rebase onto `main` and `git push --force-with-lease`.
-
-## Keep this file in sync
-
-Before opening a PR, check whether it changes anything stated here (stack versions, schema/FK/RLS, route topology, required env vars, conventions). If so, update AGENTS.md in the **same PR**.
-
-# Agent workflow
-
-Shell: `cp`/`mv`/`rm` may be aliased to `-i` and hang. Use `-f` (`cp -f`, `mv -f`, `rm -rf`). `ssh`/`scp` need `-o BatchMode=yes`, `apt-get` `-y`, `brew` `HOMEBREW_NO_AUTO_UPDATE=1`.
-
-## Working rules
-
+- PR template: `.github/pull_request_template.md`.
+- The beads merge driver lives in tars (`tars adopt` wires it per clone). `.beads/issues.jsonl` is the only file it applies to.
 - **Size to the site.** A few dozen members. Take the simple solution; add statistical or architectural machinery only on request.
-- **Prod data.** Count with `COUNT(*)` or an unbounded filter, never from a `LIMIT`ed "recent" query. Before a delete or bulk update, save the rows to a CSV outside the repo and report the counts before and after.
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:ca08a54f -->
 ## Beads Issue Tracker
 
-Use **bd (beads)** for ALL task tracking — not TodoWrite, TaskCreate or markdown TODOs. Run `bd prime` for the full command reference. Use `bd remember` for persistent knowledge, not MEMORY.md files.
-
-```bash
-bd ready                # available work
-bd show <id>
-bd update <id> --claim
-bd close <id>
-```
-
-## Session Completion
-
-Work is NOT complete until `git push` succeeds.
-
-1. File issues for remaining work.
-2. Run quality gates if code changed (tests, lint, build), and the self-review (Git workflow step 3).
-3. Update issue status.
-4. Push — mandatory:
-   ```bash
-   git pull --rebase
-   bd dolt push
-   git push
-   git status  # MUST show "up to date with origin"
-   ```
-5. Clear stashes, prune remote branches.
-6. Hand off context for the next session.
-
-Never stop before pushing, never say "ready to push when you are". If the push fails, resolve and retry.
+Rules for beads are in tars `AGENTS.md`. Run `bd prime` for the full command reference.
 <!-- END BEADS INTEGRATION -->
