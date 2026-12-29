@@ -57,4 +57,4 @@ This is also what keeps the smoke fixtures out of the way. `yarn setup:local` se
 
 ## 8. No new `act()` warnings
 
-A client test that triggers a save must await the refresh that follows it (`await waitFor(...)` on the refreshed state) before it ends. An unawaited state update logs a "not wrapped in act" warning. Compare the count against `main` with `yarn --cwd src/client test:lite 2>&1 | grep -c "not wrapped in act"`; a branch must not raise it.
+A client test must await every async state update it causes (a fetch on mount, the refresh after a save) with `findBy*` or `waitFor` before it ends. An unawaited update logs a "not wrapped in act" warning. Compare the count against `main` with `yarn --cwd src/client test:lite 2>&1 | grep -c "not wrapped in act"`; a branch must not raise it.
