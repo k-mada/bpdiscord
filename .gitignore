@@ -120,6 +120,9 @@ settings.local.json
 .claude/*
 !.claude/security.md
 !.claude/unit-tests.md
+!.claude/wrapped.md
+!.claude/tmdb-enrichment.md
+!.claude/mflv.md
 
 
 supabase/.temp/
