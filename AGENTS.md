@@ -208,6 +208,8 @@ gh pr diff <n> --name-only
 
 Files you did not touch mean a wrong base: rebase onto `main` and `git push --force-with-lease`.
 
+Then report the PR URL. If a hook or review blocks the push, say so: the work is not done.
+
 ## Keep this file in sync
 
 Before opening a PR, check whether it changes anything stated here (stack versions, schema/FK/RLS, route topology, required env vars, conventions). If so, update AGENTS.md in the **same PR**.
@@ -215,6 +217,14 @@ Before opening a PR, check whether it changes anything stated here (stack versio
 # Agent workflow
 
 Shell: `cp`/`mv`/`rm` may be aliased to `-i` and hang. Use `-f` (`cp -f`, `mv -f`, `rm -rf`). `ssh`/`scp` need `-o BatchMode=yes`, `apt-get` `-y`, `brew` `HOMEBREW_NO_AUTO_UPDATE=1`.
+
+## Working rules
+
+- **Measure before you recommend.** Record a baseline first (timings, bundle sizes, query plans), then benchmark each change against it. Recommend only what the numbers support, and say so when a measurement overturns a plan.
+- **Size to the site.** About 38 members. Take the simple solution; add statistical or architectural machinery only on request.
+- **Prod data.** Count with `COUNT(*)` or an unbounded filter, never from a `LIMIT`ed "recent" query. Before a delete, save the rows to a CSV outside the repo and report the counts before and after.
+- **Processes.** Stop only what you started, by PID. Before starting a dev server, check whether one already holds the port.
+- **Two repos.** A change that spans bpdiscord and moviemaestro gets a separate review of each repo's diff.
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:ca08a54f -->
 ## Beads Issue Tracker
