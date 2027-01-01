@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 import Header from "./Header";
-import { documentTitleForPath, titleForPath } from "./routeTitles";
+import { documentTitleForPath, routePatternForPath, titleForPath } from "./routeTitles";
 
 const MAIN_ID = "main-content";
 
@@ -33,6 +34,7 @@ const MainLayout = () => {
       <div aria-live="polite" className="sr-only">
         {announcement}
       </div>
+      {import.meta.env.PROD && <SpeedInsights route={routePatternForPath(pathname)} />}
     </div>
   );
 };
