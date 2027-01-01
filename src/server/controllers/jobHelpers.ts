@@ -17,7 +17,7 @@
  * typed public API.
  */
 
-import { and, eq, sql } from "drizzle-orm";
+import { type SQL, and, eq, lt, sql } from "drizzle-orm";
 
 import { db } from "../db";
 import { mflvJobs, refreshJobs, userScrapeJobs } from "../db/schema";
@@ -46,6 +46,20 @@ const CONFLICT_FILTER_COLUMNS: Record<JobTable, readonly string[]> = {
   mflv_jobs: ["kind"],
 };
 
+/**
+ * A running row whose `updated_at` is older than this is treated as a dead
+ * worker: the process that owned the job exited without a terminal write.
+ * The worker writes on every item; the slowest normal item (one large
+ * profile's user scrape, plus block retries) stays under ~6 minutes.
+ */
+export const STALE_RUNNING_MS: Record<JobTable, number> = {
+  refresh_jobs: 15 * 60 * 1000,
+  user_scrape_jobs: 15 * 60 * 1000,
+  mflv_jobs: 30 * 60 * 1000,
+};
+
+export const STALE_JOB_MESSAGE = "stale: worker stopped reporting";
+
 export type InsertResult =
   | { ok: true; jobId: string }
   | { ok: false; conflictWithJobId: string };
@@ -64,11 +78,26 @@ const WORKER_FETCH_TIMEOUT_MS = 10_000;
  * violation (23505), returns the existing running row's id instead so the
  * caller can surface it as a 409 with a resumable job_id.
  *
+ * A stale holder (see STALE_RUNNING_MS) is failed; the insert is then retried once.
+ *
  * `fields` is merged with `{status: 'running'}` and inserted. For
  * user_scrape_jobs it MUST include `lbusername`; for refresh_jobs it
  * doesn't need to.
  */
 export async function insertRunningJob(
+  table: JobTable,
+  fields: Record<string, unknown>,
+): Promise<InsertResult> {
+  const result = await tryInsertRunningJob(table, fields);
+  if (result.ok) return result;
+  if (await failIfStale(table, result.conflictWithJobId)) {
+    console.warn(`insertRunningJob: failed stale running ${table} row ${result.conflictWithJobId}`);
+  }
+  // Retry even when this call failed nothing: a concurrent start may have failed the holder.
+  return tryInsertRunningJob(table, fields);
+}
+
+async function tryInsertRunningJob(
   table: JobTable,
   fields: Record<string, unknown>,
 ): Promise<InsertResult> {
@@ -110,6 +139,7 @@ export async function insertRunningJob(
  * Read a job. Optional `startedBy` enforces own-only access — pass
  * req.user.id so callers respect per-user scope. A row that exists but
  * belongs to another user is returned as null (don't leak existence).
+ * A stale running row is failed first, so a poller sees a terminal status.
  */
 export async function getJob(
   table: JobTable,
@@ -121,8 +151,19 @@ export async function getJob(
   const where = startedBy !== undefined
     ? and(eq(t.id, jobId), eq(t.startedBy, startedBy))
     : eq(t.id, jobId);
-  const rows = await db.select().from(t).where(where).limit(1);
-  return rows[0] ?? null;
+  const [row] = await db.select().from(t).where(where).limit(1);
+  if (!row) return null;
+  if (row.status !== "running" || row.updatedAt >= staleCutoff(table)) return row;
+  return (await failIfStale(table, jobId)) ?? row;
+}
+
+const staleCutoff = (table: JobTable) => new Date(Date.now() - STALE_RUNNING_MS[table]);
+
+/** Fail the row if it is still running and past the stale threshold; returns the failed row. */
+async function failIfStale(table: JobTable, jobId: string) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const t = TABLE_BY_NAME[table] as any;
+  return failRunningJob(table, jobId, STALE_JOB_MESSAGE, lt(t.updatedAt, staleCutoff(table)));
 }
 
 /**
@@ -167,6 +208,15 @@ export async function markJobFailed(
   jobId: string,
   message: string,
 ): Promise<void> {
+  await failRunningJob(table, jobId, message);
+}
+
+async function failRunningJob(
+  table: JobTable,
+  jobId: string,
+  message: string,
+  extraCondition?: SQL,
+) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const t = TABLE_BY_NAME[table] as any;
   const errorEntry = {
@@ -175,7 +225,7 @@ export async function markJobFailed(
     error: message,
     at: new Date().toISOString(),
   };
-  await db
+  const [failed] = await db
     .update(t)
     .set({
       status: "failed",
@@ -183,7 +233,9 @@ export async function markJobFailed(
       updatedAt: new Date(),
       errors: sql`COALESCE(${t.errors}, '[]'::jsonb) || ${JSON.stringify([errorEntry])}::jsonb`,
     })
-    .where(and(eq(t.id, jobId), eq(t.status, "running")));
+    .where(and(eq(t.id, jobId), eq(t.status, "running"), extraCondition))
+    .returning();
+  return failed ?? null;
 }
 
 /**

@@ -3,8 +3,8 @@ import { eq } from "drizzle-orm";
 
 import { db } from "../db";
 import { mflvJobs } from "../db/schema";
+import { STALE_RUNNING_MS } from "../controllers/jobHelpers";
 import {
-  MFLV_STALE_RUNNING_MS,
   cancelMflvJob,
   dbLatestMflvJobs,
   getMflvJob,
@@ -131,7 +131,7 @@ describe("mflNewJobsController", () => {
     });
 
     it("fails a stale running row and starts a new job", async () => {
-      expect(MFLV_STALE_RUNNING_MS).toBe(30 * 60_000);
+      expect(STALE_RUNNING_MS.mflv_jobs).toBe(30 * 60_000);
       const [stale] = await db
         .insert(mflvJobs)
         .values({
