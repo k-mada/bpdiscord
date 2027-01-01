@@ -6,7 +6,9 @@ import {
   dbGetAllUsernames,
   dbGetFilmsByUser,
   dbGetUserWatchedCount,
+  dbGetDiaryYearLogs,
 } from "./dataController";
+import { projectDiaryPace } from "../lib/diaryPace";
 
 export async function getFilmRatings(
   req: Request,
@@ -285,4 +287,27 @@ export async function getFilmsByUser(
       }`,
     });
   }
+}
+
+export async function getUserDiaryPace(
+  req: Request,
+  res: Response
+): Promise<void> {
+  const username = normalizeLbusername(req.params.username);
+  if (!username) {
+    res.status(400).json({ success: false, error: "Username is required" });
+    return;
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const result = await dbGetDiaryYearLogs(username, today);
+  if (!result.success) {
+    res.status(500).json({ success: false, error: "Failed to load diary pace" });
+    return;
+  }
+
+  const pace = result.data
+    ? projectDiaryPace({ year: Number(today.slice(0, 4)), ...result.data })
+    : null;
+  res.json({ success: true, data: pace });
 }

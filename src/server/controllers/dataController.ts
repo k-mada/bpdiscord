@@ -119,6 +119,42 @@ export async function dbGetUserWatchedCount(username: string): Promise<{
   });
 }
 
+/**
+ * A member's diary viewings this year, rewatches included, from Jan 1 through
+ * the day before their last complete sync (capped at `today`). Null without a
+ * complete sync for `today`'s year.
+ */
+export async function dbGetDiaryYearLogs(
+  username: string,
+  today: string
+): Promise<{
+  success: boolean;
+  data?: { asOf: string; logged: number } | null;
+  error?: string;
+}> {
+  return dbOperation(async () => {
+    const [row] = await db.execute<{ as_of: string; logged: number }>(sql`
+      WITH w AS (
+        SELECT s.lbusername,
+               make_date(s.year, 1, 1) AS y0,
+               least((s.scraped_at AT TIME ZONE 'UTC')::date - 1, ${today}::date) AS as_of
+        FROM user_diary_syncs s
+        WHERE s.lbusername = ${username}
+          AND s.year = extract(year FROM ${today}::date)::int
+          AND s.status = 'complete'
+      )
+      SELECT w.as_of::text AS as_of,
+             (SELECT count(*)::int
+              FROM user_diary_entries d
+              WHERE d.lbusername = w.lbusername
+                AND d.watched_on BETWEEN w.y0 AND w.as_of) AS logged
+      FROM w
+    `);
+
+    return row ? { asOf: row.as_of, logged: row.logged } : null;
+  });
+}
+
 export async function dbGetLBFilms(): Promise<{
   success: boolean;
   data?: Array<{ title: string | null; film_slug: string }>;
