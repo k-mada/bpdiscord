@@ -420,6 +420,14 @@ export interface CompatibilityExtreme {
   mad: number;
 }
 
+// GET /api/film-users/:username/diary-pace — null data while gated.
+export interface DiaryPace {
+  year: number;
+  asOf: string;
+  logged: number;
+  projected: number;
+}
+
 export interface CompatibilityExtremesData {
   mostCompatible: CompatibilityExtreme[];
   leastCompatible: CompatibilityExtreme[];

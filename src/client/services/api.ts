@@ -36,6 +36,7 @@ import {
   ProfileMutationResponse,
   ProfileUpdateRequest,
   CompatibilityExtremesData,
+  DiaryPace,
   CurrentUser,
   MoviesInCommonData,
   HaterRanking,
@@ -164,6 +165,16 @@ class ApiService {
   ): Promise<ApiResponse<CompatibilityExtremesData>> {
     return this.request<CompatibilityExtremesData>(
       `/comparison/extremes/${encodeURIComponent(username)}`,
+      signal ? { signal } : {},
+    );
+  }
+
+  async getDiaryPace(
+    username: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<DiaryPace | null>> {
+    return this.request<DiaryPace | null>(
+      `/film-users/${encodeURIComponent(username)}/diary-pace`,
       signal ? { signal } : {},
     );
   }
