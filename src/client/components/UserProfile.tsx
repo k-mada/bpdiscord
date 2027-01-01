@@ -6,6 +6,7 @@ import type { FilmUserComplete } from "../types";
 import RatingDistributionHistogram from "./RatingDistributionHistogram";
 import CompatibilityExtremes from "./CompatibilityExtremes";
 import CompareWithUser from "./CompareWithUser";
+import DiaryPaceCard from "./DiaryPaceCard";
 import NotFound from "./NotFound";
 
 const UserProfile = () => {
@@ -111,6 +112,7 @@ const UserProfile = () => {
           baseDisplayName={profile.displayName ?? undefined}
         />
         <CompatibilityExtremes username={profile.username} />
+        <DiaryPaceCard username={profile.username} />
       </div>
     </div>
   );
