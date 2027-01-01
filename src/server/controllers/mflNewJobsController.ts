@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { desc, eq } from "drizzle-orm";
+import { desc } from "drizzle-orm";
 
 import type { MflvJobKind } from "../../shared/types";
 import { db } from "../db";
@@ -26,11 +26,6 @@ const WORKER_PATHS: Record<MflvJobKind, WorkerEndpoint> = {
 
 export const MFLV_JOB_KINDS = Object.keys(WORKER_PATHS) as MflvJobKind[];
 
-/** A running row whose `updated_at` is older than this is treated as a dead worker. */
-export const MFLV_STALE_RUNNING_MS = 30 * 60 * 1000;
-
-export const STALE_JOB_MESSAGE = "stale: worker stopped reporting";
-
 export const isMflvJobKind = (value: string): value is MflvJobKind =>
   (MFLV_JOB_KINDS as readonly string[]).includes(value);
 
@@ -47,11 +42,7 @@ export async function startMflvJob(
 
   let insertResult: InsertResult;
   try {
-    const fields = { kind, trigger, startedBy };
-    insertResult = await insertRunningJob("mflv_jobs", fields);
-    if (!insertResult.ok && (await failIfStale(insertResult.conflictWithJobId))) {
-      insertResult = await insertRunningJob("mflv_jobs", fields);
-    }
+    insertResult = await insertRunningJob("mflv_jobs", { kind, trigger, startedBy });
   } catch (e) {
     console.error("startMflvJob: insert failed", e);
     return { status: 500, body: { error: `Failed to create ${kind} job` } };
@@ -85,17 +76,6 @@ export async function startMflvJob(
   }
 
   return { status: 202, body: { data: { job_id: jobId } } };
-}
-
-async function failIfStale(jobId: string): Promise<boolean> {
-  const [row] = await db
-    .select({ updatedAt: mflvJobs.updatedAt })
-    .from(mflvJobs)
-    .where(eq(mflvJobs.id, jobId));
-  if (!row || Date.now() - row.updatedAt.getTime() <= MFLV_STALE_RUNNING_MS) return false;
-  console.warn(`startMflvJob: failing stale running job ${jobId}`);
-  await markJobFailed("mflv_jobs", jobId, STALE_JOB_MESSAGE);
-  return true;
 }
 
 export async function dbLatestMflvJobs(): Promise<Record<MflvJobKind, MflvJobRow | null>> {

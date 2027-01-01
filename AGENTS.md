@@ -42,6 +42,7 @@ Worker handoff (`controllers/jobHelpers.ts`):
 2. POST `{job_id, …}` to the worker with `Authorization: Bearer ${WORKER_SHARED_SECRET}` (10s timeout). Return `202 {job_id}`; the client polls the job row every 2s until `completed`/`failed`/`cancelled`.
 3. The worker writes `Users`/`UserRatings`/`UserFilms`/`Films` with the service-role key and updates the job row.
 4. **If the handoff fails, roll the row to `failed`** so the unique index releases and the next trigger works.
+5. A worker that exits mid-job (redeploy, OOM, `uvicorn --reload`) writes no terminal status. A `running` row idle past `STALE_RUNNING_MS` is failed on the next start (which then retries once) or poll. The threshold must stay above the worker's longest gap between writes: one item, the largest profile's user scrape plus block retries.
 
 ## Database — the traps
 
@@ -100,7 +101,7 @@ Routes: `src/server/routes/`, mounted in `src/server/server.ts`.
   - Every read uses the latest **complete** snapshot. `/standings` `movement` compares with the newest earlier snapshot whose league `(player, score)` rows differ, so a feed change outside the league does not reset it.
   - The box-office split (`controllers/mflvBoxOffice.ts`) is derived per request and stays null until box office (a BOM fact or an override) reaches the cutoff. An override always scores, even for a pre-season film. Rows carry both the official and the current numbers; the page's "As of / Including this week" control only picks one, and hides rank change in the current view.
   - `/admin/unmapped-titles` and `/admin/box-office-flags` list what to fix in Studio (`vulture_title`, `bom_title` or an override); `/mfl-new/admin` shows them beside the job controls. Pre-season films never match BOM.
-  - `/admin/jobs`: start is 409 on a running job of the same kind, but a row idle over `MFLV_STALE_RUNNING_MS` is marked failed and the start retried once. Read and cancel are not owner-scoped, so an admin can clear a stuck scheduled job.
+  - `/admin/jobs`: start is 409 on a running job of the same kind, but a stale row is failed and the start retried once (Worker handoff step 5; 30 min for `mflv_jobs`). Read and cancel are not owner-scoped, so an admin can clear a stuck scheduled job.
   - `/internal/schedule/*`: no JWT; `verifyCronSecret` checks `Bearer ${CRON_SECRET}` timing-safe, 401 if unset. A job already running answers **200** `skipped` so the schedule run does not show as failed. Vercel Schedules (`vercel.json` `schedules`, not `crons`) call them; `box-office` runs at 16:00 UTC, after BOM posts the previous day. **`CRON_SECRET` is required in production**: ≥ 16 chars, no trailing newline, live only after a redeploy. Vercel does not verify the path, so the middleware is the only gate.
 
 ## Link-preview embeds
