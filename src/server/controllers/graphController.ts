@@ -244,7 +244,7 @@ type FilmRow = typeof agFilms.$inferSelect;
 // Concurrent requests for the same id await one in-flight TMDB call. Only
 // per-instance; cross-instance races fall through to ON CONFLICT DO UPDATE.
 const inflightActor = new Map<number, Promise<ActorRow | null>>();
-const inflightMovie = new Map<string, Promise<MovieWithCast | null>>();
+const inflightMovie = new Map<number, Promise<MovieWithCast | null>>();
 
 function coalesce<K, V>(
   map: Map<K, Promise<V>>,
@@ -412,44 +412,55 @@ type MovieWithCast = FilmRow & {
  * unless `fallbackToCache` is false, which batch callers set so they can
  * retry and count the failure.
  */
-export function ensureMovieWithCast(
+export async function ensureMovieWithCast(
   tmdbId: number,
   { fallbackToCache = true }: { fallbackToCache?: boolean } = {},
 ): Promise<MovieWithCast | null> {
-  return coalesce(inflightMovie, `${tmdbId}:${fallbackToCache}`, () =>
-    ensureMovieWithCastImpl(tmdbId, fallbackToCache),
-  );
+  try {
+    return await coalesce(inflightMovie, tmdbId, () => ensureMovieWithCastImpl(tmdbId));
+  } catch (err) {
+    if (!(err instanceof DetailsRefetchFailed)) throw err;
+    // A details upgrade is optional: keep serving the cast already stored.
+    if (!fallbackToCache) throw err.tmdbError;
+    console.warn(`TMDB details refetch failed for movie ${tmdbId}; serving cache`);
+    return movieFromCache(err.cached);
+  }
 }
 
-async function ensureMovieWithCastImpl(
-  tmdbId: number,
-  fallbackToCache: boolean,
-): Promise<MovieWithCast | null> {
+/** The TMDB fetch failed for a film whose cast is already stored. */
+class DetailsRefetchFailed extends Error {
+  constructor(
+    readonly tmdbError: unknown,
+    readonly cached: FilmRow,
+  ) {
+    super("TMDB details refetch failed");
+  }
+}
+
+async function movieFromCache(film: FilmRow): Promise<MovieWithCast> {
+  const cast = await db
+    .select({
+      tmdbId: agActors.tmdbId,
+      name: agActors.name,
+      profilePath: agActors.profilePath,
+      character: agActedIn.character,
+      billingOrder: agActedIn.billingOrder,
+    })
+    .from(agActedIn)
+    .innerJoin(agActors, eq(agActors.tmdbId, agActedIn.actorTmdbId))
+    .where(eq(agActedIn.movieTmdbId, film.tmdbId))
+    .orderBy(sql`${agActedIn.billingOrder} ASC NULLS LAST`);
+  return { ...film, cast };
+}
+
+async function ensureMovieWithCastImpl(tmdbId: number): Promise<MovieWithCast | null> {
   const [cached] = await db
     .select()
     .from(agFilms)
     .where(eq(agFilms.tmdbId, tmdbId))
     .limit(1);
 
-  // Inline join rather than dbGetMovieWithCast — the film row is already in
-  // `cached`, so that path would re-SELECT it.
-  const fromCache = async (film: FilmRow): Promise<MovieWithCast> => {
-    const cast = await db
-      .select({
-        tmdbId: agActors.tmdbId,
-        name: agActors.name,
-        profilePath: agActors.profilePath,
-        character: agActedIn.character,
-        billingOrder: agActedIn.billingOrder,
-      })
-      .from(agActedIn)
-      .innerJoin(agActors, eq(agActors.tmdbId, agActedIn.actorTmdbId))
-      .where(eq(agActedIn.movieTmdbId, tmdbId))
-      .orderBy(sql`${agActedIn.billingOrder} ASC NULLS LAST`);
-    return { ...film, cast };
-  };
-
-  if (cached?.castFullyFetched && cached.detailsFetched) return fromCache(cached);
+  if (cached?.castFullyFetched && cached.detailsFetched) return movieFromCache(cached);
 
   let movie: TmdbMovieResponse;
   try {
@@ -457,10 +468,8 @@ async function ensureMovieWithCastImpl(
       append_to_response: "credits",
     });
   } catch (err) {
-    // A details upgrade is optional: keep serving the cast already stored.
-    if (!fallbackToCache || !cached?.castFullyFetched) throw err;
-    console.warn(`TMDB details refetch failed for movie ${tmdbId}; serving cache`);
-    return fromCache(cached);
+    if (cached?.castFullyFetched) throw new DetailsRefetchFailed(err, cached);
+    throw err;
   }
 
   const rawCast = movie.credits?.cast ?? [];

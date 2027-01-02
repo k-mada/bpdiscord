@@ -223,6 +223,22 @@ describe("film enrichment", () => {
       await expect(ensureMovieWithCast(FILM, { fallbackToCache: false })).rejects.toThrow("TMDB down");
     });
 
+    it("shares one TMDB call between concurrent callers that differ only in the cache fallback", async () => {
+      await db.insert(agFilms).values({ tmdbId: FILM, title: "Old", castFullyFetched: true });
+      tmdbGet.mockRejectedValueOnce(new Error("TMDB down"));
+      const consoleSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+      const [lenient, strict] = await Promise.allSettled([
+        ensureMovieWithCast(FILM),
+        ensureMovieWithCast(FILM, { fallbackToCache: false }),
+      ]);
+
+      expect(tmdbGet).toHaveBeenCalledTimes(1);
+      expect(lenient).toMatchObject({ status: "fulfilled", value: { title: "Old" } });
+      expect(strict).toMatchObject({ status: "rejected", reason: { message: "TMDB down" } });
+      consoleSpy.mockRestore();
+    });
+
     it("still throws when TMDB fails for a film with no cached cast", async () => {
       tmdbGet.mockRejectedValueOnce(new Error("TMDB down"));
       await expect(ensureMovieWithCast(FILM)).rejects.toThrow("TMDB down");

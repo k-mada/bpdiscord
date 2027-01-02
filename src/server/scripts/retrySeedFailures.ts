@@ -1,19 +1,16 @@
 import "dotenv/config";
 import * as fs from "fs";
-import { ensureMovieWithCast, setTmdbTimeout } from "../controllers/graphController";
+import { ensureMovieWithCast } from "../controllers/graphController";
 import { describeError } from "../db/utils";
+import { withTmdbRetry } from "../lib/tmdbBatch";
+import { confirm, getDbHost, onInterrupt, parsePosInt, runBatchScript, runTracked } from "./lib/batch";
 import {
-  BATCH_TMDB_TIMEOUT_MS,
   FAILURES_PATH,
   FailureRecord,
   FilmFailureRecord,
-  LiveRenderer,
-  confirm,
-  getDbHost,
-  parsePosInt,
-  runWithConcurrency,
+  actorFailure,
+  describeActor,
   seedOneActor,
-  withTmdbRetry,
   writeOrDeleteFailures,
 } from "./seedActorGraph";
 
@@ -128,7 +125,6 @@ const state = {
   // finalize, so the end-of-run summary is a single list.
   permanentActorsSeen: [] as FailureRecord[],
   permanentFilmsSeen: [] as FilmFailureRecord[],
-  activeRenderer: null as LiveRenderer | null,
 };
 
 // Entries that hit MAX_ATTEMPTS here are pushed to state.permanent*Seen so
@@ -205,41 +201,27 @@ async function retryActorFailures(concurrency: number): Promise<void> {
   console.log(
     `\nPhase 1: retrying ${state.originalActorFailures.length} actor failure(s)...`,
   );
-  const renderer = new LiveRenderer({
-    successLabel: "Actors recovered",
-    remainingLabel: "Actors remaining",
-    failureLabel: "Still failing",
-  });
-  state.activeRenderer = renderer;
-  renderer.start(state.originalActorFailures.length);
-
-  await runWithConcurrency(
+  await runTracked(
     state.originalActorFailures.map((f) => ({
       tmdbId: f.tmdbId,
       name: f.name,
       priorAttempts: f.attempts,
     })),
-    concurrency,
-    async (actor) => {
-      // Local buffer because a length-based "did this push?" check against the
-      // shared array would race with concurrent workers.
-      const localActorFailures: FailureRecord[] = [];
-      await seedOneActor(
-        actor,
-        renderer,
-        localActorFailures,
-        state.newFilmFailuresAcc,
-      );
-      if (localActorFailures.length === 0) {
+    {
+      concurrency,
+      labels: {
+        successLabel: "Actors recovered",
+        remainingLabel: "Actors remaining",
+        failureLabel: "Still failing",
+      },
+      describe: describeActor,
+      run: async (actor) => {
+        await seedOneActor(actor.tmdbId, state.newFilmFailuresAcc);
         state.resolvedActorIds.add(actor.tmdbId);
-      } else {
-        state.stillFailingActorsAcc.push(...localActorFailures);
-      }
+      },
+      onError: (actor, err) => state.stillFailingActorsAcc.push(actorFailure(actor, err)),
     },
   );
-
-  renderer.stop();
-  state.activeRenderer = null;
 }
 
 async function retryFilmFailures(concurrency: number): Promise<void> {
@@ -251,43 +233,30 @@ async function retryFilmFailures(concurrency: number): Promise<void> {
   if (toRetry.length === 0) return;
 
   console.log(`\nPhase 2: retrying ${toRetry.length} film failure(s)...`);
-  const renderer = new LiveRenderer({
-    successLabel: "Films recovered",
-    remainingLabel: "Films remaining",
-    failureLabel: "Still failing",
-  });
-  state.activeRenderer = renderer;
-  renderer.start(toRetry.length);
-
-  await runWithConcurrency(toRetry, concurrency, async (film) => {
-    renderer.setCurrentLabel(`Hydrating film ${film.filmId}`);
-    try {
+  await runTracked(toRetry, {
+    concurrency,
+    labels: {
+      successLabel: "Films recovered",
+      remainingLabel: "Films remaining",
+      failureLabel: "Still failing",
+    },
+    describe: (film) => `Hydrating film ${film.filmId}`,
+    run: async (film) => {
       await withTmdbRetry(() => ensureMovieWithCast(film.filmId, { fallbackToCache: false }));
       state.resolvedFilmIds.add(film.filmId);
-      renderer.recordSuccess();
-    } catch (err) {
+    },
+    onError: (film, err) =>
       state.stillFailingFilmsAcc.push({
         filmId: film.filmId,
         fromActorId: film.fromActorId,
         error: describeError(err),
         attempts: film.attempts + 1,
-      });
-      renderer.recordFailure();
-    }
+      }),
   });
-
-  renderer.stop();
-  state.activeRenderer = null;
 }
 
 async function main(): Promise<void> {
-  if (!process.env.TMDB_READ_API_TOKEN) {
-    console.error("TMDB_READ_API_TOKEN is required");
-    process.exit(1);
-  }
-
   const args = parseArgs(process.argv.slice(2));
-  setTmdbTimeout(BATCH_TMDB_TIMEOUT_MS);
 
   console.log(`Target DB: ${getDbHost()}`);
 
@@ -340,15 +309,11 @@ async function main(): Promise<void> {
     process.exit(0);
   }
 
-  const shutdown = (): void => {
-    if (state.activeRenderer) state.activeRenderer.stop();
+  onInterrupt(() => {
     const { retriableActors, retriableFilms } = finalize();
     logAllPermanent();
     writeOrDeleteFailures(retriableActors, retriableFilms);
-    process.exit(130);
-  };
-  process.on("SIGINT", shutdown);
-  process.on("SIGTERM", shutdown);
+  });
 
   await retryActorFailures(args.concurrency);
   await retryFilmFailures(args.concurrency);
@@ -377,16 +342,4 @@ async function main(): Promise<void> {
   process.exit(0);
 }
 
-if (require.main === module) {
-  main().catch((err) => {
-    // Message + stack only — printing the error object expands
-    // err.config.headers via util.inspect and leaks the TMDB Bearer token.
-    if (err instanceof Error) {
-      console.error("Fatal:", err.message);
-      if (err.stack) console.error(err.stack);
-    } else {
-      console.error("Fatal:", String(err));
-    }
-    process.exit(1);
-  });
-}
+if (require.main === module) runBatchScript(main);

@@ -4,7 +4,7 @@ import path from "node:path";
 import { sql } from "drizzle-orm";
 
 import { db } from "../db";
-import { fetchPersonProfilePath, setTmdbTimeout } from "../controllers/graphController";
+import { fetchPersonProfilePath } from "../controllers/graphController";
 import { WRAPPED_RULES, WRAPPED_VERSION, assertWrapped, type Wrapped, type WrappedRules } from "../../shared/wrapped";
 import type { Tx } from "../wrapped/base";
 import * as activity from "../wrapped/activity";
@@ -12,7 +12,8 @@ import * as breadth from "../wrapped/breadth";
 import * as rankings from "../wrapped/rankings";
 import { findEdition } from "../wrapped/edition";
 import { wrappedPaths, writeWrappedFiles } from "./renderWrapped";
-import { BATCH_TMDB_TIMEOUT_MS, confirm, getDbHost, parsePosInt, withTmdbRetry } from "./seedActorGraph";
+import { withTmdbRetry } from "../lib/tmdbBatch";
+import { confirm, getDbHost, parsePosInt, runBatchScript } from "./lib/batch";
 
 interface Args {
   year: number;
@@ -130,7 +131,6 @@ async function main(): Promise<void> {
   if (!args.yes && !(await confirm("Generate Wrapped from this database? [y/N] "))) process.exit(1);
 
   const raw = await readOnly((tx) => buildWrapped(tx, args.year));
-  setTmdbTimeout(BATCH_TMDB_TIMEOUT_MS);
   const wrapped: Wrapped = { ...raw, directors: await fillDirectorFaces(raw.directors, tmdbProfile) };
   assertWrapped(wrapped);
   // The page renders before anything is written, so a render error leaves both files as they were.
@@ -142,10 +142,4 @@ async function main(): Promise<void> {
   process.exit(0);
 }
 
-if (require.main === module) {
-  main().catch((err) => {
-    // Message only: util.inspect of an AxiosError prints the Bearer token.
-    console.error("Fatal:", err instanceof Error ? err.message : String(err));
-    process.exit(1);
-  });
-}
+if (require.main === module) runBatchScript(main);
