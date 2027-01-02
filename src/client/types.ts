@@ -302,7 +302,7 @@ export interface RefreshJobProgress {
   tmdb_enrich?: {
     step: "details" | "dates" | "done" | "skipped" | null;
     year?: number | null;
-    remaining?: number;
+    remaining?: number | null;
     processed?: number;
     not_on_tmdb?: number;
     failed?: number;

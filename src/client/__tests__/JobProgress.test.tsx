@@ -331,3 +331,79 @@ describe("JobProgress phases", () => {
     expect(screen.getByText("Skipped: the worker has no BPDISCORD_URL")).toBeInTheDocument();
   });
 });
+
+describe("JobProgress live status", () => {
+  const rowOf = (label: string) => screen.getByText(label).closest("li") as HTMLElement;
+  const headingOf = (label: string) => screen.getByText(label).closest("h3") as HTMLElement;
+
+  it("marks the phase a failed job stopped in, and later phases as not run", () => {
+    render(
+      <JobProgress
+        phases={REFRESH_PHASES}
+        job={makeJob({
+          status: "failed",
+          phase: null,
+          progress: {
+            user_scrape: { processed: 55, total: 55 },
+            diary_sync: { processed: 12, total: 94 },
+          },
+        })}
+      />,
+    );
+    expect(headingOf("User film scrape")).toHaveTextContent("completed");
+    expect(headingOf("Diary sync")).toHaveTextContent("failed");
+    expect(rowOf("Diary sync")).toHaveTextContent("Stopped here");
+    expect(rowOf("Find missing films")).toHaveTextContent("Not run");
+  });
+
+  it("marks the phase a cancelled job stopped in as cancelled", () => {
+    render(
+      <JobProgress
+        phases={REFRESH_PHASES}
+        job={makeJob({ status: "cancelled", phase: null, progress: { user_scrape: { processed: 3, total: 55 } } })}
+      />,
+    );
+    expect(headingOf("User film scrape")).toHaveTextContent("cancelled");
+  });
+
+  it("shows TMDB's year as starting before its first batch returns", () => {
+    render(
+      <JobProgress
+        phases={REFRESH_PHASES}
+        job={makeJob({
+          status: "running",
+          phase: "tmdb_enrich",
+          progress: { tmdb_enrich: { year: 2026, step: null, remaining: null, processed: 0, not_on_tmdb: 0, failed: 0 } },
+        })}
+      />,
+    );
+    expect(screen.getByText("2026: starting")).toBeInTheDocument();
+  });
+
+  describe("last update", () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    const running = (updatedAt: string) =>
+      makeJob({ status: "running", finishedAt: null, phase: "user_scrape", updatedAt, progress: {} });
+
+    it("shows how long ago the worker last wrote, while running", () => {
+      vi.setSystemTime(new Date("2026-06-25T00:00:40Z"));
+      render(<JobProgress phases={REFRESH_PHASES} job={running("2026-06-25T00:00:30Z")} />);
+      expect(screen.getByText("10s ago")).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("warns when the worker has been quiet for over two minutes", () => {
+      vi.setSystemTime(new Date("2026-06-25T00:03:30Z"));
+      render(<JobProgress phases={REFRESH_PHASES} job={running("2026-06-25T00:00:30Z")} />);
+      expect(screen.getByText("3m ago")).toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent(/no update from the worker for 3m/i);
+    });
+
+    it("hides the last update once the job ends", () => {
+      render(<JobProgress phases={REFRESH_PHASES} job={makeJob({ status: "completed" })} />);
+      expect(screen.queryByText("Last update")).not.toBeInTheDocument();
+    });
+  });
+});

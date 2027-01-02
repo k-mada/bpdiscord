@@ -27,7 +27,10 @@ export const USER_SCRAPE_PHASES: PhaseList = REFRESH_PHASES.filter((p) =>
 
 const count = (n: number | undefined) => (n ?? 0).toLocaleString();
 
-type PhaseRowStatus = "pending" | "running" | "done";
+type PhaseRowStatus = "pending" | "running" | "done" | "failed" | "cancelled" | "not_run";
+
+// The worker may be mid-item (a long scrape or TMDB batch) this long without writing.
+const QUIET_WARNING_MS = 2 * 60 * 1000;
 
 function formatDuration(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -36,6 +39,21 @@ function formatDuration(ms: number): string {
   const s = total % 60;
   const pad = (n: number) => String(n).padStart(2, "0");
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+}
+
+function useNow(active: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [active]);
+  return now;
+}
+
+function formatAgo(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return s < 60 ? `${s}s ago` : `${Math.floor(s / 60)}m ago`;
 }
 
 // Own component so the 1s tick re-renders only this node, not the sibling log
@@ -47,13 +65,7 @@ export function Elapsed({
 }) {
   const start = new Date(job.startedAt).getTime();
   const running = job.status === "running";
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [running]);
+  const now = useNow(running);
 
   const end = running
     ? now
@@ -97,15 +109,46 @@ function ProgressBar({
   );
 }
 
+/** When the worker last wrote the row, and a warning once it has been quiet too long. */
+function LastUpdate({ updatedAt }: { updatedAt: string }) {
+  const quietMs = useNow(true) - new Date(updatedAt).getTime();
+  return (
+    <>
+      <dt className="text-letterboxd-text-secondary">Last update</dt>
+      <dd className="tabular-nums">
+        {formatAgo(quietMs)}
+        {quietMs > QUIET_WARNING_MS && (
+          <span role="alert" className="block text-letterboxd-warning">
+            No update from the worker for {formatAgo(quietMs).replace(" ago", "")}. It may be
+            on a slow item; the server fails a job after 15 minutes without one.
+          </span>
+        )}
+      </dd>
+    </>
+  );
+}
+
+/** The phase a failed or cancelled job stopped in: the last one it reached, as phases run in order. */
+function stoppedPhase(job: RefreshJob, phases: PhaseList): RefreshJobPhase | null {
+  if (job.status !== "failed" && job.status !== "cancelled") return null;
+  const reached = phases.filter((p) => job.progress[p.key] !== undefined);
+  return (reached.at(-1) ?? phases[0])?.key ?? null;
+}
+
 function phaseRowStatus(
   job: RefreshJob,
+  phases: PhaseList,
   phase: RefreshJobPhase,
 ): PhaseRowStatus {
-  const has = job.progress[phase] !== undefined;
   // Status and phase are separate worker-side writes, so on cancel/complete
   // there's a window where status is terminal but phase is stale.
   if (job.status === "running" && job.phase === phase) return "running";
-  if (has) return "done";
+  const stopped = stoppedPhase(job, phases);
+  if (stopped === phase) return job.status as "failed" | "cancelled";
+  if (stopped && phases.findIndex((p) => p.key === phase) > phases.findIndex((p) => p.key === stopped)) {
+    return "not_run";
+  }
+  if (job.progress[phase] !== undefined) return "done";
   return "pending";
 }
 
@@ -166,13 +209,23 @@ const STEP_STATUS_LABEL: Record<PhaseRowStatus, string> = {
   pending: "not started",
   running: "in progress",
   done: "completed",
+  failed: "failed",
+  cancelled: "cancelled",
+  not_run: "not run",
 };
 
+const isInactive = (status: PhaseRowStatus) => status === "pending" || status === "not_run";
+const isStopped = (status: PhaseRowStatus) => status === "failed" || status === "cancelled";
+
 function StepBadge({ status, step }: { status: PhaseRowStatus; step: number }) {
-  const active = status !== "pending";
-  const cls = active
-    ? "bg-letterboxd-accent text-black border-transparent"
-    : "border-letterboxd-border-light text-letterboxd-text-secondary";
+  const cls =
+    status === "failed"
+      ? TONE.error + " border-transparent"
+      : status === "cancelled"
+        ? TONE.warning + " border-transparent"
+        : isInactive(status)
+          ? "border-letterboxd-border-light text-letterboxd-text-secondary"
+          : "bg-letterboxd-accent text-black border-transparent";
   return (
     <span
       aria-hidden
@@ -181,7 +234,7 @@ function StepBadge({ status, step }: { status: PhaseRowStatus; step: number }) {
         cls
       }
     >
-      {status === "done" ? "✓" : step}
+      {status === "done" ? "✓" : isStopped(status) ? "✕" : step}
     </span>
   );
 }
@@ -198,7 +251,7 @@ function StepBody({
   if (job.progress[phase] === undefined) {
     return (
       <p className="mt-1 type-body-sm text-letterboxd-text-secondary">
-        {status === "running" ? "Starting…" : "Waiting for previous step"}
+        {status === "running" ? "Starting…" : status === "not_run" ? "Not run" : "Waiting for previous step"}
       </p>
     );
   }
@@ -283,9 +336,10 @@ function StepBody({
         <div className="text-letterboxd-text-primary">
           {count(p.processed)} films handled, {count(p.not_on_tmdb)} not on TMDB, {count(p.failed)} failed
         </div>
-        {p.year && p.step && (
+        {p.year && (
           <div className="text-letterboxd-text-secondary">
-            {p.year}: {p.step === "dates" ? "US dates" : p.step}, {count(p.remaining)} left
+            {`${p.year}: ${p.step === "dates" ? "US dates" : (p.step ?? "starting")}`}
+            {p.step && p.remaining != null && `, ${count(p.remaining)} left`}
           </div>
         )}
       </div>
@@ -305,17 +359,19 @@ function StepBody({
 
 function StepRow({
   job,
+  phases,
   phase,
   label,
   step,
 }: {
   job: RefreshJob;
+  phases: PhaseList;
   phase: RefreshJobPhase;
   label: string;
   step: number;
 }) {
-  const status = phaseRowStatus(job, phase);
-  const inactive = status === "pending";
+  const status = phaseRowStatus(job, phases, phase);
+  const inactive = isInactive(status);
   return (
     <li className={"flex items-start gap-3" + (inactive ? " opacity-60" : "")}>
       <StepBadge status={status} step={step} />
@@ -333,6 +389,16 @@ function StepRow({
           )}
         </div>
         <StepBody job={job} phase={phase} status={status} />
+        {isStopped(status) && (
+          <p
+            className={
+              "mt-1 type-body-sm " +
+              (status === "failed" ? "text-letterboxd-error" : "text-letterboxd-warning")
+            }
+          >
+            Stopped here
+          </p>
+        )}
       </div>
     </li>
   );
@@ -423,6 +489,7 @@ const JobProgress = ({
             <dd className="tabular-nums">
               <Elapsed job={job} />
             </dd>
+            {job.status === "running" && <LastUpdate updatedAt={job.updatedAt} />}
           </dl>
         </div>
 
@@ -431,6 +498,7 @@ const JobProgress = ({
             <StepRow
               key={key}
               job={job}
+              phases={phases}
               phase={key}
               label={label}
               step={i + 1}
