@@ -1,7 +1,12 @@
 import { renderHook, waitFor, act } from "@testing-library/react";
-import { useMflData } from "../hooks/useMflData";
+import {
+  useMflData,
+  useMflMovies,
+  useMflScoringMetrics,
+} from "../hooks/useMflData";
 import apiService from "../services/api";
 import { MFLCatalogueFilm } from "../types";
+import { describeFetchHookLifecycle } from "./helpers/hookTestFactory";
 
 vi.mock("../services/api");
 
@@ -68,7 +73,59 @@ const mockMovieScores = [
   },
 ];
 
-/** Render hook and wait for initial parallel fetch to complete */
+describe("useMflMovies", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  describeFetchHookLifecycle({
+    name: "useMflMovies",
+    useHook: () => useMflMovies(),
+    dataField: "movies",
+    mockFetchFn: vi.mocked(apiService.getMflMovies),
+    mockData: mockMovies,
+    wrapResponse: (data) => ({ data }),
+    expectedError: "Failed to load movies",
+  });
+
+  it("never requests the scoring metrics", async () => {
+    vi.mocked(apiService.getMflMovies).mockResolvedValue({ data: mockMovies });
+
+    const { result } = renderHook(() => useMflMovies());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(apiService.getMflScoringMetrics).not.toHaveBeenCalled();
+  });
+});
+
+describe("useMflScoringMetrics", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  describeFetchHookLifecycle({
+    name: "useMflScoringMetrics",
+    useHook: () => useMflScoringMetrics(),
+    dataField: "scoringMetrics",
+    mockFetchFn: vi.mocked(apiService.getMflScoringMetrics),
+    mockData: mockScoringMetrics,
+    wrapResponse: (data) => ({ data }),
+    expectedError: "Failed to load scoring metrics",
+  });
+
+  it("never requests the catalogue", async () => {
+    vi.mocked(apiService.getMflScoringMetrics).mockResolvedValue({
+      data: mockScoringMetrics,
+    });
+
+    const { result } = renderHook(() => useMflScoringMetrics());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(apiService.getMflMovies).not.toHaveBeenCalled();
+  });
+});
+
+/** Render the admin hook and wait for both lists to arrive. */
 async function renderLoadedHook() {
   vi.mocked(apiService.getMflScoringMetrics).mockResolvedValue({
     data: mockScoringMetrics,
@@ -77,7 +134,10 @@ async function renderLoadedHook() {
     data: mockMovies,
   });
   const { result } = renderHook(() => useMflData());
-  await waitFor(() => expect(result.current.loading).toBe(false));
+  await waitFor(() => {
+    expect(result.current.movies).toEqual(mockMovies);
+    expect(result.current.scoringMetrics).toEqual(mockScoringMetrics);
+  });
   return result;
 }
 
@@ -86,139 +146,11 @@ describe("useMflData", () => {
     vi.clearAllMocks();
   });
 
-  /**
-   * useMflData fetches two resources in parallel (metrics + movies), so
-   * the standard describeFetchHookLifecycle doesn't fit cleanly. We keep
-   * these initial-fetch tests inline but use renderLoadedHook() to reduce
-   * boilerplate in the hook-specific tests below.
-   */
-  describe("initial fetch", () => {
-    it("starts in a loading state with empty data", () => {
-      vi.mocked(apiService.getMflScoringMetrics).mockReturnValue(
-        new Promise(() => {})
-      );
-      vi.mocked(apiService.getMflMovies).mockReturnValue(
-        new Promise(() => {})
-      );
+  it("loads the catalogue and the scoring metrics once each", async () => {
+    await renderLoadedHook();
 
-      const { result } = renderHook(() => useMflData());
-
-      expect(result.current.loading).toBe(true);
-      expect(result.current.scoringMetrics).toEqual([]);
-      expect(result.current.movies).toEqual([]);
-      expect(result.current.error).toBeNull();
-    });
-
-    it("fetches scoring metrics and movies on mount", async () => {
-      const result = await renderLoadedHook();
-
-      expect(result.current.scoringMetrics).toEqual(mockScoringMetrics);
-      expect(result.current.movies).toEqual(mockMovies);
-      expect(result.current.error).toBeNull();
-    });
-
-    it("fetches metrics and movies in parallel", async () => {
-      await renderLoadedHook();
-
-      expect(apiService.getMflScoringMetrics).toHaveBeenCalledTimes(1);
-      expect(apiService.getMflMovies).toHaveBeenCalledTimes(1);
-    });
-
-    it("handles undefined data gracefully", async () => {
-      vi.mocked(apiService.getMflScoringMetrics).mockResolvedValue({});
-      vi.mocked(apiService.getMflMovies).mockResolvedValue({});
-
-      const { result } = renderHook(() => useMflData());
-
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false);
-      });
-
-      expect(result.current.scoringMetrics).toEqual([]);
-      expect(result.current.movies).toEqual([]);
-    });
-  });
-
-  describe("error handling", () => {
-    it("sets error when metrics fetch fails", async () => {
-      vi.mocked(apiService.getMflScoringMetrics).mockRejectedValue(
-        new Error("Network error")
-      );
-      vi.mocked(apiService.getMflMovies).mockResolvedValue({
-        data: mockMovies,
-      });
-
-      const { result } = renderHook(() => useMflData());
-
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false);
-      });
-
-      expect(result.current.error).toBe("Failed to load scoring metrics");
-    });
-
-    it("sets error when movies fetch fails", async () => {
-      vi.mocked(apiService.getMflScoringMetrics).mockResolvedValue({
-        data: mockScoringMetrics,
-      });
-      vi.mocked(apiService.getMflMovies).mockRejectedValue(
-        new Error("Network error")
-      );
-
-      const { result } = renderHook(() => useMflData());
-
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false);
-      });
-
-      expect(result.current.error).toBe("Failed to load movies");
-    });
-
-    it("clears error on successful refetch", async () => {
-      vi.mocked(apiService.getMflScoringMetrics)
-        .mockRejectedValueOnce(new Error("fail"))
-        .mockResolvedValueOnce({ data: mockScoringMetrics });
-      vi.mocked(apiService.getMflMovies)
-        .mockResolvedValueOnce({ data: mockMovies })
-        .mockResolvedValueOnce({ data: mockMovies });
-
-      const { result } = renderHook(() => useMflData());
-
-      await waitFor(() => {
-        expect(result.current.error).toBe("Failed to load scoring metrics");
-      });
-
-      await act(async () => {
-        await result.current.refetch();
-      });
-
-      expect(result.current.error).toBeNull();
-      expect(result.current.scoringMetrics).toEqual(mockScoringMetrics);
-    });
-  });
-
-  describe("refetch", () => {
-    it("refetches both metrics and movies", async () => {
-      vi.mocked(apiService.getMflScoringMetrics)
-        .mockResolvedValueOnce({ data: mockScoringMetrics })
-        .mockResolvedValueOnce({ data: [mockScoringMetrics[0]!] });
-      vi.mocked(apiService.getMflMovies)
-        .mockResolvedValueOnce({ data: mockMovies })
-        .mockResolvedValueOnce({ data: [mockMovies[0]!] });
-
-      const { result } = renderHook(() => useMflData());
-
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false);
-      });
-
-      await act(async () => {
-        await result.current.refetch();
-      });
-
-      expect(apiService.getMflScoringMetrics).toHaveBeenCalledTimes(2);
-      expect(apiService.getMflMovies).toHaveBeenCalledTimes(2);
-    });
+    expect(apiService.getMflScoringMetrics).toHaveBeenCalledTimes(1);
+    expect(apiService.getMflMovies).toHaveBeenCalledTimes(1);
   });
 
   describe("getMovieScore", () => {

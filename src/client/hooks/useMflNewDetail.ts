@@ -10,7 +10,7 @@ interface DetailOptions<T> {
   failed: string;
 }
 
-/** One `/mfl-new` detail record keyed by `key`; a 404 reports `notFound`. */
+/** One MFL resource keyed by `key` (a detail record or a list); a 404 reports `notFound`. */
 export const useMflNewDetail = <T>(
   key: string,
   { valid, fetch, notFound, failed }: DetailOptions<T>,

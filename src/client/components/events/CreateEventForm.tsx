@@ -1,17 +1,24 @@
 import { useId, useState } from "react";
-import { useAwardShows } from "../../hooks/useAwardShows";
 import { Button } from "../ui/Button";
 import { Notification, Status } from "../ui/Notification";
 import { apiService } from "../../services/api";
+import type { AwardShow } from "../../types";
 
 interface CreateEventFormProps {
+  awardShows: AwardShow[];
+  awardShowsError: string | null;
   token: string;
   onSuccess: () => void;
   onCancel: () => void;
 }
 
-const CreateEventForm = ({ token, onSuccess, onCancel }: CreateEventFormProps) => {
-  const { awardShows, error: awardShowsError } = useAwardShows();
+const CreateEventForm = ({
+  awardShows,
+  awardShowsError,
+  token,
+  onSuccess,
+  onCancel,
+}: CreateEventFormProps) => {
   const [awardShowId, setAwardShowId] = useState("");
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");

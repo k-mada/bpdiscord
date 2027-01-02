@@ -5,7 +5,7 @@ import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { Notification } from "../ui/Notification";
 import { MoviePickerModal } from "./MoviePickerModal";
-import { useMflData } from "../../hooks/useMflData";
+import { useMflMovies } from "../../hooks/useMflData";
 import { useAuth } from "../../contexts/AuthContext";
 import apiService from "../../services/api";
 import { failureMessage } from "../../lib/failureMessage";
@@ -74,7 +74,7 @@ const MyPicks = () => {
     movies,
     loading: catalogueLoading,
     error: catalogueError,
-  } = useMflData();
+  } = useMflMovies();
 
   const [state, dispatch] = useReducer(myPicksReducer, initialMyPicksState);
   const { rosters, selectedId, name, isOfficial, slots, editing, phase, status } =

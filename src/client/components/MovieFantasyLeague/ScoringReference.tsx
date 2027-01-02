@@ -1,74 +1,54 @@
-import { useEffect, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { MFLScoringMetric } from "../../types";
-import { useMflData } from "../../hooks/useMflData";
+import { useMflScoringMetrics } from "../../hooks/useMflData";
+
+const groupScoringMetrics = (
+  metrics: MFLScoringMetric[]
+): Record<string, MFLScoringMetric[]> => {
+  return metrics.reduce((acc: Record<string, MFLScoringMetric[]>, metric) => {
+    const metricName = metric.metricName;
+    (acc[metricName] ??= []).push(metric);
+    return acc;
+  }, {});
+};
+
+/** Keeps only the checked conditions, dropping groups left empty; none checked keeps all. */
+const applyFilters = (
+  metrics: Record<string, MFLScoringMetric[]>,
+  nominationsOnly: boolean,
+  winsOnly: boolean
+): Record<string, MFLScoringMetric[]> => {
+  const allowed = [
+    ...(nominationsOnly ? ["nomination"] : []),
+    ...(winsOnly ? ["win"] : []),
+  ];
+  if (allowed.length === 0) return metrics;
+
+  return Object.fromEntries(
+    Object.entries(metrics)
+      .map(([metricName, group]) => [
+        metricName,
+        group.filter((metric) => allowed.includes(metric.scoringCondition)),
+      ] as const)
+      .filter(([, group]) => group.length > 0)
+  );
+};
 
 const ScoringReference = () => {
-  const { scoringMetrics: rawMetrics } = useMflData();
-  const [allScoringMetrics, setAllScoringMetrics] = useState<
-    Record<string, MFLScoringMetric[]>
-  >({});
-  const [scoringMetrics, setScoringMetrics] = useState<
-    Record<string, MFLScoringMetric[]>
-  >({});
+  const { scoringMetrics: rawMetrics } = useMflScoringMetrics();
   const [showNominationsOnly, setShowNominationsOnly] = useState(false);
   const [showWinsOnly, setShowWinsOnly] = useState(false);
 
-  const groupScoringMetrics = (
-    metrics: MFLScoringMetric[]
-  ): Record<string, MFLScoringMetric[]> => {
-    return metrics.reduce((acc: Record<string, MFLScoringMetric[]>, metric) => {
-      const metricName = metric.metricName;
-      (acc[metricName] ??= []).push(metric);
-      return acc;
-    }, {});
-  };
+  const allScoringMetrics = useMemo(
+    () => groupScoringMetrics(rawMetrics),
+    [rawMetrics],
+  );
 
-  // Group metrics when rawMetrics changes from the hook
-  useEffect(() => {
-    if (rawMetrics.length > 0) {
-      const grouped = groupScoringMetrics(rawMetrics);
-      setAllScoringMetrics(grouped);
-      setScoringMetrics(grouped);
-    }
-  }, [rawMetrics]);
-
-  const applyFilters = (
-    metrics: Record<string, MFLScoringMetric[]>,
-    nominationsOnly: boolean,
-    winsOnly: boolean
-  ) => {
-    let filtered = { ...metrics };
-
-    // Filter individual metrics within each group, not just the groups
-    if (nominationsOnly || winsOnly) {
-      filtered = Object.fromEntries(
-        Object.entries(filtered)
-          .map(([metricName, metrics]) => {
-            // Filter the metrics array within each group
-            const filteredMetrics = metrics.filter((metric) => {
-              if (nominationsOnly && winsOnly) {
-                // Both checked: show nominations AND wins
-                return (
-                  metric.scoringCondition === "nomination" ||
-                  metric.scoringCondition === "win"
-                );
-              } else if (nominationsOnly) {
-                // Only nominations: show only nominations
-                return metric.scoringCondition === "nomination";
-              } else if (winsOnly) {
-                // Only wins: show only wins
-                return metric.scoringCondition === "win";
-              }
-              return true;
-            });
-            return [metricName, filteredMetrics];
-          })
-          .filter(([, metrics]) => metrics && metrics.length > 0) // Remove groups with no matching metrics
-      );
-    }
-
-    return filtered;
-  };
+  const scoringMetrics = applyFilters(
+    allScoringMetrics,
+    showNominationsOnly,
+    showWinsOnly,
+  );
 
   const formatMetricName = (metricName: string) => {
     return metricName.toLowerCase().replace(/ /g, "-");
@@ -81,30 +61,6 @@ const ScoringReference = () => {
       // Use native browser hash navigation which respects user preferences
       window.location.hash = elementId;
     }
-  };
-
-  const handleFilterChange = (
-    filterType: "nominations" | "wins",
-    isChecked: boolean
-  ) => {
-    // Update the appropriate checkbox state
-    if (filterType === "nominations") {
-      setShowNominationsOnly(isChecked);
-    } else {
-      setShowWinsOnly(isChecked);
-    }
-
-    // Apply filters immediately with updated values
-    const newNominationsOnly =
-      filterType === "nominations" ? isChecked : showNominationsOnly;
-    const newWinsOnly = filterType === "wins" ? isChecked : showWinsOnly;
-
-    const filtered = applyFilters(
-      allScoringMetrics,
-      newNominationsOnly,
-      newWinsOnly
-    );
-    setScoringMetrics(filtered);
   };
 
   return (
@@ -142,9 +98,7 @@ const ScoringReference = () => {
             name="bordered-checkbox"
             checked={showNominationsOnly}
             className="w-4 h-4 rounded-xs border border-letterboxd-border-light bg-letterboxd-bg-secondary"
-            onChange={(e) =>
-              handleFilterChange("nominations", e.target.checked)
-            }
+            onChange={(e) => setShowNominationsOnly(e.target.checked)}
           />
           <label
             htmlFor="bordered-checkbox-1"
@@ -161,7 +115,7 @@ const ScoringReference = () => {
             name="bordered-checkbox"
             checked={showWinsOnly}
             className="w-4 h-4 rounded-xs border border-letterboxd-border-light bg-letterboxd-bg-secondary"
-            onChange={(e) => handleFilterChange("wins", e.target.checked)}
+            onChange={(e) => setShowWinsOnly(e.target.checked)}
           />
           <label
             htmlFor="bordered-checkbox-2"
@@ -189,7 +143,7 @@ const ScoringReference = () => {
                     ? `${metric.category} (${metric.scoringCondition})`
                     : metric.category;
                 return (
-                  <tr className="last:pt-20">
+                  <tr key={metric.metricId} className="last:pt-20">
                     <td className="px-4 py-1">{categoryName}</td>
                     <td className="text-right">{metric.pointValue}</td>
                   </tr>
@@ -197,9 +151,8 @@ const ScoringReference = () => {
               });
 
               return (
-                <>
+                <Fragment key={metricName}>
                   <tr
-                    key={metricName}
                     id={formatMetricName(metricName)}
                     className="bg-letterboxd-bg-tertiary type-h2 scroll-mt-20"
                   >
@@ -208,7 +161,7 @@ const ScoringReference = () => {
                     </td>
                   </tr>
                   {categories}
-                </>
+                </Fragment>
               );
             }
           )}

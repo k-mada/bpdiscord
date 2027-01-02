@@ -2,10 +2,10 @@ import { Link } from "react-router-dom";
 import Spinner from "../Spinner";
 import { DataTable } from "../DataTable/DataTable";
 import { mflFilmSummaryColumns } from "../DataTable/columns";
-import { useMflData } from "../../hooks/useMflData";
+import { useMflMovies } from "../../hooks/useMflData";
 
 const Movies = () => {
-  const { movies, loading, error } = useMflData();
+  const { movies, loading, error } = useMflMovies();
 
   return (
     <div>

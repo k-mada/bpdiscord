@@ -1,52 +1,47 @@
-import { useState, useEffect, useCallback } from "react";
 import { apiService } from "../services/api";
 import { MFLScoringMetric, MFLMovieScore, MFLCatalogueFilm } from "../types";
+import { useMflNewDetail } from "./useMflNewDetail";
 
+// One array per hook, so `?? []` does not hand consumers a new one every render.
+const NO_MOVIES: MFLCatalogueFilm[] = [];
+const NO_METRICS: MFLScoringMetric[] = [];
+
+const moviesRequest = {
+  valid: true,
+  fetch: (signal: AbortSignal) => apiService.getMflMovies(signal),
+  notFound: "Failed to load movies",
+  failed: "Failed to load movies",
+};
+
+const metricsRequest = {
+  valid: true,
+  fetch: (signal: AbortSignal) => apiService.getMflScoringMetrics(signal),
+  notFound: "Failed to load scoring metrics",
+  failed: "Failed to load scoring metrics",
+};
+
+/** The season catalogue alone, for pages that never read the scoring metrics. */
+export const useMflMovies = () => {
+  const { data, ...rest } = useMflNewDetail("mfl-movies", moviesRequest);
+  return { movies: data ?? NO_MOVIES, ...rest };
+};
+
+/** The scoring metrics alone, for pages that never read the catalogue. */
+export const useMflScoringMetrics = () => {
+  const { data, ...rest } = useMflNewDetail("mfl-metrics", metricsRequest);
+  return { scoringMetrics: data ?? NO_METRICS, ...rest };
+};
+
+/** Catalogue, metrics and the score mutations, for the admin scoring page. */
 export const useMflData = () => {
-  const [scoringMetrics, setScoringMetrics] = useState<MFLScoringMetric[]>([]);
-  const [movies, setMovies] = useState<MFLCatalogueFilm[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchMetrics = useCallback(async () => {
-    try {
-      const response = await apiService.getMflScoringMetrics();
-      if (response.data) setScoringMetrics(response.data);
-    } catch {
-      setError("Failed to load scoring metrics");
-    }
-  }, []);
-
-  const fetchMovies = useCallback(async () => {
-    try {
-      const response = await apiService.getMflMovies();
-      if (response.data) setMovies(response.data);
-    } catch {
-      setError("Failed to load movies");
-    }
-  }, []);
-
-  const fetchAll = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      await Promise.all([fetchMetrics(), fetchMovies()]);
-    } finally {
-      setLoading(false);
-    }
-  }, [fetchMetrics, fetchMovies]);
-
-  useEffect(() => {
-    fetchAll();
-  }, [fetchAll]);
+  const { scoringMetrics } = useMflScoringMetrics();
+  const { movies } = useMflMovies();
 
   const getMovieScore = async (filmSlug: string): Promise<MFLMovieScore[]> => {
     const response = await apiService.getMflMovieScore(filmSlug);
     return response.data ?? [];
   };
 
-  // Token is a parameter rather than read from useAuth here: three PUBLIC
-  // components consume this hook and must not be coupled to auth.
   const upsertMovieScore = async (
     data: {
       filmSlug: string;
@@ -66,11 +61,6 @@ export const useMflData = () => {
   return {
     scoringMetrics,
     movies,
-    loading,
-    error,
-    refetch: fetchAll,
-    refetchMetrics: fetchMetrics,
-    refetchMovies: fetchMovies,
     getMovieScore,
     upsertMovieScore,
     deleteScore,
