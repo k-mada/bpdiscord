@@ -16,11 +16,11 @@ export const useRefreshJob = () => {
   const { token } = useAuth();
   const { job, error, isTriggering, isCancelling, trigger, cancel } = useJob<
     RefreshJob,
-    void
+    number[] | undefined
   >({
-    trigger: async () => {
+    trigger: async (backfillYears) => {
       if (!token) throw new Error("Not authenticated");
-      const res = await apiService.triggerRefresh(token);
+      const res = await apiService.triggerRefresh(token, backfillYears);
       const jobId = res.data?.job_id;
       if (!jobId) throw new Error("Server did not return a job id");
       return jobId;
@@ -52,16 +52,10 @@ export const useRefreshJob = () => {
     },
   });
 
-  // Thunk over the generic's trigger(arg: void) so bulk callers can keep
-  // writing `await trigger()` without an explicit `undefined`.
-  const triggerNoArg = useCallback(() => trigger(undefined as void), [trigger]);
+  const triggerOptional = useCallback(
+    (backfillYears?: number[]) => trigger(backfillYears),
+    [trigger],
+  );
 
-  return {
-    job,
-    error,
-    isTriggering,
-    isCancelling,
-    trigger: triggerNoArg,
-    cancel,
-  };
+  return { job, error, isTriggering, isCancelling, trigger: triggerOptional, cancel };
 };

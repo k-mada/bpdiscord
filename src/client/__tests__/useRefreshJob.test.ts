@@ -152,7 +152,7 @@ describe("useRefreshJob — trigger", () => {
       await result.current.trigger();
     });
 
-    expect(apiService.triggerRefresh).toHaveBeenCalledWith(TOKEN);
+    expect(apiService.triggerRefresh).toHaveBeenCalledWith(TOKEN, undefined);
     expect(localStorage.getItem(ACTIVE_JOB_KEY)).toBe(JOB_ID);
     // Optimistic placeholder
     expect(result.current.job?.id).toBe(JOB_ID);

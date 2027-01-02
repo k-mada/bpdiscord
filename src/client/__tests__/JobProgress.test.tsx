@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 
-import JobProgress, { Elapsed } from "../components/JobProgress";
+import JobProgress, { Elapsed, REFRESH_PHASES } from "../components/JobProgress";
 import type { RefreshJob, RefreshJobErrorEntry } from "../types";
 
 function makeJob(overrides: Partial<RefreshJob> = {}): RefreshJob {
@@ -250,5 +250,77 @@ describe("JobProgress steps", () => {
       .getByText("User film scrape")
       .closest("li") as HTMLElement;
     expect(active.className).not.toContain("opacity-60");
+  });
+});
+
+describe("JobProgress phases", () => {
+  const stepNames = () =>
+    screen.getAllByRole("heading", { level: 3 }).map((h) => h.firstChild?.textContent);
+
+  it("shows the three per-user phases by default", () => {
+    render(<JobProgress job={makeJob()} />);
+    expect(stepNames()).toEqual(["User film scrape", "Find missing films", "Letterboxd ratings"]);
+  });
+
+  it("shows the six bulk refresh phases in run order", () => {
+    render(<JobProgress job={makeJob()} phases={REFRESH_PHASES} />);
+    expect(stepNames()).toEqual([
+      "User film scrape",
+      "Diary sync",
+      "Find missing films",
+      "Letterboxd ratings",
+      "Release years",
+      "TMDB details",
+    ]);
+  });
+
+  it("renders diary_sync progress", () => {
+    render(
+      <JobProgress
+        phases={REFRESH_PHASES}
+        job={makeJob({
+          status: "running",
+          phase: "diary_sync",
+          progress: {
+            user_scrape: { processed: 45, total: 45 },
+            diary_sync: { processed: 12, total: 94, current: "alice/2026", entries: 340, deleted: 2, failed: 1 },
+          },
+        })}
+      />,
+    );
+    const bar = screen.getByRole("progressbar", { name: /member-years/i });
+    expect(bar).toHaveAttribute("aria-valuenow", "12");
+    expect(bar).toHaveAttribute("aria-valuemax", "94");
+    expect(screen.getByText("Current: alice/2026")).toBeInTheDocument();
+    expect(screen.getByText("340 entries, 2 removed, 1 failed")).toBeInTheDocument();
+  });
+
+  it("renders release_years and tmdb_enrich progress", () => {
+    render(
+      <JobProgress
+        phases={REFRESH_PHASES}
+        job={makeJob({
+          status: "running",
+          phase: "tmdb_enrich",
+          progress: {
+            release_years: { filled: 7 },
+            tmdb_enrich: { year: 2026, step: "dates", remaining: 30, processed: 120, not_on_tmdb: 2, failed: 1 },
+          },
+        })}
+      />,
+    );
+    expect(screen.getByText("7 release years filled")).toBeInTheDocument();
+    expect(screen.getByText("120 films handled, 2 not on TMDB, 1 failed")).toBeInTheDocument();
+    expect(screen.getByText("2026: US dates, 30 left")).toBeInTheDocument();
+  });
+
+  it("says when TMDB enrichment was skipped", () => {
+    render(
+      <JobProgress
+        phases={REFRESH_PHASES}
+        job={makeJob({ status: "completed", progress: { tmdb_enrich: { step: "skipped" } } })}
+      />,
+    );
+    expect(screen.getByText("Skipped: the worker has no BPDISCORD_URL")).toBeInTheDocument();
   });
 });

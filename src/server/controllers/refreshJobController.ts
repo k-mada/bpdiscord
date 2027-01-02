@@ -30,8 +30,35 @@ export async function dbMarkJobFailed(jobId: string, message: string): Promise<v
   return markJobFailed("refresh_jobs", jobId, message);
 }
 
-async function callWorkerStart(config: WorkerConfig, jobId: string): Promise<void> {
-  return callWorker(config, "/start", { job_id: jobId });
+const FIRST_DIARY_YEAR = 2011;
+const MAX_BACKFILL_YEARS = 5;
+
+/**
+ * Past diary years the refresh also syncs, with moviemaestro's /start bounds: at most five unique
+ * integers from 2011 to this year. Missing or empty means none.
+ */
+export function parseBackfillYears(body: unknown, now: Date): number[] | undefined | { error: string } {
+  const years = (body as { backfill_years?: unknown } | undefined)?.backfill_years;
+  if (years === undefined || (Array.isArray(years) && years.length === 0)) return undefined;
+  const last = now.getUTCFullYear();
+  const valid =
+    Array.isArray(years) &&
+    years.length <= MAX_BACKFILL_YEARS &&
+    new Set(years).size === years.length &&
+    years.every((y) => Number.isInteger(y) && y >= FIRST_DIARY_YEAR && y <= last);
+  if (!valid) {
+    return {
+      error: `backfill_years must be at most ${MAX_BACKFILL_YEARS} unique years from ${FIRST_DIARY_YEAR} to ${last}`,
+    };
+  }
+  return years as number[];
+}
+
+async function callWorkerStart(config: WorkerConfig, jobId: string, backfillYears?: number[]): Promise<void> {
+  return callWorker(config, "/start", {
+    job_id: jobId,
+    ...(backfillYears && { backfill_years: backfillYears }),
+  });
 }
 
 /**
@@ -51,6 +78,12 @@ function getAuthedUserId(req: Request, res: Response): string | null {
 export async function triggerRefresh(req: Request, res: Response): Promise<void> {
   const startedBy = getAuthedUserId(req, res);
   if (!startedBy) return;
+
+  const backfillYears = parseBackfillYears(req.body, new Date());
+  if (backfillYears && "error" in backfillYears) {
+    res.status(400).json({ error: backfillYears.error });
+    return;
+  }
 
   // Fail fast on misconfigured deployment BEFORE inserting a row, so we don't
   // cycle a row through running → failed every trigger when env is missing.
@@ -81,7 +114,7 @@ export async function triggerRefresh(req: Request, res: Response): Promise<void>
   const jobId = insertResult.jobId;
 
   try {
-    await callWorkerStart(workerConfig, jobId);
+    await callWorkerStart(workerConfig, jobId, backfillYears);
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     console.error(`triggerRefresh: worker handoff failed for ${jobId}: ${message}`);

@@ -683,10 +683,12 @@ class ApiService {
 
   async triggerRefresh(
     token: string,
+    backfillYears?: number[],
   ): Promise<ApiResponse<{ job_id: string }>> {
     return this.request<{ job_id: string }>("/admin/refresh-rankings", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
+      ...(backfillYears && { body: JSON.stringify({ backfill_years: backfillYears }) }),
     });
   }
 

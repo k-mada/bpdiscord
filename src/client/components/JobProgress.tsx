@@ -8,11 +8,25 @@ import {
   type RefreshJobStatus,
 } from "../types";
 
-const PHASE_ORDER: Array<{ key: RefreshJobPhase; label: string }> = [
+type PhaseList = ReadonlyArray<{ key: RefreshJobPhase; label: string }>;
+
+const USER_SCRAPE_PHASES: PhaseList = [
   { key: "user_scrape", label: "User film scrape" },
   { key: "missing_films", label: "Find missing films" },
   { key: "film_ratings", label: "Letterboxd ratings" },
 ];
+
+/** The bulk refresh's phases, in the order moviemaestro runs them. */
+export const REFRESH_PHASES: PhaseList = [
+  { key: "user_scrape", label: "User film scrape" },
+  { key: "diary_sync", label: "Diary sync" },
+  { key: "missing_films", label: "Find missing films" },
+  { key: "film_ratings", label: "Letterboxd ratings" },
+  { key: "release_years", label: "Release years" },
+  { key: "tmdb_enrich", label: "TMDB details" },
+];
+
+const ENRICH_STEP_LABEL = { details: "details", dates: "US dates", done: "done" } as const;
 
 type PhaseRowStatus = "pending" | "running" | "done";
 
@@ -231,6 +245,60 @@ function StepBody({
     );
   }
 
+  if (phase === "diary_sync" && job.progress.diary_sync) {
+    const p = job.progress.diary_sync;
+    return (
+      <div className="mt-2 space-y-1 type-body-sm">
+        <ProgressBar
+          processed={p.processed ?? 0}
+          total={p.total ?? 0}
+          label="member-years"
+        />
+        {p.current && (
+          <div className="text-letterboxd-text-secondary">
+            Current: {p.current}
+          </div>
+        )}
+        <div className="text-letterboxd-text-secondary">
+          {(p.entries ?? 0).toLocaleString()} entries, {(p.deleted ?? 0).toLocaleString()} removed,{" "}
+          {(p.failed ?? 0).toLocaleString()} failed
+        </div>
+      </div>
+    );
+  }
+
+  if (phase === "release_years" && job.progress.release_years) {
+    return (
+      <div className="mt-2 type-body-sm text-letterboxd-text-primary">
+        {job.progress.release_years.filled.toLocaleString()} release years filled
+      </div>
+    );
+  }
+
+  if (phase === "tmdb_enrich" && job.progress.tmdb_enrich) {
+    const p = job.progress.tmdb_enrich;
+    if (p.step === "skipped") {
+      return (
+        <div className="mt-2 type-body-sm text-letterboxd-text-secondary">
+          Skipped: the worker has no BPDISCORD_URL
+        </div>
+      );
+    }
+    return (
+      <div className="mt-2 space-y-1 type-body-sm">
+        <div className="text-letterboxd-text-primary">
+          {(p.processed ?? 0).toLocaleString()} films handled, {(p.not_on_tmdb ?? 0).toLocaleString()} not on TMDB,{" "}
+          {(p.failed ?? 0).toLocaleString()} failed
+        </div>
+        {p.year && p.step && (
+          <div className="text-letterboxd-text-secondary">
+            {p.year}: {ENRICH_STEP_LABEL[p.step]}, {(p.remaining ?? 0).toLocaleString()} left
+          </div>
+        )}
+      </div>
+    );
+  }
+
   if (phase === "missing_films" && job.progress.missing_films) {
     return (
       <div className="mt-2 type-body-sm text-letterboxd-text-primary">
@@ -316,7 +384,8 @@ function ErrorsPanel({ errors }: { errors: RefreshJob["errors"] }) {
 
 /**
  * Renders the body of a refresh-job view: one "Current job" card holding the
- * status badge, timestamps + elapsed time, and the three numbered phase steps;
+ * status badge, timestamps + elapsed time, and the numbered phase steps (three by
+ * default, `REFRESH_PHASES` for the bulk refresh);
  * followed by the collapsible errors panel and the log tail in their own cards.
  *
  * Used by both /dashboard/refresh-films (bulk Hater Rankings refresh) and
@@ -324,7 +393,13 @@ function ErrorsPanel({ errors }: { errors: RefreshJob["errors"] }) {
  * component types apply to both — UserScrapeJob's extra lbusername field is
  * surfaced by the page-specific header outside this component.
  */
-const JobProgress = ({ job }: { job: RefreshJob }) => {
+const JobProgress = ({
+  job,
+  phases = USER_SCRAPE_PHASES,
+}: {
+  job: RefreshJob;
+  phases?: PhaseList;
+}) => {
   const blocked = isLetterboxdBlocked(job);
   const badge = blocked
     ? { text: "Blocked", cls: TONE.warning }
@@ -360,7 +435,7 @@ const JobProgress = ({ job }: { job: RefreshJob }) => {
         </div>
 
         <ol className="space-y-5 border-t border-letterboxd-border pt-5">
-          {PHASE_ORDER.map(({ key, label }, i) => (
+          {phases.map(({ key, label }, i) => (
             <StepRow
               key={key}
               job={job}

@@ -8,14 +8,17 @@
  * Run with: NODE_ENV=test yarn test
  */
 
-import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, afterAll, afterEach, vi } from "vitest";
 
 import {
   dbCancelJob,
   dbGetJob,
   dbInsertRunningJob,
   dbMarkJobFailed,
+  parseBackfillYears,
+  triggerRefresh,
 } from "../controllers/refreshJobController";
+import { mockReqRes } from "./helpers/mockReqRes";
 import { db } from "../db";
 import { refreshJobs } from "../db/schema";
 import { eq } from "drizzle-orm";
@@ -225,5 +228,67 @@ describe("dbMarkJobFailed", () => {
     expect(errs.length).toBe(2);
     expect(errs[0].item).toBe("alice");
     expect(errs[1].error).toContain("second failure");
+  });
+});
+
+describe("parseBackfillYears", () => {
+  const NOW = new Date("2027-01-02T00:00:00Z");
+
+  it("accepts a valid list and treats a missing or empty one as none", () => {
+    expect(parseBackfillYears({ backfill_years: [2024] }, NOW)).toEqual([2024]);
+    expect(parseBackfillYears({ backfill_years: [2011, 2027] }, NOW)).toEqual([2011, 2027]);
+    expect(parseBackfillYears({}, NOW)).toBeUndefined();
+    expect(parseBackfillYears(undefined, NOW)).toBeUndefined();
+    expect(parseBackfillYears({ backfill_years: [] }, NOW)).toBeUndefined();
+  });
+
+  it.each([
+    [[2010]],
+    [[2028]],
+    [[2024, 2024]],
+    [[2020, 2021, 2022, 2023, 2024, 2025]],
+    [[2024.5]],
+    [["2024"]],
+    ["2024"],
+  ])("rejects %j", (years) => {
+    expect(parseBackfillYears({ backfill_years: years }, NOW)).toEqual({ error: expect.any(String) });
+  });
+});
+
+describe("triggerRefresh", () => {
+  const okFetch = () =>
+    vi.fn().mockResolvedValue(new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }));
+  beforeEach(() => {
+    process.env.WORKER_URL = "http://worker.test";
+    process.env.WORKER_SHARED_SECRET = "secret";
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const trigger = async (body: Record<string, unknown>) => {
+    const m = mockReqRes({ body, user: { id: ALICE } });
+    await triggerRefresh(m.req, m.res);
+    return m;
+  };
+
+  it("answers 400 on bad backfill_years before it inserts a row", async () => {
+    const fetchMock = okFetch();
+    vi.stubGlobal("fetch", fetchMock);
+    const m = await trigger({ backfill_years: [2010] });
+    expect(m.statusCalls).toEqual([400]);
+    expect(await db.select().from(refreshJobs)).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("passes backfill_years to the worker, and leaves it out when absent", async () => {
+    const fetchMock = okFetch();
+    vi.stubGlobal("fetch", fetchMock);
+    await trigger({ backfill_years: [2024] });
+    const sent = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string);
+    expect(sent).toEqual({ job_id: expect.any(String), backfill_years: [2024] });
+
+    await cleanDatabase();
+    await trigger({});
+    const bare = JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string);
+    expect(bare).toEqual({ job_id: expect.any(String) });
   });
 });
