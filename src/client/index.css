@@ -44,6 +44,9 @@
   --space-md: 1rem;
   --space-lg: 1.5rem;
   --space-xl: 2rem;
+
+  /* Shared field and md-button height: the 44px touch target. */
+  --spacing-control: 2.75rem;
 }
 
 @custom-variant hover-desktop (@media (hover: hover) and (min-width: 768px));
@@ -422,7 +425,7 @@
 }
 
 @utility input-field {
-  @apply bg-letterboxd-bg-secondary border border-letterboxd-border-light rounded-lg px-4 py-3 text-letterboxd-text-primary placeholder-letterboxd-text-muted transition-all duration-200;
+  @apply bg-letterboxd-bg-secondary border border-letterboxd-border-light rounded-lg min-h-control px-4 py-2 text-letterboxd-text-primary placeholder-letterboxd-text-muted transition-all duration-200;
 }
 
 /* Abstracted film-strip: a dark frame with sprocket perforations running

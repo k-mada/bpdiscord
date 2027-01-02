@@ -40,6 +40,17 @@ describe("Button", () => {
     expect(className).not.toContain("px-4");
   });
 
+  it("caller height overrides the shared control height", () => {
+    render(
+      <Button data-testid="btn" className="min-h-0">
+        Go
+      </Button>,
+    );
+    const classes = screen.getByTestId("btn").className.split(" ");
+    expect(classes).toContain("min-h-0");
+    expect(classes).not.toContain("min-h-control");
+  });
+
   it("fires onClick", async () => {
     const onClick = vi.fn();
     render(
@@ -116,9 +127,10 @@ describe("Button", () => {
     const className = screen.getByTestId("btn").className;
     expect(className).toContain("hover:underline");
     expect(className).toContain("bg-transparent");
-    // p-0 wins the only size/variant conflict even at the default md size.
+    // p-0 and min-h-0 win the size/variant conflicts even at the default md size.
     expect(className).toContain("p-0");
     expect(className).not.toContain("px-4");
+    expect(className.split(" ")).not.toContain("min-h-control");
   });
 
   it("lets a caller recolour the link variant (text-destructive link)", () => {

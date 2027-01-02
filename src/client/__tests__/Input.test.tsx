@@ -36,6 +36,13 @@ describe("Input", () => {
     expect(className).not.toContain("px-4");
   });
 
+  it("caller height overrides the shared control height", () => {
+    render(<Input data-testid="input" className="min-h-0" />);
+    const classes = screen.getByTestId("input").className.split(" ");
+    expect(classes).toContain("min-h-0");
+    expect(classes).not.toContain("min-h-control");
+  });
+
   it("fires onChange", async () => {
     const onChange = vi.fn();
     render(<Input data-testid="input" onChange={onChange} />);

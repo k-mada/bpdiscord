@@ -34,14 +34,14 @@ const variantClasses: Record<ButtonVariant, string> = {
     "bg-transparent text-letterboxd-text-muted hover:text-letterboxd-text-primary",
   destructive:
     "bg-letterboxd-error hover:bg-letterboxd-error/85 text-black",
-  link: "bg-transparent p-0 text-letterboxd-text-primary hover:underline",
+  link: "bg-transparent p-0 min-h-0 text-letterboxd-text-primary hover:underline",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
   // eslint-disable-next-line tailwind-ban/no-raw-typography -- raw so tailwind-merge can resolve caller overrides
   sm: "py-1 px-3 text-sm",
-  md: "py-2 px-4",
-  icon: "h-11 w-11 p-0",
+  md: "min-h-control py-2 px-4",
+  icon: "h-control w-control p-0",
 };
 
 /** Button styling without the element — for a link that should look like a button. */
@@ -49,8 +49,8 @@ export function buttonVariants({
   variant = "primary",
   size = "md",
 }: { variant?: ButtonVariant; size?: ButtonSize } = {}) {
-  // Variant last so the `link` variant's p-0 wins the only size/variant
-  // conflict (padding); colours never collide, so nothing else is affected.
+  // Variant last so the `link` variant's p-0 and min-h-0 win the size/variant
+  // conflicts; colours never collide, so nothing else is affected.
   return cn(baseClasses, sizeClasses[size], variantClasses[variant]);
 }
 
