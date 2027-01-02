@@ -1,10 +1,8 @@
-import { useState, useEffect } from "react";
 import { apiService } from "../services/api";
 import type { RatingDeviationFilm } from "../../shared/types";
+import { useFetchResource } from "./useFetchResource";
 
-type Extremes = { over: RatingDeviationFilm[]; under: RatingDeviationFilm[] };
-
-const EMPTY: Extremes = { over: [], under: [] };
+const NO_FILMS: RatingDeviationFilm[] = [];
 
 /**
  * Films our users rate furthest above / below the Letterboxd average for a
@@ -12,39 +10,19 @@ const EMPTY: Extremes = { over: [], under: [] };
  * results visible while a new year loads so the section doesn't flash empty.
  */
 export const useRatingDeviation = (year: number | null) => {
-  const [data, setData] = useState<Extremes>(EMPTY);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const ac = new AbortController();
-    setLoading(true);
-    setError(null);
-
-    async function fetchDeviation() {
-      try {
-        const response = await apiService.getRatingDeviation(
-          year ?? undefined,
-          ac.signal,
-        );
-        // The controller returns 200 { success:false } (no data) on DB error,
-        // so a failure won't throw — guard on the payload, not just try/catch.
-        if (!response.data) {
-          throw new Error(response.error ?? "Request failed");
-        }
-        setData({ over: response.data.over, under: response.data.under });
-      } catch (e) {
-        if (e instanceof DOMException && e.name === "AbortError") return;
-        setError("Failed to load rating deviation");
-      } finally {
-        if (!ac.signal.aborted) setLoading(false);
-      }
-    }
-
-    fetchDeviation();
-
-    return () => ac.abort();
-  }, [year]);
-
-  return { ...data, loading, error };
+  const { data, loading, error } = useFetchResource(
+    String(year ?? "all"),
+    (signal) => apiService.getRatingDeviation(year ?? undefined, signal),
+    {
+      failed: "Failed to load rating deviation",
+      requireData: true,
+      keepPrevious: true,
+    },
+  );
+  return {
+    over: data?.over ?? NO_FILMS,
+    under: data?.under ?? NO_FILMS,
+    loading,
+    error,
+  };
 };

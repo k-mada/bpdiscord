@@ -1,53 +1,24 @@
-import { useState, useEffect, useCallback } from "react";
 import { apiService } from "../services/api";
-import { HaterRanking, HaterRanking2 } from "../types";
+import type { HaterRanking, HaterRanking2 } from "../types";
+import { useFetchResource } from "./useFetchResource";
+
+const NO_RANKINGS: HaterRanking[] = [];
+const NO_RANKINGS_2: HaterRanking2[] = [];
 
 export const useHaterRankings = () => {
-  const [rankings, setRankings] = useState<HaterRanking[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchRankings = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await apiService.getHaterRankings();
-      if (response.data) setRankings(response.data);
-    } catch {
-      setError("Failed to load hater rankings");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchRankings();
-  }, [fetchRankings]);
-
-  return { rankings, loading, error, refetch: fetchRankings };
+  const { data, loading, error, refetch } = useFetchResource(
+    "hater-rankings",
+    (signal) => apiService.getHaterRankings(signal),
+    { failed: "Failed to load hater rankings" },
+  );
+  return { rankings: data ?? NO_RANKINGS, loading, error, refetch };
 };
 
 export const useHaterRankings2 = () => {
-  const [rankings, setRankings] = useState<HaterRanking2[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchRankings = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await apiService.getHaterRankings2();
-      if (response.data) setRankings(response.data);
-    } catch {
-      setError("Failed to load hater rankings");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchRankings();
-  }, [fetchRankings]);
-
-  return { rankings, loading, error, refetch: fetchRankings };
+  const { data, loading, error, refetch } = useFetchResource(
+    "hater-rankings-2",
+    (signal) => apiService.getHaterRankings2(signal),
+    { failed: "Failed to load hater rankings" },
+  );
+  return { rankings: data ?? NO_RANKINGS_2, loading, error, refetch };
 };
