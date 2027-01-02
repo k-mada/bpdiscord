@@ -18,6 +18,8 @@ const PUBLIC_MUTATIONS = new Set([
   // Authenticated by the Vercel Schedules bearer secret, not a user JWT.
   "mflNewRoutes POST /internal/schedule/vulture-snapshot",
   "mflNewRoutes POST /internal/schedule/box-office",
+  // Authenticated by the moviemaestro worker's shared secret.
+  "internalRoutes POST /enrich-films",
 ]);
 
 const ROUTES_DIR = path.join(__dirname, "..", "routes");

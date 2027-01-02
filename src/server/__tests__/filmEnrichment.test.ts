@@ -15,7 +15,14 @@ import {
 } from "../db/schema";
 import { ensureActor, ensureMovieWithCast, setTmdbTimeout } from "../controllers/graphController";
 import { usReleaseDates } from "../lib/usReleaseDates";
-import { enrichOne, parseArgs, planEnrichment, planReleaseDates, refreshDatesOne } from "../scripts/enrichFilms";
+import {
+  enrichBatch,
+  enrichOne,
+  parseArgs,
+  planEnrichment,
+  planReleaseDates,
+  refreshDatesOne,
+} from "../scripts/enrichFilms";
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
 
 const FILM = 920001;
@@ -510,6 +517,78 @@ describe("film enrichment", () => {
       tmdbGet.mockRejectedValueOnce(new Error("TMDB down"));
       await expect(enrichOne(FILM)).rejects.toThrow("TMDB down");
       expect(await missingIds()).toEqual([]);
+    });
+  });
+
+  describe("enrichBatch", () => {
+    const THIRD = 920003;
+    const ids = [FILM, OTHER_FILM, THIRD];
+    beforeEach(async () => {
+      await db.insert(users).values({ lbusername: "member" });
+      await db.insert(films).values(
+        ids.map((id) => ({ filmSlug: `film-${id}`, tmdbLink: `https://www.themoviedb.org/movie/${id}/` })),
+      );
+      await db.insert(userDiaryEntries).values(
+        ids.map((id, i) => ({ viewingId: 500 + i, lbusername: "member", filmSlug: `film-${id}`, watchedOn: "2026-06-01" })),
+      );
+      tmdbGet.mockImplementation(async (url: string) => {
+        const id = Number(url.split("/")[2]);
+        if (url.endsWith("/release_dates")) return { data: { id, ...RELEASE_DATES } };
+        return { data: movieResponse({ id, credits: { cast: [], crew: [] } }) };
+      });
+    });
+
+    it("fetches details a batch at a time and reports what remains", async () => {
+      expect(await enrichBatch(2026, { limit: 2, skipIds: [] })).toEqual({
+        step: "details",
+        processed: 2,
+        notOnTmdb: 0,
+        failures: [],
+        remaining: 1,
+      });
+      expect(await enrichBatch(2026, { limit: 2, skipIds: [] })).toMatchObject({
+        step: "details",
+        processed: 1,
+        remaining: 0,
+      });
+    });
+
+    it("moves on to US dates, then reports done", async () => {
+      expect(await enrichBatch(2026, { limit: 10, skipIds: [] })).toMatchObject({ step: "details", processed: 3 });
+      expect(await enrichBatch(2026, { limit: 10, skipIds: [] })).toMatchObject({
+        step: "dates",
+        processed: 3,
+        remaining: 0,
+      });
+      expect(await enrichBatch(2026, { limit: 10, skipIds: [] })).toEqual({
+        step: "done",
+        processed: 0,
+        notOnTmdb: 0,
+        failures: [],
+        remaining: 0,
+      });
+    });
+
+    it("leaves out skipped ids", async () => {
+      const result = await enrichBatch(2026, { limit: 10, skipIds: [FILM, OTHER_FILM] });
+      expect(result).toMatchObject({ step: "details", processed: 1, remaining: 0 });
+      expect((await filmRow(FILM))?.detailsFetched ?? false).toBe(false);
+    });
+
+    it("reports a failing id without throwing, and counts a 404 as handled", async () => {
+      tmdbGet.mockImplementation(async (url: string) => {
+        const id = Number(url.split("/")[2]);
+        if (id === FILM) throw new Error("TMDB down");
+        if (id === OTHER_FILM) throw notFound();
+        return { data: movieResponse({ id, credits: { cast: [], crew: [] } }) };
+      });
+      expect(await enrichBatch(2026, { limit: 10, skipIds: [] })).toEqual({
+        step: "details",
+        processed: 2,
+        notOnTmdb: 1,
+        failures: [{ tmdbId: FILM, error: expect.stringContaining("TMDB down") }],
+        remaining: 0,
+      });
     });
   });
 

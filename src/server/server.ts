@@ -21,6 +21,7 @@ import adminRoutes from "./routes/adminRoutes";
 import scrapeUserRoutes from "./routes/scrapeUserRoutes";
 import embedRoutes from "./routes/embedRoutes";
 import ogRoutes from "./routes/ogRoutes";
+import internalRoutes from "./routes/internalRoutes";
 import { globalErrorHandler } from "./middleware/errorHandler";
 import { ApiResponse } from "../shared/types";
 
@@ -105,6 +106,8 @@ const limiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Before the limiter: the local worker shares 127.0.0.1 with the admin page's 2s job poll.
+app.use("/api/internal", express.json(), internalRoutes);
 app.use("/api/", limiter);
 app.use(express.json({ limit: "10mb" }));
 

@@ -183,6 +183,48 @@ export async function enrichOne(
   return "enriched";
 }
 
+export type EnrichBatchResult = {
+  step: "details" | "dates" | "done";
+  /** Ids handled without an error, `not_on_tmdb` included. */
+  processed: number;
+  notOnTmdb: number;
+  failures: Array<{ tmdbId: number; error: string }>;
+  remaining: number;
+};
+
+/**
+ * One batch of `year`'s enrichment for the refresh worker: details first, then US dates, then
+ * done. Each handled id leaves its plan (details set, dates checked, or recorded as missing), so
+ * the caller pages by calling again and passes back failed ids in `skipIds`.
+ */
+export async function enrichBatch(
+  year: number,
+  { limit, skipIds, concurrency = DEFAULT_CONCURRENCY }: { limit: number; skipIds: number[]; concurrency?: number },
+): Promise<EnrichBatchResult> {
+  const skip = new Set(skipIds);
+  const pending = (ids: number[]) => ids.filter((id) => !skip.has(id));
+
+  const details = pending((await planEnrichment(year)).tmdbIds);
+  const [step, ids, one] =
+    details.length > 0
+      ? (["details", details, enrichOne] as const)
+      : (["dates", pending(await planReleaseDates(year)), refreshDatesOne] as const);
+  if (ids.length === 0) return { step: "done", processed: 0, notOnTmdb: 0, failures: [], remaining: 0 };
+
+  const batch = ids.slice(0, limit);
+  const result: EnrichBatchResult = { step, processed: 0, notOnTmdb: 0, failures: [], remaining: ids.length - batch.length };
+  await runWithConcurrency(batch, concurrency, async (tmdbId) => {
+    try {
+      if ((await one(tmdbId)) === "not_on_tmdb") result.notOnTmdb++;
+      result.processed++;
+    } catch (err) {
+      result.failures.push({ tmdbId, error: describeError(err) });
+    }
+  });
+  result.failures.sort((a, b) => a.tmdbId - b.tmdbId);
+  return result;
+}
+
 async function main(): Promise<void> {
   if (!process.env.TMDB_READ_API_TOKEN) {
     console.error("TMDB_READ_API_TOKEN is required");
