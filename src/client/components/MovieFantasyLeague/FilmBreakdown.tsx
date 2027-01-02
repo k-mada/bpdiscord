@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { MFLMovieScore } from "../../types";
 import Spinner from "../Spinner";
 import apiService from "../../services/api";
+import { isAbortError } from "../../lib/apiError";
 import { useMflMovies } from "../../hooks/useMflData";
 import { formatReleaseDate } from "../../utilities";
 
@@ -34,10 +35,10 @@ const FilmBreakdown = () => {
         );
         setScores(response.data ?? []);
       } catch (err) {
-        if (err instanceof Error && err.name === "AbortError") return;
+        if (isAbortError(err)) return;
         setError("Failed to load this film's score breakdown");
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
 

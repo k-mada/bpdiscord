@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { EventSummary, EventData } from "../../types";
 import { useAwardShows } from "../../hooks/useAwardShows";
 import { apiService } from "../../services/api";
+import { isAbortError } from "../../lib/apiError";
 import { useAuth } from "../../contexts/AuthContext";
 import CreateEventForm from "./CreateEventForm";
 import EditEventView from "./EditEventView";
@@ -33,15 +34,16 @@ const EventAdminPage = () => {
 
   const loading = eventsLoading || awardShowsLoading;
 
-  const fetchEvents = async () => {
+  const fetchEvents = async (signal?: AbortSignal) => {
     try {
       setEventsLoading(true);
-      const response = await apiService.getEvents();
+      const response = await apiService.getEvents(undefined, signal);
       if (response.data) setEvents(response.data);
-    } catch {
+    } catch (err) {
+      if (isAbortError(err)) return;
       setMessage("Failed to load events");
     } finally {
-      setEventsLoading(false);
+      if (!signal?.aborted) setEventsLoading(false);
     }
   };
 
@@ -61,7 +63,9 @@ const EventAdminPage = () => {
   };
 
   useEffect(() => {
-    fetchEvents();
+    const controller = new AbortController();
+    fetchEvents(controller.signal);
+    return () => controller.abort();
   }, []);
 
   const showMessage = (msg: string) => {

@@ -13,3 +13,7 @@ export class ApiError extends Error {
     this.status = status;
   }
 }
+
+/** True for the rejection an aborted fetch produces. */
+export const isAbortError = (e: unknown): boolean =>
+  e instanceof DOMException && e.name === "AbortError";

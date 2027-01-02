@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { EventSummary } from "../../types";
 import { apiService } from "../../services/api";
+import { isAbortError } from "../../lib/apiError";
 
 /**
  * Groups events by award show name and sorts each group by year descending.
@@ -36,21 +37,27 @@ const EventsListPage = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchEvents = async () => {
+    const controller = new AbortController();
+
+    async function fetchEvents() {
       try {
-        setLoading(true);
-        const response = await apiService.getEvents("active");
+        const response = await apiService.getEvents(
+          "active",
+          controller.signal,
+        );
         if (response.data) {
           setEvents(response.data);
         }
       } catch (err) {
+        if (isAbortError(err)) return;
         setError(err instanceof Error ? err.message : "Failed to load events");
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
-    };
+    }
 
     fetchEvents();
+    return () => controller.abort();
   }, []);
 
   const groups = useMemo(() => groupEventsByAwardShow(events), [events]);
