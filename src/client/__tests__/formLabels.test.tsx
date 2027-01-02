@@ -7,16 +7,6 @@ import MovieSelector from "../components/MovieFantasyLeague/MovieSelector";
 import CreateEventForm from "../components/events/CreateEventForm";
 import { apiService } from "../services/api";
 
-vi.mock("../hooks/useAwardShows", () => ({
-  useAwardShows: () => ({
-    awardShows: [{ id: "1", name: "Academy Awards" }],
-    loading: false,
-    error: null,
-    refetch: vi.fn(),
-    createAwardShow: vi.fn(),
-  }),
-}));
-
 vi.mock("../services/api", () => ({
   apiService: {
     getFilmUsers: vi.fn(),
@@ -101,7 +91,20 @@ describe("form control labelling", () => {
     "Awards Date",
   ])("labels the %s field on CreateEventForm", (label) => {
     render(
-      <CreateEventForm token="t" onSuccess={vi.fn()} onCancel={vi.fn()} />,
+      <CreateEventForm
+        awardShows={[
+          {
+            id: "1",
+            name: "Academy Awards",
+            slug: "academy-awards",
+            description: null,
+          },
+        ]}
+        awardShowsError={null}
+        token="t"
+        onSuccess={vi.fn()}
+        onCancel={vi.fn()}
+      />,
     );
     expect(screen.getByLabelText(label)).toBeInTheDocument();
   });

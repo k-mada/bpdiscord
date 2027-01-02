@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { MFLMovieScore } from "../../types";
 import Spinner from "../Spinner";
 import apiService from "../../services/api";
-import { useMflData } from "../../hooks/useMflData";
+import { useMflMovies } from "../../hooks/useMflData";
 import { formatReleaseDate } from "../../utilities";
 
 function metricLabel(score: MFLMovieScore): string {
@@ -15,7 +15,7 @@ function metricLabel(score: MFLMovieScore): string {
 
 const FilmBreakdown = () => {
   const { filmSlug } = useParams<{ filmSlug: string }>();
-  const { movies, loading: catalogueLoading } = useMflData();
+  const { movies, loading: catalogueLoading } = useMflMovies();
   const [scores, setScores] = useState<MFLMovieScore[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

@@ -13,6 +13,7 @@ const EventAdminPage = () => {
   const {
     awardShows,
     loading: awardShowsLoading,
+    error: awardShowsError,
     createAwardShow,
   } = useAwardShows();
   const [view, setView] = useState<AdminView>("list");
@@ -93,6 +94,8 @@ const EventAdminPage = () => {
   if (view === "create") {
     return (
       <CreateEventForm
+        awardShows={awardShows}
+        awardShowsError={awardShowsError}
         token={getToken()}
         onSuccess={() => {
           showMessage("Event created");

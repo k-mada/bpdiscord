@@ -197,8 +197,12 @@ class ApiService {
 
   async getFilmUserComplete(
     username: string,
+    signal?: AbortSignal,
   ): Promise<ApiResponse<FilmUserComplete>> {
-    return this.request<FilmUserComplete>(`/film-users/${username}/complete`);
+    return this.request<FilmUserComplete>(
+      `/film-users/${username}/complete`,
+      signal ? { signal } : {},
+    );
   }
 
   async getFilmDetail(
@@ -299,12 +303,22 @@ class ApiService {
     );
   }
 
-  async getMflScoringMetrics(): Promise<ApiResponse<MFLScoringMetric[]>> {
-    return this.request<MFLScoringMetric[]>("/mfl/scoring-metrics");
+  async getMflScoringMetrics(
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<MFLScoringMetric[]>> {
+    return this.request<MFLScoringMetric[]>(
+      "/mfl/scoring-metrics",
+      signal ? { signal } : {},
+    );
   }
 
-  async getMflMovies(): Promise<ApiResponse<MFLCatalogueFilm[]>> {
-    return this.request<MFLCatalogueFilm[]>("/mfl/movies");
+  async getMflMovies(
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<MFLCatalogueFilm[]>> {
+    return this.request<MFLCatalogueFilm[]>(
+      "/mfl/movies",
+      signal ? { signal } : {},
+    );
   }
 
   async getMflLeaderboard(

@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import { DataTable } from "../components/DataTable/DataTable";
 import { mflFilmSummaryColumns } from "../components/DataTable/columns";
 import MflMovies from "../components/MovieFantasyLeague/Movies";
-import { useMflData } from "../hooks/useMflData";
+import { useMflMovies } from "../hooks/useMflData";
 import type { MFLCatalogueFilm, MFLScoringMetric } from "../types";
 
 vi.mock("../hooks/useMflData");
@@ -57,13 +57,13 @@ function renderPage(
   scoringMetrics: MFLScoringMetric[],
   over: { loading?: boolean; error?: string | null } = {},
 ) {
-  vi.mocked(useMflData).mockReturnValue({
+  vi.mocked(useMflMovies).mockReturnValue({
     movies,
     scoringMetrics,
     loading: false,
     error: null,
     ...over,
-  } as unknown as ReturnType<typeof useMflData>);
+  } as unknown as ReturnType<typeof useMflMovies>);
 
   return render(
     <MemoryRouter>
