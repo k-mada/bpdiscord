@@ -3,12 +3,12 @@
     {
       "face": "/aQr7LOIBe15krp0SMbtKAEVUGrT.jpg",
       "films": 20,
-      "logs": 159,
+      "logs": 167,
       "members": 42,
       "name": "Robert Pattinson",
       "rank": 1,
       "topFilm": {
-        "logs": 43,
+        "logs": 45,
         "poster": "/rnIOUhzwJDfgQakx8EjoNyItKgs.jpg",
         "slug": "the-drama",
         "title": "The Drama"
@@ -17,26 +17,26 @@
     {
       "face": "/3WdOloHpjtjL96uVOhFRRCcYSwq.jpg",
       "films": 10,
-      "logs": 148,
+      "logs": 157,
       "members": 42,
       "name": "Zendaya",
       "rank": 2,
       "topFilm": {
-        "logs": 43,
+        "logs": 45,
         "poster": "/rnIOUhzwJDfgQakx8EjoNyItKgs.jpg",
         "slug": "the-drama",
         "title": "The Drama"
       }
     },
     {
-      "face": "/s6tflSD20MGz04ZR2R1lZvhmC4Y.jpg",
-      "films": 15,
-      "logs": 135,
-      "members": 40,
+      "face": "/n7f4HiK0APyVgTeEL8FG4sZrKYp.jpg",
+      "films": 16,
+      "logs": 141,
+      "members": 41,
       "name": "Anne Hathaway",
       "rank": 3,
       "topFilm": {
-        "logs": 29,
+        "logs": 32,
         "poster": "/7DmtuAK5gYGlMFA45Oxkl1bEpIC.jpg",
         "slug": "the-end-of-oak-street",
         "title": "The End of Oak Street"
@@ -45,54 +45,12 @@
     {
       "face": "/7QpneI3HoZCCDVPyWx3p3t7yeo7.jpg",
       "films": 19,
-      "logs": 113,
+      "logs": 120,
       "members": 36,
       "name": "Josh Brolin",
       "rank": 4,
       "topFilm": {
-        "logs": 28,
-        "poster": "/glt0v4I89rMWstDNCaFXc5SNyO1.jpg",
-        "slug": "dune-part-three",
-        "title": "Dune: Part Three"
-      }
-    },
-    {
-      "face": "/5nCSG5TL1bP1geD8aaBfaLnLLCD.jpg",
-      "films": 11,
-      "logs": 108,
-      "members": 41,
-      "name": "Emily Blunt",
-      "rank": 5,
-      "topFilm": {
-        "logs": 38,
-        "poster": "/AnJ8IQJI23hNpYXVNaythu061Ru.jpg",
-        "slug": "disclosure-day",
-        "title": "Disclosure Day"
-      }
-    },
-    {
-      "face": "/g5cVxQBAQ3AXt3LhdBXtbbN47Uc.jpg",
-      "films": 22,
-      "logs": 107,
-      "members": 37,
-      "name": "Meryl Streep",
-      "rank": 6,
-      "topFilm": {
-        "logs": 27,
-        "poster": "/xjtWQ2CL1mpmMNwuU5HeS4Iuwuu.jpg",
-        "slug": "hoppers",
-        "title": "Hoppers"
-      }
-    },
-    {
-      "face": "/dFxpwRpmzpVfP1zjluH68DeQhyj.jpg",
-      "films": 14,
-      "logs": 106,
-      "members": 40,
-      "name": "Timothée Chalamet",
-      "rank": 7,
-      "topFilm": {
-        "logs": 28,
+        "logs": 32,
         "poster": "/glt0v4I89rMWstDNCaFXc5SNyO1.jpg",
         "slug": "dune-part-three",
         "title": "Dune: Part Three"
@@ -101,19 +59,61 @@
     {
       "face": "/qqDsryavx9rwSMhDAxW6OC7oNQg.jpg",
       "films": 7,
-      "logs": 105,
-      "members": 38,
+      "logs": 116,
+      "members": 41,
       "name": "Florence Pugh",
-      "rank": 8,
+      "rank": 5,
       "topFilm": {
-        "logs": 32,
+        "logs": 33,
         "poster": "/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg",
         "slug": "spider-man-brand-new-day",
         "title": "Spider-Man: Brand New Day"
       }
+    },
+    {
+      "face": "/dFxpwRpmzpVfP1zjluH68DeQhyj.jpg",
+      "films": 14,
+      "logs": 113,
+      "members": 41,
+      "name": "Timothée Chalamet",
+      "rank": 6,
+      "topFilm": {
+        "logs": 32,
+        "poster": "/glt0v4I89rMWstDNCaFXc5SNyO1.jpg",
+        "slug": "dune-part-three",
+        "title": "Dune: Part Three"
+      }
+    },
+    {
+      "face": "/5nCSG5TL1bP1geD8aaBfaLnLLCD.jpg",
+      "films": 11,
+      "logs": 110,
+      "members": 42,
+      "name": "Emily Blunt",
+      "rank": 7,
+      "topFilm": {
+        "logs": 39,
+        "poster": "/AnJ8IQJI23hNpYXVNaythu061Ru.jpg",
+        "slug": "disclosure-day",
+        "title": "Disclosure Day"
+      }
+    },
+    {
+      "face": "/g5cVxQBAQ3AXt3LhdBXtbbN47Uc.jpg",
+      "films": 22,
+      "logs": 108,
+      "members": 38,
+      "name": "Meryl Streep",
+      "rank": 8,
+      "topFilm": {
+        "logs": 27,
+        "poster": "/xjtWQ2CL1mpmMNwuU5HeS4Iuwuu.jpg",
+        "slug": "hoppers",
+        "title": "Hoppers"
+      }
     }
   ],
-  "dataThrough": "2026-12-23",
+  "dataThrough": "2026-12-31",
   "days": [
     {
       "date": "2026-02-14",
@@ -144,16 +144,16 @@
       "members": 29
     },
     {
-      "date": "2026-01-24",
+      "date": "2026-10-03",
       "film": null,
-      "logs": 58,
-      "members": 28
+      "logs": 43,
+      "members": 29
     },
     {
-      "date": "2026-01-01",
+      "date": "2026-11-28",
       "film": null,
-      "logs": 44,
-      "members": 28
+      "logs": 43,
+      "members": 29
     }
   ],
   "decades": {
@@ -172,47 +172,47 @@
       },
       {
         "decade": 1920,
-        "logs": 135
+        "logs": 137
       },
       {
         "decade": 1930,
-        "logs": 208
+        "logs": 214
       },
       {
         "decade": 1940,
-        "logs": 274
+        "logs": 286
       },
       {
         "decade": 1950,
-        "logs": 360
+        "logs": 367
       },
       {
         "decade": 1960,
-        "logs": 512
+        "logs": 532
       },
       {
         "decade": 1970,
-        "logs": 622
+        "logs": 636
       },
       {
         "decade": 1980,
-        "logs": 800
+        "logs": 816
       },
       {
         "decade": 1990,
-        "logs": 967
-      },
-      {
-        "decade": 2000,
-        "logs": 1011
-      },
-      {
-        "decade": 2010,
         "logs": 1009
       },
       {
+        "decade": 2000,
+        "logs": 1039
+      },
+      {
+        "decade": 2010,
+        "logs": 1035
+      },
+      {
         "decade": 2020,
-        "logs": 4008
+        "logs": 4186
       }
     ],
     "oldestYear": 1893,
@@ -234,9 +234,9 @@
       {
         "decade": 1940,
         "logs": 6,
-        "poster": "/pWcst7zVbi8Z8W6GFrdNE7HHRxL.jpg",
-        "slug": "the-treasure-of-the-sierra-madre",
-        "title": "The Treasure of the Sierra Madre"
+        "poster": "/dZ1aEzGYRiqJwPfjS6VL7wUkHmF.jpg",
+        "slug": "the-shop-around-the-corner",
+        "title": "The Shop Around the Corner"
       },
       {
         "decade": 1950,
@@ -247,14 +247,14 @@
       },
       {
         "decade": 1960,
-        "logs": 9,
+        "logs": 10,
         "poster": "/ve72VxNqjGM69Uky4WTo2bK6rfq.jpg",
         "slug": "2001-a-space-odyssey",
         "title": "2001: A Space Odyssey"
       },
       {
         "decade": 1970,
-        "logs": 12,
+        "logs": 13,
         "poster": "/y1k7eiOFc6fzm8XeTa1kNGx6JIs.jpg",
         "slug": "the-devils",
         "title": "The Devils"
@@ -289,7 +289,7 @@
       },
       {
         "decade": 2020,
-        "logs": 59,
+        "logs": 60,
         "poster": "/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg",
         "slug": "the-odyssey-2026",
         "title": "The Odyssey"
@@ -298,10 +298,10 @@
   },
   "directors": [
     {
-      "avg": 3.79,
+      "avg": 3.8,
       "face": "/g3DjfKsgZQWZiw30I20hZVk1oMX.jpg",
       "films": 33,
-      "logs": 174,
+      "logs": 175,
       "members": 30,
       "names": [
         "Martin Scorsese"
@@ -317,29 +317,29 @@
       "avg": 3.42,
       "face": "/tZxcg19YQ3e8fJ0pOs7hjlnmmr6.jpg",
       "films": 35,
-      "logs": 131,
-      "members": 38,
+      "logs": 132,
+      "members": 39,
       "names": [
         "Steven Spielberg"
       ],
       "topFilm": {
-        "logs": 38,
+        "logs": 39,
         "poster": "/AnJ8IQJI23hNpYXVNaythu061Ru.jpg",
         "slug": "disclosure-day",
         "title": "Disclosure Day"
       }
     },
     {
-      "avg": 4.05,
+      "avg": 4.04,
       "face": "/xuAIuYSmsUzKlUMBFGVZaWsY3DZ.jpg",
       "films": 14,
-      "logs": 110,
-      "members": 40,
+      "logs": 112,
+      "members": 41,
       "names": [
         "Christopher Nolan"
       ],
       "topFilm": {
-        "logs": 59,
+        "logs": 60,
         "poster": "/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg",
         "slug": "the-odyssey-2026",
         "title": "The Odyssey"
@@ -349,29 +349,29 @@
       "avg": 4.06,
       "face": "/433lXlkdMGXzrpwnKM4Ul1sln15.jpg",
       "films": 9,
-      "logs": 80,
-      "members": 32,
+      "logs": 86,
+      "members": 33,
       "names": [
         "Denis Villeneuve"
       ],
       "topFilm": {
-        "logs": 28,
+        "logs": 32,
         "poster": "/glt0v4I89rMWstDNCaFXc5SNyO1.jpg",
         "slug": "dune-part-three",
         "title": "Dune: Part Three"
       }
     },
     {
-      "avg": 3.84,
+      "avg": 3.82,
       "face": "/h12zgCaZ24imkZlw0nry9T9mjGD.jpg",
       "films": 4,
-      "logs": 78,
-      "members": 39,
+      "logs": 82,
+      "members": 41,
       "names": [
         "Lance Oppenheim"
       ],
       "topFilm": {
-        "logs": 43,
+        "logs": 45,
         "poster": "/mVh3qkw2NUFxWWyF0G1hg2Wh0K5.jpg",
         "slug": "you-can-see-everything",
         "title": "You Can See Everything"
@@ -380,16 +380,37 @@
   ],
   "divisive": [
     {
+      "poster": "/kiFacg75KVjy0AM3S4QmbPas8zL.jpg",
+      "ratings": [
+        1,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3.5,
+        4,
+        4,
+        4
+      ],
+      "slug": "her-private-hell-2026",
+      "title": "Her Private Hell"
+    },
+    {
       "poster": "/1ATXKrIPJyKNwnJ6lcG088Sa6zi.jpg",
       "ratings": [
         2,
         2,
         2,
         2,
+        2,
+        2.5,
         2.5,
         2.5,
         3,
         3,
+        3.5,
+        3.5,
         3.5,
         3.5,
         3.5,
@@ -404,8 +425,27 @@
       "title": "Digger"
     },
     {
+      "poster": "/98T4bnMjJs71WOVZoeY8edZhfgZ.jpg",
+      "ratings": [
+        1,
+        2,
+        2.5,
+        3,
+        3,
+        3.5,
+        3.5,
+        3.5,
+        3.5,
+        4,
+        4.5
+      ],
+      "slug": "gail-daughtry-and-the-celebrity-sex-pass",
+      "title": "Gail Daughtry and the Celebrity Sex Pass"
+    },
+    {
       "poster": "/idEGlREYvuCHaw7ZcWSzMO0KIc9.jpg",
       "ratings": [
+        2,
         2,
         2,
         2,
@@ -427,77 +467,36 @@
       "title": "Hokum"
     },
     {
-      "poster": "/98T4bnMjJs71WOVZoeY8edZhfgZ.jpg",
+      "poster": "/4pNKIUFy7tkZiBx0rnSmG9ysRy.jpg",
       "ratings": [
-        1,
+        2,
+        2,
         2,
         2.5,
         3,
         3,
+        3,
+        3,
+        3,
         3.5,
         3.5,
         3.5,
         3.5,
+        3.5,
+        4,
+        4,
+        4,
         4,
         4.5
       ],
-      "slug": "gail-daughtry-and-the-celebrity-sex-pass",
-      "title": "Gail Daughtry and the Celebrity Sex Pass"
-    },
-    {
-      "poster": "/tHEUPDaoE9qZHNT6d6Bo4jKedbr.jpg",
-      "ratings": [
-        1.5,
-        2,
-        2,
-        2,
-        2,
-        2,
-        2,
-        2.5,
-        2.5,
-        2.5,
-        2.5,
-        2.5,
-        2.5,
-        3,
-        3,
-        3.5,
-        3.5,
-        3.5,
-        4,
-        4,
-        4
-      ],
-      "slug": "wuthering-heights-2026",
-      "title": "“Wuthering Heights”"
-    },
-    {
-      "poster": "/2GWR1g1VdUNnNpLh6XfAQ6LVfyd.jpg",
-      "ratings": [
-        1.5,
-        1.5,
-        3,
-        3,
-        3.5,
-        3.5,
-        3.5,
-        3.5,
-        3.5,
-        3.5,
-        4,
-        4,
-        4,
-        4
-      ],
-      "slug": "the-history-of-concrete",
-      "title": "The History of Concrete"
+      "slug": "i-love-boosters",
+      "title": "I Love Boosters"
     }
   ],
   "foty": [
     {
-      "avg": 4.33,
-      "members": 38,
+      "avg": 4.34,
+      "members": 40,
       "poster": "/mVh3qkw2NUFxWWyF0G1hg2Wh0K5.jpg",
       "ratings": [
         1.5,
@@ -511,6 +510,7 @@
         4,
         4,
         4,
+        4.5,
         4.5,
         4.5,
         4.5,
@@ -538,8 +538,8 @@
       "title": "You Can See Everything"
     },
     {
-      "avg": 4.08,
-      "members": 40,
+      "avg": 4.05,
+      "members": 41,
       "poster": "/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg",
       "ratings": [
         2,
@@ -553,6 +553,7 @@
         3.5,
         3.5,
         3.5,
+        3.5,
         4,
         4,
         4,
@@ -562,7 +563,7 @@
         4,
         4,
         4,
-        4.5,
+        4,
         4.5,
         4.5,
         4.5,
@@ -584,12 +585,13 @@
       "title": "The Odyssey"
     },
     {
-      "avg": 4.13,
-      "members": 21,
+      "avg": 4.12,
+      "members": 23,
       "poster": "/bcyGYWfcXr0GnXewaE5gkvYy1iQ.jpg",
       "ratings": [
         3,
         3,
+        3.5,
         3.5,
         4,
         4,
@@ -605,6 +607,7 @@
         4.5,
         4.5,
         4.5,
+        4.5,
         5,
         5
       ],
@@ -612,8 +615,8 @@
       "title": "Behemoth!"
     },
     {
-      "avg": 3.88,
-      "members": 35,
+      "avg": 3.9,
+      "members": 37,
       "poster": "/b7Dr8Chzse8VagexAporUu2RtLx.jpg",
       "ratings": [
         2.5,
@@ -641,6 +644,8 @@
         4,
         4,
         4,
+        4,
+        4.5,
         4.5,
         4.5,
         4.5,
@@ -653,14 +658,11 @@
       "title": "The Invite"
     },
     {
-      "avg": 3.88,
-      "members": 27,
-      "poster": "/hSmIJluOJmTWvJs4d7kHRxjc8s8.jpg",
+      "avg": 3.93,
+      "members": 25,
+      "poster": "/qk8qWJxM9hZSbSjSoEz0LAzcoPb.jpg",
       "ratings": [
-        3,
-        3,
-        3.5,
-        3.5,
+        2.5,
         3.5,
         3.5,
         3.5,
@@ -683,21 +685,21 @@
         4.5,
         5
       ],
-      "slug": "godzilla-minus-zero",
-      "title": "Godzilla Minus Zero"
+      "slug": "the-debut-2026",
+      "title": "The Debut"
     }
   ],
   "genres": {
     "highest": {
       "avg": 3.6,
       "genre": "Western",
-      "logs": 164
+      "logs": 166
     },
-    "logs": 9933,
+    "logs": 10284,
     "lowest": {
       "avg": 3.16,
       "genre": "Horror",
-      "logs": 1529
+      "logs": 1578
     },
     "top": [
       {
@@ -707,7 +709,7 @@
           "title": "The Battle of Algiers"
         },
         "genre": "Drama",
-        "logs": 4637
+        "logs": 4811
       },
       {
         "film": {
@@ -716,7 +718,7 @@
           "title": "After Hours"
         },
         "genre": "Comedy",
-        "logs": 3014
+        "logs": 3151
       },
       {
         "film": {
@@ -725,7 +727,7 @@
           "title": "Sinners"
         },
         "genre": "Thriller",
-        "logs": 2343
+        "logs": 2398
       },
       {
         "film": {
@@ -734,7 +736,7 @@
           "title": "Sicario"
         },
         "genre": "Crime",
-        "logs": 1575
+        "logs": 1620
       },
       {
         "film": {
@@ -743,7 +745,7 @@
           "title": "The Age of Innocence"
         },
         "genre": "Romance",
-        "logs": 1542
+        "logs": 1585
       },
       {
         "film": {
@@ -752,7 +754,7 @@
           "title": "Godzilla Minus One"
         },
         "genre": "Horror",
-        "logs": 1529
+        "logs": 1578
       },
       {
         "film": {
@@ -761,7 +763,7 @@
           "title": "The Lord of the Rings: The Fellowship of the Ring"
         },
         "genre": "Action",
-        "logs": 1517
+        "logs": 1552
       },
       {
         "film": {
@@ -770,7 +772,7 @@
           "title": "2001: A Space Odyssey"
         },
         "genre": "Science Fiction",
-        "logs": 1464
+        "logs": 1517
       },
       {
         "film": {
@@ -779,7 +781,7 @@
           "title": "Dune: Part Two"
         },
         "genre": "Adventure",
-        "logs": 1454
+        "logs": 1497
       },
       {
         "film": {
@@ -788,7 +790,7 @@
           "title": "The Lord of the Rings: The Return of the King"
         },
         "genre": "Fantasy",
-        "logs": 904
+        "logs": 941
       }
     ]
   },
@@ -812,18 +814,23 @@
       "title": "Madden"
     },
     {
-      "avg": 2.11,
-      "members": 15,
+      "avg": 1.95,
+      "members": 20,
       "poster": "/jzPwsojjFStf5lR5Nm07w2hH56G.jpg",
       "ratings": [
         0.5,
+        0.5,
         1,
+        1,
+        1.5,
         1.5,
         2,
         2,
         2,
         2,
         2,
+        2,
+        2.5,
         2.5,
         2.5,
         2.5,
@@ -1501,13 +1508,13 @@
     },
     {
       "date": "2026-05-01",
-      "logs": 26,
-      "members": 23
+      "logs": 27,
+      "members": 24
     },
     {
       "date": "2026-05-02",
-      "logs": 28,
-      "members": 21
+      "logs": 29,
+      "members": 22
     },
     {
       "date": "2026-05-03",
@@ -1516,8 +1523,8 @@
     },
     {
       "date": "2026-05-04",
-      "logs": 26,
-      "members": 19
+      "logs": 27,
+      "members": 20
     },
     {
       "date": "2026-05-05",
@@ -1546,8 +1553,8 @@
     },
     {
       "date": "2026-05-10",
-      "logs": 27,
-      "members": 19
+      "logs": 28,
+      "members": 20
     },
     {
       "date": "2026-05-11",
@@ -1566,18 +1573,18 @@
     },
     {
       "date": "2026-05-14",
-      "logs": 21,
-      "members": 18
-    },
-    {
-      "date": "2026-05-15",
-      "logs": 27,
+      "logs": 22,
       "members": 19
     },
     {
+      "date": "2026-05-15",
+      "logs": 28,
+      "members": 20
+    },
+    {
       "date": "2026-05-16",
-      "logs": 46,
-      "members": 25
+      "logs": 47,
+      "members": 26
     },
     {
       "date": "2026-05-17",
@@ -1596,8 +1603,8 @@
     },
     {
       "date": "2026-05-20",
-      "logs": 22,
-      "members": 17
+      "logs": 23,
+      "members": 18
     },
     {
       "date": "2026-05-21",
@@ -1631,18 +1638,18 @@
     },
     {
       "date": "2026-05-27",
-      "logs": 24,
-      "members": 18
+      "logs": 25,
+      "members": 19
     },
     {
       "date": "2026-05-28",
-      "logs": 24,
-      "members": 21
+      "logs": 25,
+      "members": 22
     },
     {
       "date": "2026-05-29",
-      "logs": 21,
-      "members": 17
+      "logs": 22,
+      "members": 18
     },
     {
       "date": "2026-05-30",
@@ -1651,8 +1658,8 @@
     },
     {
       "date": "2026-05-31",
-      "logs": 26,
-      "members": 18
+      "logs": 28,
+      "members": 20
     },
     {
       "date": "2026-06-01",
@@ -1661,8 +1668,8 @@
     },
     {
       "date": "2026-06-02",
-      "logs": 32,
-      "members": 25
+      "logs": 33,
+      "members": 26
     },
     {
       "date": "2026-06-03",
@@ -1671,8 +1678,8 @@
     },
     {
       "date": "2026-06-04",
-      "logs": 24,
-      "members": 19
+      "logs": 25,
+      "members": 20
     },
     {
       "date": "2026-06-05",
@@ -1711,8 +1718,8 @@
     },
     {
       "date": "2026-06-12",
-      "logs": 29,
-      "members": 22
+      "logs": 30,
+      "members": 23
     },
     {
       "date": "2026-06-13",
@@ -1721,8 +1728,8 @@
     },
     {
       "date": "2026-06-14",
-      "logs": 28,
-      "members": 22
+      "logs": 29,
+      "members": 23
     },
     {
       "date": "2026-06-15",
@@ -1731,8 +1738,8 @@
     },
     {
       "date": "2026-06-16",
-      "logs": 36,
-      "members": 24
+      "logs": 37,
+      "members": 25
     },
     {
       "date": "2026-06-17",
@@ -1741,23 +1748,23 @@
     },
     {
       "date": "2026-06-18",
-      "logs": 26,
-      "members": 23
+      "logs": 27,
+      "members": 24
     },
     {
       "date": "2026-06-19",
-      "logs": 17,
-      "members": 15
+      "logs": 18,
+      "members": 16
     },
     {
       "date": "2026-06-20",
-      "logs": 40,
-      "members": 26
+      "logs": 41,
+      "members": 27
     },
     {
       "date": "2026-06-21",
-      "logs": 26,
-      "members": 17
+      "logs": 27,
+      "members": 18
     },
     {
       "date": "2026-06-22",
@@ -1771,8 +1778,8 @@
     },
     {
       "date": "2026-06-24",
-      "logs": 22,
-      "members": 18
+      "logs": 23,
+      "members": 19
     },
     {
       "date": "2026-06-25",
@@ -1781,8 +1788,8 @@
     },
     {
       "date": "2026-06-26",
-      "logs": 34,
-      "members": 24
+      "logs": 35,
+      "members": 25
     },
     {
       "date": "2026-06-27",
@@ -1791,8 +1798,8 @@
     },
     {
       "date": "2026-06-28",
-      "logs": 33,
-      "members": 24
+      "logs": 34,
+      "members": 25
     },
     {
       "date": "2026-06-29",
@@ -1811,18 +1818,18 @@
     },
     {
       "date": "2026-07-02",
-      "logs": 31,
-      "members": 21
+      "logs": 32,
+      "members": 22
     },
     {
       "date": "2026-07-03",
-      "logs": 26,
-      "members": 21
+      "logs": 28,
+      "members": 22
     },
     {
       "date": "2026-07-04",
-      "logs": 35,
-      "members": 24
+      "logs": 36,
+      "members": 25
     },
     {
       "date": "2026-07-05",
@@ -1851,13 +1858,13 @@
     },
     {
       "date": "2026-07-10",
-      "logs": 28,
-      "members": 20
+      "logs": 30,
+      "members": 21
     },
     {
       "date": "2026-07-11",
-      "logs": 31,
-      "members": 19
+      "logs": 32,
+      "members": 20
     },
     {
       "date": "2026-07-12",
@@ -1886,8 +1893,8 @@
     },
     {
       "date": "2026-07-17",
-      "logs": 37,
-      "members": 25
+      "logs": 38,
+      "members": 26
     },
     {
       "date": "2026-07-18",
@@ -1916,18 +1923,18 @@
     },
     {
       "date": "2026-07-23",
-      "logs": 23,
-      "members": 18
+      "logs": 24,
+      "members": 19
     },
     {
       "date": "2026-07-24",
-      "logs": 32,
-      "members": 22
+      "logs": 33,
+      "members": 23
     },
     {
       "date": "2026-07-25",
-      "logs": 48,
-      "members": 27
+      "logs": 49,
+      "members": 28
     },
     {
       "date": "2026-07-26",
@@ -1946,8 +1953,8 @@
     },
     {
       "date": "2026-07-29",
-      "logs": 24,
-      "members": 18
+      "logs": 25,
+      "members": 19
     },
     {
       "date": "2026-07-30",
@@ -1986,18 +1993,18 @@
     },
     {
       "date": "2026-08-06",
-      "logs": 28,
-      "members": 20
+      "logs": 29,
+      "members": 21
     },
     {
       "date": "2026-08-07",
-      "logs": 29,
-      "members": 24
+      "logs": 30,
+      "members": 25
     },
     {
       "date": "2026-08-08",
-      "logs": 41,
-      "members": 27
+      "logs": 42,
+      "members": 28
     },
     {
       "date": "2026-08-09",
@@ -2021,8 +2028,8 @@
     },
     {
       "date": "2026-08-13",
-      "logs": 21,
-      "members": 18
+      "logs": 22,
+      "members": 19
     },
     {
       "date": "2026-08-14",
@@ -2056,8 +2063,8 @@
     },
     {
       "date": "2026-08-20",
-      "logs": 23,
-      "members": 17
+      "logs": 24,
+      "members": 18
     },
     {
       "date": "2026-08-21",
@@ -2096,8 +2103,8 @@
     },
     {
       "date": "2026-08-28",
-      "logs": 28,
-      "members": 21
+      "logs": 29,
+      "members": 22
     },
     {
       "date": "2026-08-29",
@@ -2201,8 +2208,8 @@
     },
     {
       "date": "2026-09-18",
-      "logs": 23,
-      "members": 18
+      "logs": 24,
+      "members": 19
     },
     {
       "date": "2026-09-19",
@@ -2241,8 +2248,8 @@
     },
     {
       "date": "2026-09-26",
-      "logs": 47,
-      "members": 24
+      "logs": 48,
+      "members": 25
     },
     {
       "date": "2026-09-27",
@@ -2256,8 +2263,8 @@
     },
     {
       "date": "2026-09-29",
-      "logs": 22,
-      "members": 13
+      "logs": 23,
+      "members": 14
     },
     {
       "date": "2026-09-30",
@@ -2266,8 +2273,8 @@
     },
     {
       "date": "2026-10-01",
-      "logs": 26,
-      "members": 21
+      "logs": 27,
+      "members": 22
     },
     {
       "date": "2026-10-02",
@@ -2276,8 +2283,8 @@
     },
     {
       "date": "2026-10-03",
-      "logs": 41,
-      "members": 28
+      "logs": 43,
+      "members": 29
     },
     {
       "date": "2026-10-04",
@@ -2321,13 +2328,13 @@
     },
     {
       "date": "2026-10-12",
-      "logs": 28,
-      "members": 19
+      "logs": 30,
+      "members": 20
     },
     {
       "date": "2026-10-13",
-      "logs": 28,
-      "members": 22
+      "logs": 29,
+      "members": 23
     },
     {
       "date": "2026-10-14",
@@ -2341,8 +2348,8 @@
     },
     {
       "date": "2026-10-16",
-      "logs": 31,
-      "members": 23
+      "logs": 32,
+      "members": 24
     },
     {
       "date": "2026-10-17",
@@ -2381,23 +2388,23 @@
     },
     {
       "date": "2026-10-24",
-      "logs": 37,
+      "logs": 38,
       "members": 23
     },
     {
       "date": "2026-10-25",
-      "logs": 37,
-      "members": 22
+      "logs": 39,
+      "members": 23
     },
     {
       "date": "2026-10-26",
-      "logs": 29,
-      "members": 19
+      "logs": 31,
+      "members": 20
     },
     {
       "date": "2026-10-27",
-      "logs": 25,
-      "members": 18
+      "logs": 27,
+      "members": 20
     },
     {
       "date": "2026-10-28",
@@ -2406,8 +2413,8 @@
     },
     {
       "date": "2026-10-29",
-      "logs": 19,
-      "members": 17
+      "logs": 21,
+      "members": 18
     },
     {
       "date": "2026-10-30",
@@ -2431,8 +2438,8 @@
     },
     {
       "date": "2026-11-03",
-      "logs": 24,
-      "members": 18
+      "logs": 25,
+      "members": 19
     },
     {
       "date": "2026-11-04",
@@ -2446,13 +2453,13 @@
     },
     {
       "date": "2026-11-06",
-      "logs": 30,
-      "members": 23
+      "logs": 31,
+      "members": 24
     },
     {
       "date": "2026-11-07",
-      "logs": 31,
-      "members": 20
+      "logs": 32,
+      "members": 21
     },
     {
       "date": "2026-11-08",
@@ -2466,13 +2473,13 @@
     },
     {
       "date": "2026-11-10",
-      "logs": 19,
-      "members": 13
+      "logs": 20,
+      "members": 14
     },
     {
       "date": "2026-11-11",
-      "logs": 28,
-      "members": 23
+      "logs": 29,
+      "members": 24
     },
     {
       "date": "2026-11-12",
@@ -2496,8 +2503,8 @@
     },
     {
       "date": "2026-11-16",
-      "logs": 28,
-      "members": 17
+      "logs": 29,
+      "members": 18
     },
     {
       "date": "2026-11-17",
@@ -2506,13 +2513,13 @@
     },
     {
       "date": "2026-11-18",
-      "logs": 25,
-      "members": 17
+      "logs": 26,
+      "members": 18
     },
     {
       "date": "2026-11-19",
-      "logs": 19,
-      "members": 17
+      "logs": 20,
+      "members": 18
     },
     {
       "date": "2026-11-20",
@@ -2521,8 +2528,8 @@
     },
     {
       "date": "2026-11-21",
-      "logs": 31,
-      "members": 18
+      "logs": 32,
+      "members": 19
     },
     {
       "date": "2026-11-22",
@@ -2536,13 +2543,13 @@
     },
     {
       "date": "2026-11-24",
-      "logs": 32,
-      "members": 19
+      "logs": 33,
+      "members": 20
     },
     {
       "date": "2026-11-25",
-      "logs": 30,
-      "members": 18
+      "logs": 31,
+      "members": 19
     },
     {
       "date": "2026-11-26",
@@ -2551,18 +2558,18 @@
     },
     {
       "date": "2026-11-27",
-      "logs": 41,
-      "members": 22
+      "logs": 43,
+      "members": 23
     },
     {
       "date": "2026-11-28",
-      "logs": 42,
-      "members": 28
+      "logs": 43,
+      "members": 29
     },
     {
       "date": "2026-11-29",
-      "logs": 31,
-      "members": 23
+      "logs": 32,
+      "members": 24
     },
     {
       "date": "2026-11-30",
@@ -2571,8 +2578,8 @@
     },
     {
       "date": "2026-12-01",
-      "logs": 22,
-      "members": 19
+      "logs": 23,
+      "members": 20
     },
     {
       "date": "2026-12-02",
@@ -2586,23 +2593,23 @@
     },
     {
       "date": "2026-12-04",
-      "logs": 28,
-      "members": 21
+      "logs": 30,
+      "members": 23
     },
     {
       "date": "2026-12-05",
-      "logs": 33,
-      "members": 18
-    },
-    {
-      "date": "2026-12-06",
-      "logs": 26,
+      "logs": 35,
       "members": 20
     },
     {
+      "date": "2026-12-06",
+      "logs": 27,
+      "members": 21
+    },
+    {
       "date": "2026-12-07",
-      "logs": 19,
-      "members": 16
+      "logs": 21,
+      "members": 18
     },
     {
       "date": "2026-12-08",
@@ -2621,28 +2628,28 @@
     },
     {
       "date": "2026-12-11",
-      "logs": 30,
-      "members": 18
+      "logs": 33,
+      "members": 20
     },
     {
       "date": "2026-12-12",
-      "logs": 38,
-      "members": 27
+      "logs": 40,
+      "members": 29
     },
     {
       "date": "2026-12-13",
-      "logs": 32,
-      "members": 19
+      "logs": 33,
+      "members": 20
     },
     {
       "date": "2026-12-14",
-      "logs": 30,
-      "members": 23
+      "logs": 31,
+      "members": 24
     },
     {
       "date": "2026-12-15",
-      "logs": 27,
-      "members": 20
+      "logs": 28,
+      "members": 21
     },
     {
       "date": "2026-12-16",
@@ -2651,23 +2658,23 @@
     },
     {
       "date": "2026-12-17",
-      "logs": 26,
-      "members": 19
-    },
-    {
-      "date": "2026-12-18",
       "logs": 28,
       "members": 21
     },
     {
+      "date": "2026-12-18",
+      "logs": 29,
+      "members": 22
+    },
+    {
       "date": "2026-12-19",
-      "logs": 23,
-      "members": 17
+      "logs": 24,
+      "members": 18
     },
     {
       "date": "2026-12-20",
-      "logs": 27,
-      "members": 18
+      "logs": 28,
+      "members": 19
     },
     {
       "date": "2026-12-21",
@@ -2676,17 +2683,57 @@
     },
     {
       "date": "2026-12-22",
-      "logs": 22,
-      "members": 15
+      "logs": 27,
+      "members": 18
     },
     {
       "date": "2026-12-23",
-      "logs": 16,
-      "members": 13
+      "logs": 25,
+      "members": 20
+    },
+    {
+      "date": "2026-12-24",
+      "logs": 30,
+      "members": 18
+    },
+    {
+      "date": "2026-12-25",
+      "logs": 38,
+      "members": 22
+    },
+    {
+      "date": "2026-12-26",
+      "logs": 30,
+      "members": 24
+    },
+    {
+      "date": "2026-12-27",
+      "logs": 26,
+      "members": 19
+    },
+    {
+      "date": "2026-12-28",
+      "logs": 25,
+      "members": 23
+    },
+    {
+      "date": "2026-12-29",
+      "logs": 35,
+      "members": 23
+    },
+    {
+      "date": "2026-12-30",
+      "logs": 21,
+      "members": 19
+    },
+    {
+      "date": "2026-12-31",
+      "logs": 34,
+      "members": 25
     }
   ],
   "hours": {
-    "hours": 18108,
+    "hours": 18760,
     "members": 45
   },
   "intro": {
@@ -2697,79 +2744,79 @@
       "/rnIOUhzwJDfgQakx8EjoNyItKgs.jpg",
       "/mVh3qkw2NUFxWWyF0G1hg2Wh0K5.jpg",
       "/b7Dr8Chzse8VagexAporUu2RtLx.jpg",
-      "/kK1BGkG3KAvWB0WMV1DfOx9yTMZ.jpg",
       "/AnJ8IQJI23hNpYXVNaythu061Ru.jpg",
+      "/kK1BGkG3KAvWB0WMV1DfOx9yTMZ.jpg",
       "/zbJWVHOtj3ljBzWgL1P8pxP03Up.jpg",
       "/sm5TGX8WbnCd9Uo26cLyTxVwA1n.jpg",
-      "/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg",
       "/lmrulvLbmaejTix1YaMxo1oGhH1.jpg",
       "/gAgWJhUSQWCgtKR8170nMkYlBda.jpg",
+      "/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg",
+      "/glt0v4I89rMWstDNCaFXc5SNyO1.jpg",
+      "/7DmtuAK5gYGlMFA45Oxkl1bEpIC.jpg",
       "/rhGx6E3qRNMgj3i5su2oukNHwIQ.jpg",
       "/jcGvB76v8p1sqYXXkBetWASV0uM.jpg",
+      "/hSmIJluOJmTWvJs4d7kHRxjc8s8.jpg",
       "/6k9I5gJioRFXLTs3KEDGOmyLM89.jpg",
       "/kYDCl2y0VPvhT5eYWbMRInPoB03.jpg",
-      "/hSmIJluOJmTWvJs4d7kHRxjc8s8.jpg",
-      "/7DmtuAK5gYGlMFA45Oxkl1bEpIC.jpg",
-      "/glt0v4I89rMWstDNCaFXc5SNyO1.jpg",
+      "/1ATXKrIPJyKNwnJ6lcG088Sa6zi.jpg",
       "/xjtWQ2CL1mpmMNwuU5HeS4Iuwuu.jpg",
       "/fCAURTUx3YfsJ8k9I0UamjSILiR.jpg",
-      "/hBGg3IGRM7LM6ydMmDrl8mEx33Y.jpg",
       "/dNJFRtVg3xLQ7dbNIQ55cmmIniD.jpg",
+      "/qk8qWJxM9hZSbSjSoEz0LAzcoPb.jpg",
+      "/hBGg3IGRM7LM6ydMmDrl8mEx33Y.jpg",
+      "/bcyGYWfcXr0GnXewaE5gkvYy1iQ.jpg",
+      "/o1qMU0ZB5XDX8IXJFFu3AkhOqjh.jpg",
       "/sBpxTGLzKnvPSVtL5yQYpSxvKEb.jpg",
       "/uwMKWjcNID0D9jjplsjkQS2OrB4.jpg",
       "/iLE2YOmeboeTDC7GlOp1dzh1VFo.jpg",
+      "/sfQtVlIHljToOwYjhe21KPGzZWK.jpg",
       "/tHEUPDaoE9qZHNT6d6Bo4jKedbr.jpg",
+      "/4hfMbVbYc2gsMnSE1K8Oc9LQH4j.jpg",
       "/uVcsN3yoHh7ZcJ6ecj1FJfv7dLa.jpg",
       "/iKy5460GdsoknM8ppmGlJbKxAKa.jpg",
-      "/sfQtVlIHljToOwYjhe21KPGzZWK.jpg",
-      "/bcyGYWfcXr0GnXewaE5gkvYy1iQ.jpg",
-      "/4hfMbVbYc2gsMnSE1K8Oc9LQH4j.jpg",
       "/4pNKIUFy7tkZiBx0rnSmG9ysRy.jpg",
-      "/1ATXKrIPJyKNwnJ6lcG088Sa6zi.jpg",
-      "/uhzRnTW4DM13UQBvZP3eVNzQTuz.jpg",
       "/dYgCgTqqMnWdsnP2XirdcFB28ch.jpg",
+      "/uhzRnTW4DM13UQBvZP3eVNzQTuz.jpg",
       "/4wsYWH73Hb1B6noGIFaRQSAkuXj.jpg",
-      "/o1qMU0ZB5XDX8IXJFFu3AkhOqjh.jpg",
+      "/jzPwsojjFStf5lR5Nm07w2hH56G.jpg",
       "/jT5SR5qc9KvVg7HUEmjMWEUYMce.jpg",
       "/3YeBtM00zpUfCBqcx3ZNNeqdXuE.jpg",
-      "/8912AsVuS7Sj915apArUFbv6F9L.jpg",
       "/idEGlREYvuCHaw7ZcWSzMO0KIc9.jpg",
       "/pR7SIX3AwqdoD96OI44oLG98e7g.jpg",
-      "/7Pd6ChSQjSXy4snJiorSdzg2cG3.jpg",
-      "/5OvA3i9wZs5jHu0DCrfmXlzAM67.jpg",
-      "/snFM00mpNAfUzUtkdEW0uDEvXA0.jpg",
-      "/tVvpFIoteRHNnoZMhdnwIVwJpCA.jpg",
-      "/vADal7sH7E9xFr4w2k4V3EPSzF6.jpg",
       "/p6oLmq5KmuWY6uRXBQBL2q30jia.jpg",
+      "/8912AsVuS7Sj915apArUFbv6F9L.jpg",
+      "/5jO6rhfethzH7xdWl6KCOxCNCzQ.jpg",
+      "/snFM00mpNAfUzUtkdEW0uDEvXA0.jpg",
+      "/vADal7sH7E9xFr4w2k4V3EPSzF6.jpg",
+      "/7Pd6ChSQjSXy4snJiorSdzg2cG3.jpg",
+      "/dLz9yHeLw4x4sD0WTSNi7HuK2ke.jpg",
+      "/5OvA3i9wZs5jHu0DCrfmXlzAM67.jpg",
+      "/tVvpFIoteRHNnoZMhdnwIVwJpCA.jpg",
       "/bzBtsLi17rK4G6kDvOXfUZfAhca.jpg",
+      "/1GWVlPM1v6k84LsmDkfDzLlGf0O.jpg",
       "/jdbFKRF9pWUY7aFUk19ys4zHoBV.jpg",
       "/vxMeKC7o5Gi8IHMi6lUgsdprTqv.jpg",
-      "/1GWVlPM1v6k84LsmDkfDzLlGf0O.jpg",
+      "/2GWR1g1VdUNnNpLh6XfAQ6LVfyd.jpg",
+      "/pNdB9va2AEPQe9UfhKAdIt8nus9.jpg",
       "/eJGWx219ZcEMVQJhAgMiqo8tYY.jpg",
-      "/jzPwsojjFStf5lR5Nm07w2hH56G.jpg",
       "/lYWEXbQgRTR4ZQleSXAgRbxAjvq.jpg",
+      "/rpP29aOKpHy1FhX8OZQdUICEs2j.jpg",
       "/13ZcJzSGEqVgDSqsS9U5EkQwPkV.jpg",
       "/lV8YHwGkYZsm6EfIqnhaSz2avKt.jpg",
       "/ivQ1Z3lI1xWvAeGDHBw3CCYZDGJ.jpg",
-      "/5jO6rhfethzH7xdWl6KCOxCNCzQ.jpg",
-      "/2GWR1g1VdUNnNpLh6XfAQ6LVfyd.jpg",
       "/6oI4oQKTWMVUlr8Ivqydp28Ruu6.jpg",
+      "/6izwz7rsy95ARzTR3poZ8H6c5pp.jpg",
       "/nSlKzxvXWOeDC9qZiwkhGuTAKkq.jpg",
       "/hwRdDFIhaEmpRgoki805YvyyjZf.jpg",
-      "/dLz9yHeLw4x4sD0WTSNi7HuK2ke.jpg",
       "/fWPgbnt2LSqkQ6cdQc0SZN9CpLm.jpg",
-      "/9l1NuFjel2j89hiuiJbsxfblqjy.jpg",
-      "/6izwz7rsy95ARzTR3poZ8H6c5pp.jpg",
-      "/rWcfOdY7TU6lTdazWj0ebDZnAfO.jpg",
-      "/oRuyGUHdoaQxWP3SDfafGkStxTC.jpg",
-      "/pNdB9va2AEPQe9UfhKAdIt8nus9.jpg"
+      "/58g3PjU11nBszOWc836lC8t2Mzi.jpg"
     ]
   },
   "lang": {
-    "allLogs": 9933,
-    "films": 1018,
-    "languages": 51,
-    "logs": 1717,
+    "allLogs": 10284,
+    "films": 1039,
+    "languages": 52,
+    "logs": 1764,
     "other": {
       "film": {
         "code": "pt",
@@ -2778,19 +2825,19 @@
         "slug": "the-secret-agent-2025",
         "title": "The Secret Agent"
       },
-      "languages": 44,
-      "logs": 371
+      "languages": 45,
+      "logs": 384
     },
     "top": [
       {
         "code": "ja",
         "film": {
-          "logs": 29,
+          "logs": 30,
           "poster": "/hSmIJluOJmTWvJs4d7kHRxjc8s8.jpg",
           "slug": "godzilla-minus-zero",
           "title": "Godzilla Minus Zero"
         },
-        "logs": 409
+        "logs": 424
       },
       {
         "code": "fr",
@@ -2800,7 +2847,7 @@
           "slug": "little-amelie-or-the-character-of-rain",
           "title": "Little Amélie or the Character of Rain"
         },
-        "logs": 356
+        "logs": 359
       },
       {
         "code": "zh",
@@ -2810,7 +2857,7 @@
           "slug": "the-furious",
           "title": "The Furious"
         },
-        "logs": 158
+        "logs": 161
       },
       {
         "code": "es",
@@ -2820,17 +2867,7 @@
           "slug": "la-bola-negra",
           "title": "LA BOLA NEGRA"
         },
-        "logs": 122
-      },
-      {
-        "code": "de",
-        "film": {
-          "logs": 7,
-          "poster": "/eGIcN5rKzULEQAOQuNImOe2hK64.jpg",
-          "slug": "miroirs-no-3",
-          "title": "Miroirs No. 3"
-        },
-        "logs": 106
+        "logs": 124
       },
       {
         "code": "ko",
@@ -2840,7 +2877,17 @@
           "slug": "no-other-choice-2025",
           "title": "No Other Choice"
         },
-        "logs": 106
+        "logs": 110
+      },
+      {
+        "code": "de",
+        "film": {
+          "logs": 7,
+          "poster": "/eGIcN5rKzULEQAOQuNImOe2hK64.jpg",
+          "slug": "miroirs-no-3",
+          "title": "Miroirs No. 3"
+        },
+        "logs": 108
       },
       {
         "code": "it",
@@ -2850,18 +2897,26 @@
           "slug": "the-battle-of-algiers",
           "title": "The Battle of Algiers"
         },
-        "logs": 89
+        "logs": 94
       }
     ]
   },
   "lb": {
-    "below": 35,
-    "films": 39,
+    "below": 42,
+    "films": 47,
     "less": [
       {
+        "letterboxd": 2.97,
+        "members": 19,
+        "ours": 1.95,
+        "poster": "/jzPwsojjFStf5lR5Nm07w2hH56G.jpg",
+        "slug": "avengers-doomsday",
+        "title": "Avengers: Doomsday"
+      },
+      {
         "letterboxd": 4.4,
-        "members": 16,
-        "ours": 3.47,
+        "members": 17,
+        "ours": 3.44,
         "poster": "/snFM00mpNAfUzUtkdEW0uDEvXA0.jpg",
         "slug": "wildwood-2026",
         "title": "Wildwood"
@@ -2873,24 +2928,24 @@
         "poster": "/jT5SR5qc9KvVg7HUEmjMWEUYMce.jpg",
         "slug": "la-bola-negra",
         "title": "LA BOLA NEGRA"
-      },
-      {
-        "letterboxd": 4.14,
-        "members": 26,
-        "ours": 3.35,
-        "poster": "/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg",
-        "slug": "spider-man-brand-new-day",
-        "title": "Spider-Man: Brand New Day"
       }
     ],
     "more": [
       {
         "letterboxd": 3.37,
-        "members": 16,
-        "ours": 3.75,
+        "members": 18,
+        "ours": 3.83,
         "poster": "/p6oLmq5KmuWY6uRXBQBL2q30jia.jpg",
         "slug": "paper-tiger-2026",
         "title": "Paper Tiger"
+      },
+      {
+        "letterboxd": 3.15,
+        "members": 30,
+        "ours": 3.37,
+        "poster": "/7DmtuAK5gYGlMFA45Oxkl1bEpIC.jpg",
+        "slug": "the-end-of-oak-street",
+        "title": "The End of Oak Street"
       },
       {
         "letterboxd": 3,
@@ -2899,14 +2954,6 @@
         "poster": "/uVcsN3yoHh7ZcJ6ecj1FJfv7dLa.jpg",
         "slug": "mother-mary-2026",
         "title": "Mother Mary"
-      },
-      {
-        "letterboxd": 3.15,
-        "members": 27,
-        "ours": 3.33,
-        "poster": "/7DmtuAK5gYGlMFA45Oxkl1bEpIC.jpg",
-        "slug": "the-end-of-oak-street",
-        "title": "The End of Oak Street"
       }
     ]
   },
@@ -2919,11 +2966,18 @@
       "title": "The Odyssey"
     },
     {
-      "logs": 28,
+      "logs": 29,
       "poster": "/AnJ8IQJI23hNpYXVNaythu061Ru.jpg",
       "releaseDate": "2026-06-12",
       "slug": "disclosure-day",
       "title": "Disclosure Day"
+    },
+    {
+      "logs": 22,
+      "poster": "/lmrulvLbmaejTix1YaMxo1oGhH1.jpg",
+      "releaseDate": "2026-09-25",
+      "slug": "primetime-2026",
+      "title": "Primetime"
     },
     {
       "logs": 21,
@@ -2931,13 +2985,6 @@
       "releaseDate": "2026-01-16",
       "slug": "28-years-later-the-bone-temple",
       "title": "28 Years Later: The Bone Temple"
-    },
-    {
-      "logs": 21,
-      "poster": "/lmrulvLbmaejTix1YaMxo1oGhH1.jpg",
-      "releaseDate": "2026-09-25",
-      "slug": "primetime-2026",
-      "title": "Primetime"
     },
     {
       "logs": 19,
@@ -2948,9 +2995,9 @@
     }
   ],
   "rate": {
-    "count": 2011,
-    "films": 1341,
-    "ratings": 8699,
+    "count": 2092,
+    "films": 1377,
+    "ratings": 9002,
     "stars": 4,
     "topFilm": {
       "count": 16,
@@ -2961,15 +3008,15 @@
     }
   },
   "ratings": {
-    "logs": 9933,
+    "logs": 10284,
     "members": 45,
-    "ratings": 8699,
-    "reviewers": 40,
-    "reviews": 6326
+    "ratings": 9002,
+    "reviewers": 41,
+    "reviews": 6505
   },
   "rewatch": {
-    "logs": 9933,
-    "rewatches": 1981,
+    "logs": 10284,
+    "rewatches": 2060,
     "top": [
       {
         "members": 16,
@@ -2987,6 +3034,13 @@
       },
       {
         "members": 12,
+        "poster": "/6izwz7rsy95ARzTR3poZ8H6c5pp.jpg",
+        "rewatches": 13,
+        "slug": "dune-part-two",
+        "title": "Dune: Part Two"
+      },
+      {
+        "members": 12,
         "poster": "/8912AsVuS7Sj915apArUFbv6F9L.jpg",
         "rewatches": 12,
         "slug": "the-devil-wears-prada",
@@ -2994,15 +3048,8 @@
       },
       {
         "members": 11,
-        "poster": "/6izwz7rsy95ARzTR3poZ8H6c5pp.jpg",
-        "rewatches": 12,
-        "slug": "dune-part-two",
-        "title": "Dune: Part Two"
-      },
-      {
-        "members": 10,
         "poster": "/v1tRXZ4JtD2Iv6fjkPvT4GiwslV.jpg",
-        "rewatches": 11,
+        "rewatches": 12,
         "slug": "dune-2021",
         "title": "Dune"
       }
@@ -3027,12 +3074,12 @@
     "rankedMinMembers": 10
   },
   "solo": {
-    "films": 4620,
-    "medianSolo": 47,
+    "films": 4693,
+    "medianSolo": 46,
     "members": 45,
     "membersWithSolo": 45,
-    "solo": 2960,
-    "wide": 107
+    "solo": 2991,
+    "wide": 114
   },
   "version": 2,
   "when": {
@@ -3041,23 +3088,23 @@
       809,
       910,
       766,
-      792,
-      809,
-      870,
-      874,
-      764,
-      920,
-      850,
-      585
+      805,
+      821,
+      882,
+      880,
+      767,
+      936,
+      865,
+      859
     ],
     "weekdays": [
-      1285,
-      1230,
-      1206,
-      1241,
-      1429,
-      1889,
-      1653
+      1319,
+      1281,
+      1243,
+      1320,
+      1492,
+      1938,
+      1691
     ]
   },
   "year": 2026
