@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AxiosError } from "axios";
 import { TmdbNotFoundError } from "../controllers/graphController";
-import { getDbHost, withTmdbRetry } from "../scripts/seedActorGraph";
+import { withTmdbRetry } from "../lib/tmdbBatch";
+import { getDbHost } from "../scripts/lib/batch";
 
 const transportError = (code: string) => new AxiosError(`failed: ${code}`, code);
 

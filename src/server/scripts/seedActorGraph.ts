@@ -1,43 +1,28 @@
 import "dotenv/config";
 import * as fs from "fs";
 import * as path from "path";
-import * as readline from "readline";
 import axios from "axios";
 import { and, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "../db";
 import { describeError } from "../db/utils";
 import { agActedIn, agActors, agFilms } from "../db/schema";
-import { runWithConcurrency, withTmdbRetry } from "../lib/tmdbBatch";
+import { withTmdbRetry } from "../lib/tmdbBatch";
+import { ensureActor, ensureMovieWithCast } from "../controllers/graphController";
 import {
-  ensureActor,
-  ensureMovieWithCast,
-  setTmdbTimeout,
-} from "../controllers/graphController";
+  BATCH_TMDB_TIMEOUT_MS,
+  confirm,
+  getDbHost,
+  onInterrupt,
+  parsePosInt,
+  runBatchScript,
+  runTracked,
+} from "./lib/batch";
 
 const TMDB_BASE = "https://api.themoviedb.org/3";
 const BILLING_CUTOFF = 15;
-const SPINNER_FRAMES = ["|", "/", "-", "\\"];
 // Resolved relative to this file's source location so the failures file lands
 // at repo root regardless of the cwd `yarn seed:graph` runs from.
 export const FAILURES_PATH = path.resolve(__dirname, "..", "..", "..", "seed-failures.json");
-
-// Shown before the confirmation prompt so the user notices a .env pointing at
-// prod when they meant staging. The password is stripped.
-export function getDbHost(): string {
-  const url = process.env.DATABASE_URL;
-  if (!url) return "(DATABASE_URL not set)";
-  try {
-    const parsed = new URL(url);
-    const port = parsed.port ? `:${parsed.port}` : "";
-    // A shared pooler host serves every project in a region; the user names it.
-    const user = parsed.username ? `${decodeURIComponent(parsed.username)}@` : "";
-    return `${user}${parsed.hostname}${port}`;
-  } catch {
-    return "(unparseable DATABASE_URL)";
-  }
-}
-
-export { runWithConcurrency, withTmdbRetry };
 
 const DEFAULT_LIMIT = 5000;
 const DEFAULT_CONCURRENCY = 10;
@@ -49,15 +34,6 @@ type Args = {
   startPage: number;
   dryRun: boolean;
 };
-
-export function parsePosInt(raw: string | undefined, name: string): number {
-  const n = Number.parseInt(raw ?? "", 10);
-  if (!Number.isInteger(n) || n <= 0) {
-    console.error(`--${name} must be a positive integer (got: ${raw})`);
-    process.exit(1);
-  }
-  return n;
-}
 
 function parseArgs(argv: string[]): Args {
   const args: Args = {
@@ -96,10 +72,6 @@ type PopularResult = {
   total_pages: number;
 };
 
-/** TMDB timeout for batch scripts; the site's request path keeps its shorter default. */
-export const BATCH_TMDB_TIMEOUT_MS = 20_000;
-
-
 async function fetchPopularActorIds(
   limit: number,
   startPage: number,
@@ -137,87 +109,6 @@ async function fetchPopularActorIds(
   return [...collected.entries()].map(([tmdbId, name]) => ({ tmdbId, name }));
 }
 
-export type LiveRendererOptions = {
-  successLabel?: string;
-  remainingLabel?: string;
-  failureLabel?: string;
-  doneLabel?: string;
-};
-
-export class LiveRenderer {
-  private linesDrawn = 0;
-  private spinIdx = 0;
-  private currentLabel: string | null = null;
-  private successCount = 0;
-  private failureCount = 0;
-  private remaining = 0;
-  private interval: NodeJS.Timeout | null = null;
-  private done = false;
-
-  constructor(private readonly options: LiveRendererOptions = {}) {}
-
-  start(initialRemaining: number): void {
-    this.remaining = initialRemaining;
-    this.draw();
-    this.interval = setInterval(() => this.draw(), 100);
-  }
-
-  setCurrentLabel(label: string): void {
-    this.currentLabel = label;
-  }
-
-  recordSuccess(): void {
-    this.successCount++;
-    this.remaining--;
-  }
-
-  recordFailure(): void {
-    this.failureCount++;
-    this.remaining--;
-  }
-
-  stop(): void {
-    if (this.interval) {
-      clearInterval(this.interval);
-      this.interval = null;
-    }
-    this.done = true;
-    this.draw();
-    process.stdout.write("\n");
-  }
-
-  private draw(): void {
-    const spin = this.done
-      ? "[done]"
-      : SPINNER_FRAMES[this.spinIdx++ % SPINNER_FRAMES.length];
-    const label = this.done
-      ? this.options.doneLabel ?? "Done"
-      : this.currentLabel ?? "...";
-
-    const successLabel =
-      this.options.successLabel ?? "Actors successfully seeded";
-    const remainingLabel = this.options.remainingLabel ?? "Actors remaining";
-    const failureLabel = this.options.failureLabel ?? "Failed seedings";
-
-    const lines = [
-      "-------------------------------------------------",
-      `-- ${label} ${spin}`,
-      "-------------------------------------------------",
-      "",
-      `${successLabel}: ${this.successCount}`,
-      `${remainingLabel}: ${this.remaining}`,
-      `${failureLabel}: ${this.failureCount}`,
-    ];
-
-    if (this.linesDrawn > 0) {
-      process.stdout.write(`\x1b[${this.linesDrawn}A\x1b[J`);
-    }
-    process.stdout.write(lines.join("\n") + "\n");
-    this.linesDrawn = lines.length;
-  }
-}
-
-
 // `attempts` accumulates across runs; the retry script drops entries past a
 // cap so a "retry until gone" loop can't spin on an unrecoverable failure.
 export type FailureRecord = {
@@ -234,61 +125,49 @@ export type FilmFailureRecord = {
   attempts: number;
 };
 
-export async function seedOneActor(
-  actor: { tmdbId: number; name: string; priorAttempts: number },
-  renderer: LiveRenderer,
-  actorFailures: FailureRecord[],
-  filmFailures: FilmFailureRecord[],
-): Promise<void> {
-  renderer.setCurrentLabel(`Fetching ${actor.name} (${actor.tmdbId})`);
-  try {
-    const actorRow = await withTmdbRetry(() => ensureActor(actor.tmdbId));
-    if (!actorRow) {
-      throw new Error("ensureActor returned null");
+export type SeedActor = { tmdbId: number; name: string; priorAttempts: number };
+
+export const describeActor = (a: SeedActor): string => `Fetching ${a.name} (${a.tmdbId})`;
+
+export const actorFailure = (a: SeedActor, err: unknown): FailureRecord => ({
+  tmdbId: a.tmdbId,
+  name: a.name,
+  error: describeError(err),
+  attempts: a.priorAttempts + 1,
+});
+
+/** Throws if the actor fails; a film failure is recorded and the actor still succeeds. */
+export async function seedOneActor(tmdbId: number, filmFailures: FilmFailureRecord[]): Promise<void> {
+  const actorRow = await withTmdbRetry(() => ensureActor(tmdbId));
+  if (!actorRow) throw new Error("ensureActor returned null");
+
+  const films = await db
+    .select({
+      tmdbId: agFilms.tmdbId,
+      castFullyFetched: agFilms.castFullyFetched,
+    })
+    .from(agActedIn)
+    .innerJoin(agFilms, eq(agFilms.tmdbId, agActedIn.movieTmdbId))
+    .where(
+      and(
+        eq(agActedIn.actorTmdbId, tmdbId),
+        or(isNull(agActedIn.billingOrder), lte(agActedIn.billingOrder, BILLING_CUTOFF)),
+      ),
+    );
+
+  for (const film of films) {
+    if (film.castFullyFetched) continue;
+    try {
+      await withTmdbRetry(() => ensureMovieWithCast(film.tmdbId, { fallbackToCache: false }));
+    } catch (err) {
+      // attempts=1 because this is the first time the film itself has been tried.
+      filmFailures.push({
+        filmId: film.tmdbId,
+        fromActorId: tmdbId,
+        error: describeError(err),
+        attempts: 1,
+      });
     }
-
-    const films = await db
-      .select({
-        tmdbId: agFilms.tmdbId,
-        castFullyFetched: agFilms.castFullyFetched,
-      })
-      .from(agActedIn)
-      .innerJoin(agFilms, eq(agFilms.tmdbId, agActedIn.movieTmdbId))
-      .where(
-        and(
-          eq(agActedIn.actorTmdbId, actor.tmdbId),
-          or(
-            isNull(agActedIn.billingOrder),
-            lte(agActedIn.billingOrder, BILLING_CUTOFF),
-          ),
-        ),
-      );
-
-    for (const film of films) {
-      if (film.castFullyFetched) continue;
-      try {
-        await withTmdbRetry(() => ensureMovieWithCast(film.tmdbId, { fallbackToCache: false }));
-      } catch (err) {
-        // Non-fatal — the actor still counts as a success. attempts=1 because
-        // this is the first time the film itself has been tried.
-        filmFailures.push({
-          filmId: film.tmdbId,
-          fromActorId: actor.tmdbId,
-          error: describeError(err),
-          attempts: 1,
-        });
-      }
-    }
-
-    renderer.recordSuccess();
-  } catch (err) {
-    actorFailures.push({
-      tmdbId: actor.tmdbId,
-      name: actor.name,
-      error: describeError(err),
-      attempts: actor.priorAttempts + 1,
-    });
-    renderer.recordFailure();
   }
 }
 
@@ -320,24 +199,6 @@ async function preflight(
   console.log(`  Est. runtime:          ~${minLow}-${minHigh} min`);
 }
 
-export async function confirm(message: string): Promise<boolean> {
-  if (!process.stdin.isTTY) {
-    console.error(
-      "\nNon-interactive shell — confirmation prompt requires a TTY. Aborting.",
-    );
-    return false;
-  }
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-  });
-  const answer = await new Promise<string>((resolve) =>
-    rl.question(message, resolve),
-  );
-  rl.close();
-  return /^y(es)?$/i.test(answer.trim());
-}
-
 // Deletes the file when both lists are empty so a "retry until gone" loop
 // terminates. Logs its own action, so callers don't.
 export function writeOrDeleteFailures(
@@ -363,13 +224,7 @@ export function writeOrDeleteFailures(
 }
 
 async function main(): Promise<void> {
-  if (!process.env.TMDB_READ_API_TOKEN) {
-    console.error("TMDB_READ_API_TOKEN is required");
-    process.exit(1);
-  }
-
   const args = parseArgs(process.argv.slice(2));
-  setTmdbTimeout(BATCH_TMDB_TIMEOUT_MS);
 
   console.log(`Target DB:   ${getDbHost()}`);
   console.log(`Limit:       ${args.limit}`);
@@ -395,33 +250,30 @@ async function main(): Promise<void> {
 
   const actorFailures: FailureRecord[] = [];
   const filmFailures: FilmFailureRecord[] = [];
-  const renderer = new LiveRenderer();
 
-  const shutdown = (): void => {
-    renderer.stop();
+  onInterrupt(() => {
     // An early interrupt must not clobber a previous run's file, so only
     // flush once something has actually accumulated.
     if (actorFailures.length > 0 || filmFailures.length > 0) {
       writeOrDeleteFailures(actorFailures, filmFailures);
     }
-    process.exit(130);
-  };
-  process.on("SIGINT", shutdown);
-  process.on("SIGTERM", shutdown);
-
-  console.log("");
-  renderer.start(actors.length);
-
-  await runWithConcurrency(actors, args.concurrency, async (actor) => {
-    await seedOneActor(
-      { ...actor, priorAttempts: 0 },
-      renderer,
-      actorFailures,
-      filmFailures,
-    );
   });
 
-  renderer.stop();
+  console.log("");
+  await runTracked(
+    actors.map((a) => ({ ...a, priorAttempts: 0 })),
+    {
+      concurrency: args.concurrency,
+      labels: {
+        successLabel: "Actors successfully seeded",
+        remainingLabel: "Actors remaining",
+        failureLabel: "Failed seedings",
+      },
+      describe: describeActor,
+      run: (actor) => seedOneActor(actor.tmdbId, filmFailures),
+      onError: (actor, err) => actorFailures.push(actorFailure(actor, err)),
+    },
+  );
 
   const successfulActors = actors.length - actorFailures.length;
   const partialSuccessActors = new Set(filmFailures.map((f) => f.fromActorId))
@@ -440,16 +292,4 @@ async function main(): Promise<void> {
   process.exit(0);
 }
 
-if (require.main === module) {
-  main().catch((err) => {
-    // Message + stack only — printing the error object expands
-    // err.config.headers via util.inspect and leaks the TMDB Bearer token.
-    if (err instanceof Error) {
-      console.error("Fatal:", err.message);
-      if (err.stack) console.error(err.stack);
-    } else {
-      console.error("Fatal:", String(err));
-    }
-    process.exit(1);
-  });
-}
+if (require.main === module) runBatchScript(main);

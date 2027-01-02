@@ -1,13 +1,13 @@
 ---
 description: TMDB film fetching, caching and the enrich:films batch. Read before changing ensureMovieWithCast, the actor-graph ingestion, lib/filmEnrichment.ts, scripts/enrichFilms.ts or the ag_films release-date columns.
-globs: src/server/scripts/enrichFilms.ts,src/server/scripts/seedActorGraph.ts,src/server/controllers/graphController.ts
+globs: src/server/scripts/enrichFilms.ts,src/server/scripts/seedActorGraph.ts,src/server/scripts/lib/batch.ts,src/server/controllers/graphController.ts
 ---
 
 # TMDB enrichment
 
 ## What counts as cached
 
-- `ensureMovieWithCast` stores directors (`ag_film_directors`) on every TMDB fetch and treats a film as cached only when `cast_fully_fetched` and `details_fetched` are both true. An older cast-only film is refetched once on its next view; if that fails, the stored cast is served. Batch callers pass `fallbackToCache: false` to retry and count the failure instead.
+- `ensureMovieWithCast` stores directors (`ag_film_directors`) on every TMDB fetch and treats a film as cached only when `cast_fully_fetched` and `details_fetched` are both true. An older cast-only film is refetched once on its next view; if that fails, the stored cast is served. Batch callers pass `fallbackToCache: false` to retry and count the failure instead. Concurrent calls for one id share a TMDB fetch whatever their `fallbackToCache`; each caller applies its own fallback.
 - `details_fetched` is separate from `cast_fully_fetched` because older full fetches never stored runtime, `original_language` or `countries`.
 
 ## `yarn enrich:films`
@@ -21,5 +21,5 @@ globs: src/server/scripts/enrichFilms.ts,src/server/scripts/seedActorGraph.ts,sr
 
 ## Timeouts and retries
 
-- Batch scripts raise the TMDB timeout to 20s (`setTmdbTimeout`); the request path keeps 5s. Never call it in a server handler: it is global to the process.
+- A batch CLI starts through `runBatchScript` (`scripts/lib/batch.ts`): it checks the token, raises the TMDB timeout to 20s (`setTmdbTimeout`) and prints a fatal error without the Bearer token. The request path keeps 5s. Never call `setTmdbTimeout` in a server handler: it is global to the process.
 - `withTmdbRetry` retries timeouts and dropped connections as well as 429/5xx.

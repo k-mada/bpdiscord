@@ -1,15 +1,7 @@
 import "dotenv/config";
 import { describeError } from "../db/utils";
-import { setTmdbTimeout } from "../controllers/graphController";
 import { enrichOne, planEnrichment, planReleaseDates, refreshDatesOne } from "../lib/filmEnrichment";
-import { runWithConcurrency } from "../lib/tmdbBatch";
-import {
-  BATCH_TMDB_TIMEOUT_MS,
-  LiveRenderer,
-  confirm,
-  getDbHost,
-  parsePosInt,
-} from "./seedActorGraph";
+import { confirm, getDbHost, parsePosInt, runBatchScript, runTracked } from "./lib/batch";
 
 const DEFAULT_CONCURRENCY = 5;
 
@@ -54,12 +46,7 @@ export function parseArgs(argv: string[]): Args {
 }
 
 async function main(): Promise<void> {
-  if (!process.env.TMDB_READ_API_TOKEN) {
-    console.error("TMDB_READ_API_TOKEN is required");
-    process.exit(1);
-  }
   const args = parseArgs(process.argv.slice(2));
-  setTmdbTimeout(BATCH_TMDB_TIMEOUT_MS);
 
   console.log(`Target DB:   ${getDbHost()}`);
   console.log(`Diary year:  ${args.year}`);
@@ -85,35 +72,26 @@ async function main(): Promise<void> {
   const notOnTmdb: number[] = [];
   const runStep = async (
     stepIds: number[],
-    labels: { success: string; remaining: string; verb: string },
+    verb: string,
+    labels: { successLabel: string; remainingLabel: string },
     one: (tmdbId: number) => Promise<string>,
-  ) => {
-    if (stepIds.length === 0) return;
-    const renderer = new LiveRenderer({
-      successLabel: labels.success,
-      remainingLabel: labels.remaining,
-      failureLabel: "Failed films",
-    });
-    renderer.start(stepIds.length);
-    await runWithConcurrency(stepIds, args.concurrency, async (tmdbId) => {
-      renderer.setCurrentLabel(`${labels.verb} movie ${tmdbId}`);
-      try {
+  ) =>
+    runTracked(stepIds, {
+      concurrency: args.concurrency,
+      labels: { ...labels, failureLabel: "Failed films" },
+      describe: (tmdbId) => `${verb} movie ${tmdbId}`,
+      run: async (tmdbId) => {
         if ((await one(tmdbId)) === "not_on_tmdb") notOnTmdb.push(tmdbId);
-        renderer.recordSuccess();
-      } catch (err) {
-        failures.push({ tmdbId, error: describeError(err) });
-        renderer.recordFailure();
-      }
+      },
+      onError: (tmdbId, err) => failures.push({ tmdbId, error: describeError(err) }),
     });
-    renderer.stop();
-  };
 
-  await runStep(ids, { success: "Films enriched", remaining: "Films remaining", verb: "Fetching" }, (tmdbId) =>
+  await runStep(ids, "Fetching", { successLabel: "Films enriched", remainingLabel: "Films remaining" }, (tmdbId) =>
     enrichOne(tmdbId, { retryMissing: args.retryMissing }),
   );
   // Planned again: the fetches above can add ag_films rows that are due a first check.
   const dateIds = applyLimit(await planReleaseDates(args.year));
-  await runStep(dateIds, { success: "US dates checked", remaining: "Dates remaining", verb: "Dating" }, refreshDatesOne);
+  await runStep(dateIds, "Dating", { successLabel: "US dates checked", remainingLabel: "Dates remaining" }, refreshDatesOne);
 
   if (notOnTmdb.length > 0) {
     console.log(`Not on TMDB (recorded, skipped next run): ${notOnTmdb.join(", ")}`);
@@ -122,10 +100,4 @@ async function main(): Promise<void> {
   process.exit(failures.length > 0 ? 1 : 0);
 }
 
-if (require.main === module) {
-  main().catch((err) => {
-    // Message only: util.inspect of an AxiosError prints the Bearer token.
-    console.error("Fatal:", err instanceof Error ? err.message : String(err));
-    process.exit(1);
-  });
-}
+if (require.main === module) runBatchScript(main);

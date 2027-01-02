@@ -4,7 +4,7 @@ import * as path from "path";
 import axios from "axios";
 import { sql, TransactionRollbackError } from "drizzle-orm";
 import { db, dbClient } from "../db";
-import { confirm, getDbHost } from "./seedActorGraph";
+import { confirm, getDbHost, runBatchScript } from "./lib/batch";
 
 // Resolved relative to this file's source location so the failures file lands
 // at repo root regardless of the cwd `yarn backfill:film-years` runs from.
@@ -315,12 +315,4 @@ async function main(): Promise<void> {
   process.exit(0);
 }
 
-if (require.main === module) {
-  main().catch((err) => {
-    console.error(
-      "Fatal:",
-      err instanceof Error ? `${err.message}\n${err.stack}` : err,
-    );
-    process.exit(1);
-  });
-}
+if (require.main === module) runBatchScript(main, { tmdb: false });
