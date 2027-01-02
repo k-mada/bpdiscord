@@ -1,5 +1,5 @@
 import Card from "./Card";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import apiService from "../services/api";
 import { AuthRequest } from "../../shared/types";
@@ -17,7 +17,9 @@ const LoginPage = () => {
     password: "",
   });
   const [loading, setLoading] = useState(false);
-  const [loginRequired, setLoginRequired] = useState<boolean>(false);
+  const [loginRequired] = useState(
+    () => Boolean(localStorage.getItem("redirectAfterLogin")),
+  );
   const resetSuccess = Boolean(
     (location.state as { resetSuccess?: boolean } | null)?.resetSuccess,
   );
@@ -29,11 +31,6 @@ const LoginPage = () => {
         }
       : { type: "idle" },
   );
-
-  useEffect(() => {
-    const redirectPath = localStorage.getItem("redirectAfterLogin");
-    setLoginRequired(!!redirectPath);
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
