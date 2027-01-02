@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { EventData, EventCategory, EventUserPick } from "../../types";
 import { apiService } from "../../services/api";
+import { isAbortError } from "../../lib/apiError";
 import { useAuth } from "../../contexts/AuthContext";
 import { formatNominee } from "./utils";
 import { buttonVariants } from "../ui/Button";
@@ -21,12 +22,15 @@ const MyPicksPage = () => {
   useEffect(() => {
     if (!slug || !token) return;
 
-    const fetchData = async () => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+
+    async function fetchData(eventSlug: string, authToken: string) {
       try {
-        setLoading(true);
         const [eventRes, picksRes] = await Promise.all([
-          apiService.getEventBySlug(slug),
-          apiService.getMyEventPicks(slug, token),
+          apiService.getEventBySlug(eventSlug, controller.signal),
+          apiService.getMyEventPicks(eventSlug, authToken, controller.signal),
         ]);
 
         if (eventRes.data) setEvent(eventRes.data);
@@ -34,13 +38,15 @@ const MyPicksPage = () => {
 
         if (picksRes.data) setPicks(picksRes.data);
       } catch (err) {
+        if (isAbortError(err)) return;
         setError(err instanceof Error ? err.message : "Failed to load data");
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
-    };
+    }
 
-    fetchData();
+    fetchData(slug, token);
+    return () => controller.abort();
   }, [slug, token]);
 
   const getPickForCategory = (categoryId: string): string | null => {

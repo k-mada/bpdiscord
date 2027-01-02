@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Spinner from "../Spinner";
 import apiService from "../../services/api";
-import { ApiError } from "../../lib/apiError";
+import { ApiError, isAbortError } from "../../lib/apiError";
 import { MFLRosterView } from "../../types";
 
 const RosterView = () => {
@@ -24,14 +24,14 @@ const RosterView = () => {
         const response = await apiService.getMflRosterView(id, controller.signal);
         setRoster(response.data ?? null);
       } catch (err) {
-        if (err instanceof Error && err.name === "AbortError") return;
+        if (isAbortError(err)) return;
         if (err instanceof ApiError && err.status === 404) {
           setNotFound(true);
           return;
         }
         setError("Failed to load this roster");
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
 

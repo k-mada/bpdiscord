@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { EventData, EventCategory } from "../../types";
 import { apiService } from "../../services/api";
+import { isAbortError } from "../../lib/apiError";
 import NomineesModal from "./NomineesModal";
 import DesktopTable from "./DesktopTable";
 import MobileTable from "./MobileTable";
@@ -21,23 +22,31 @@ const EventPage = () => {
   useEffect(() => {
     if (!slug) return;
 
-    const fetchEvent = async () => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+
+    async function fetchEvent(eventSlug: string) {
       try {
-        setLoading(true);
-        const response = await apiService.getEventBySlug(slug);
+        const response = await apiService.getEventBySlug(
+          eventSlug,
+          controller.signal,
+        );
         if (response.data) {
           setEvent(response.data);
         } else {
           setError("Event not found");
         }
       } catch (err) {
+        if (isAbortError(err)) return;
         setError(err instanceof Error ? err.message : "Failed to load event");
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
-    };
+    }
 
-    fetchEvent();
+    fetchEvent(slug);
+    return () => controller.abort();
   }, [slug]);
 
   if (loading) {

@@ -545,13 +545,25 @@ class ApiService {
     });
   }
 
-  async getEvents(status?: string): Promise<ApiResponse<EventSummary[]>> {
+  async getEvents(
+    status?: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<EventSummary[]>> {
     const query = status ? `?status=${status}` : "";
-    return this.request<EventSummary[]>(`/events${query}`);
+    return this.request<EventSummary[]>(
+      `/events${query}`,
+      signal ? { signal } : {},
+    );
   }
 
-  async getEventBySlug(slug: string): Promise<ApiResponse<EventData>> {
-    return this.request<EventData>(`/events/${slug}`);
+  async getEventBySlug(
+    slug: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<EventData>> {
+    return this.request<EventData>(
+      `/events/${slug}`,
+      signal ? { signal } : {},
+    );
   }
 
   async submitEventPick(
@@ -569,9 +581,11 @@ class ApiService {
   async getMyEventPicks(
     slug: string,
     token: string,
+    signal?: AbortSignal,
   ): Promise<ApiResponse<EventUserPick[]>> {
     return this.request<EventUserPick[]>(`/events/${slug}/my-picks`, {
       headers: { Authorization: `Bearer ${token}` },
+      ...(signal ? { signal } : {}),
     });
   }
 
