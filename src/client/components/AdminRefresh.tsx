@@ -24,7 +24,7 @@ const AdminRefresh = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div>
         <div>
           <Link
             to="/dashboard"
@@ -42,7 +42,7 @@ const AdminRefresh = () => {
             also sync one past diary year.
           </p>
         </div>
-        <div className="flex items-end gap-2">
+        <div className="mt-4 flex flex-wrap items-end gap-2">
           <div>
             <label
               htmlFor={backfillId}
