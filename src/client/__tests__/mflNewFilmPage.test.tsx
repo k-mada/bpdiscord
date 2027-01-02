@@ -30,7 +30,13 @@ function film(over: Partial<MFLNewFilmDetail> = {}): MFLNewFilmDetail {
 }
 
 function renderPage(data: MFLNewFilmDetail | null, error: string | null = null) {
-  vi.mocked(useMflNewFilm).mockReturnValue({ data, loading: false, error, refetch: vi.fn() });
+  vi.mocked(useMflNewFilm).mockReturnValue({
+    data,
+    loading: false,
+    error,
+    notFound: false,
+    refetch: vi.fn(),
+  });
   return render(
     <MemoryRouter initialEntries={["/mfl-new/film/hunger"]}>
       <Routes>

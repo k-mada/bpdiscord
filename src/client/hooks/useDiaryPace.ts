@@ -1,27 +1,10 @@
-import { useState, useEffect } from "react";
 import { apiService } from "../services/api";
-import type { DiaryPace } from "../types";
+import { useFetchResource } from "./useFetchResource";
 
-export const useDiaryPace = (username: string) => {
-  const [pace, setPace] = useState<DiaryPace | null>(null);
-
-  useEffect(() => {
-    const ac = new AbortController();
-    setPace(null);
-
-    async function fetchPace() {
-      try {
-        const response = await apiService.getDiaryPace(username, ac.signal);
-        if (!ac.signal.aborted) setPace(response.data ?? null);
-      } catch {
-        // The card is optional: a failed request leaves it hidden.
-      }
-    }
-
-    fetchPace();
-
-    return () => ac.abort();
-  }, [username]);
-
-  return pace;
-};
+/** The card is optional: while loading or after a failure there is no pace, so it stays hidden. */
+export const useDiaryPace = (username: string) =>
+  useFetchResource(
+    username,
+    (signal) => apiService.getDiaryPace(username, signal),
+    { failed: "Failed to load diary pace" },
+  ).data;
