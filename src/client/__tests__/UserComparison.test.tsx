@@ -83,9 +83,15 @@ describe("UserComparison URL params", () => {
     await waitFor(() => expect(select1().value).toBe("alice"));
     expect(select2().value).toBe("bob");
     await waitFor(() =>
-      expect(apiService.getFilmUserComplete).toHaveBeenCalledWith("alice"),
+      expect(apiService.getFilmUserComplete).toHaveBeenCalledWith(
+        "alice",
+        expect.any(AbortSignal),
+      ),
     );
-    expect(apiService.getFilmUserComplete).toHaveBeenCalledWith("bob");
+    expect(apiService.getFilmUserComplete).toHaveBeenCalledWith(
+      "bob",
+      expect.any(AbortSignal),
+    );
   });
 
   it("folds mixed-case params onto the canonical lowercase username", async () => {
@@ -148,6 +154,24 @@ describe("UserComparison URL params", () => {
       expect(screen.queryByText("Rating Comparison")).not.toBeInTheDocument(),
     );
     expect(screen.queryByText("Movies in Common")).not.toBeInTheDocument();
+  });
+
+  it("fetches only the changed user when one side of the pair changes", async () => {
+    renderAt("?user1=alice&user2=bob");
+    expect(await screen.findByText("Rating Comparison")).toBeInTheDocument();
+    await waitFor(() => expect(select1()).toBeEnabled());
+    vi.mocked(apiService.getFilmUserComplete).mockClear();
+
+    fireEvent.change(select1(), { target: { value: "carol" } });
+
+    await waitFor(() =>
+      expect(apiService.getFilmUserComplete).toHaveBeenCalledWith(
+        "carol",
+        expect.any(AbortSignal),
+      ),
+    );
+    await waitFor(() => expect(select1()).toBeEnabled());
+    expect(apiService.getFilmUserComplete).toHaveBeenCalledTimes(1);
   });
 
   it("clears both params when the same user is picked twice", async () => {
