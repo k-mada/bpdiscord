@@ -207,6 +207,12 @@ Spacing is a locked five-step scale (`--space-xs` 0.25 / `sm` 0.5 / `md` 1 /
 | `pad-control` | padding `0.75rem md` | `px-4 py-3` |
 | `section-gap` | `margin-block-end lg` | `mb-6` |
 
+`--spacing-control` (2.75rem, the 44px touch target) is the one control height.
+`.input-field`, `Input` and `Button` md take it as `min-h-control`, `Button`
+icon as `h-control w-control`, so a field and a button on one row line up.
+`cn()` lists `control` in its tailwind-merge theme; a new `--spacing-*` name
+needs the same entry, or caller overrides stop winning.
+
 Page-level vertical padding stays in `main-content`, not markup.
 
 Unlike the colour and `type-*` gates, `no-raw-spacing` stays at **`warn`
