@@ -24,7 +24,7 @@ const AdminRefresh = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div>
         <div>
           <Link
             to="/dashboard"
@@ -42,11 +42,11 @@ const AdminRefresh = () => {
             also sync one past diary year.
           </p>
         </div>
-        <div className="flex items-end gap-2">
-          <div>
+        <div className="mt-4 flex flex-wrap items-end gap-3">
+          <div className="flex flex-col gap-1 w-full sm:w-64">
             <label
               htmlFor={backfillId}
-              className="block type-label text-letterboxd-text-secondary mb-1"
+              className="type-body-strong text-letterboxd-text-secondary"
             >
               Backfill diary year
             </label>
@@ -56,7 +56,7 @@ const AdminRefresh = () => {
                 value={backfillYear}
                 onChange={(e) => setBackfillYear(e.target.value)}
                 disabled={isRunning}
-                className="input-field"
+                className="input-field w-full"
               >
                 <option value="">None</option>
                 {pastYears.map((y) => (
