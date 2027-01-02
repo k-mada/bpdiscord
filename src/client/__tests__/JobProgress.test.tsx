@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 
-import JobProgress, { Elapsed } from "../components/JobProgress";
+import JobProgress, { Elapsed, REFRESH_PHASES, USER_SCRAPE_PHASES } from "../components/JobProgress";
 import type { RefreshJob, RefreshJobErrorEntry } from "../types";
 
 function makeJob(overrides: Partial<RefreshJob> = {}): RefreshJob {
@@ -36,7 +36,7 @@ const genericError: RefreshJobErrorEntry = {
 
 describe("JobProgress block handling", () => {
   it("shows the Blocked badge and banner for a letterboxd_blocked failure", () => {
-    render(<JobProgress job={makeJob({ errors: [blockedError] })} />);
+    render(<JobProgress phases={USER_SCRAPE_PHASES} job={makeJob({ errors: [blockedError] })} />);
 
     expect(screen.getByText("Blocked")).toBeInTheDocument();
     expect(screen.queryByText("Failed")).not.toBeInTheDocument();
@@ -46,7 +46,7 @@ describe("JobProgress block handling", () => {
   });
 
   it("renders a generic failure (no banner, Failed badge) for an untagged error", () => {
-    render(<JobProgress job={makeJob({ errors: [genericError] })} />);
+    render(<JobProgress phases={USER_SCRAPE_PHASES} job={makeJob({ errors: [genericError] })} />);
 
     expect(screen.getByText("Failed")).toBeInTheDocument();
     expect(screen.queryByText("Blocked")).not.toBeInTheDocument();
@@ -57,7 +57,7 @@ describe("JobProgress block handling", () => {
 
   it("treats a job with both a block and a generic error as blocked", () => {
     render(
-      <JobProgress job={makeJob({ errors: [genericError, blockedError] })} />,
+      <JobProgress phases={USER_SCRAPE_PHASES} job={makeJob({ errors: [genericError, blockedError] })} />,
     );
 
     expect(screen.getByText("Blocked")).toBeInTheDocument();
@@ -70,7 +70,7 @@ describe("JobProgress block handling", () => {
   });
 
   it("hides the block entry from the errors panel", () => {
-    render(<JobProgress job={makeJob({ errors: [blockedError] })} />);
+    render(<JobProgress phases={USER_SCRAPE_PHASES} job={makeJob({ errors: [blockedError] })} />);
     // Only the block error exists, and it's surfaced by the banner — so the
     // collapsible errors panel renders nothing.
     expect(screen.queryByText(/Errors \(/)).not.toBeInTheDocument();
@@ -79,6 +79,7 @@ describe("JobProgress block handling", () => {
   it("does not treat a completed job with a stale block error as blocked", () => {
     render(
       <JobProgress
+        phases={USER_SCRAPE_PHASES}
         job={makeJob({ status: "completed", errors: [blockedError] })}
       />,
     );
@@ -93,7 +94,7 @@ describe("JobProgress block handling", () => {
 
 describe("JobProgress header", () => {
   it("does not render the job id", () => {
-    render(<JobProgress job={makeJob({ id: "job-xyz" })} />);
+    render(<JobProgress phases={USER_SCRAPE_PHASES} job={makeJob({ id: "job-xyz" })} />);
     expect(screen.queryByText("Job id")).not.toBeInTheDocument();
     expect(screen.queryByText("job-xyz")).not.toBeInTheDocument();
   });
@@ -101,6 +102,7 @@ describe("JobProgress header", () => {
   it("shows an elapsed time for a terminal job (finished − started)", () => {
     render(
       <JobProgress
+        phases={USER_SCRAPE_PHASES}
         job={makeJob({
           status: "completed",
           startedAt: "2026-06-25T00:00:00Z",
@@ -152,6 +154,7 @@ describe("JobProgress steps", () => {
   it("renders a users progress bar with aria values for the user_scrape step", () => {
     render(
       <JobProgress
+        phases={USER_SCRAPE_PHASES}
         job={makeJob({
           status: "running",
           phase: "user_scrape",
@@ -177,6 +180,7 @@ describe("JobProgress steps", () => {
   it("renders a films progress bar for the film_ratings step", () => {
     render(
       <JobProgress
+        phases={USER_SCRAPE_PHASES}
         job={makeJob({
           status: "running",
           phase: "film_ratings",
@@ -198,6 +202,7 @@ describe("JobProgress steps", () => {
   it("renders an indeterminate progress bar (no aria-valuenow) before counts are known", () => {
     render(
       <JobProgress
+        phases={USER_SCRAPE_PHASES}
         job={makeJob({
           status: "running",
           phase: "user_scrape",
@@ -214,6 +219,7 @@ describe("JobProgress steps", () => {
   it("announces each step's status to screen readers", () => {
     render(
       <JobProgress
+        phases={USER_SCRAPE_PHASES}
         job={makeJob({
           status: "running",
           phase: "user_scrape",
@@ -233,6 +239,7 @@ describe("JobProgress steps", () => {
   it("styles a not-yet-started step as inactive", () => {
     render(
       <JobProgress
+        phases={USER_SCRAPE_PHASES}
         job={makeJob({
           status: "running",
           phase: "user_scrape",
@@ -250,5 +257,153 @@ describe("JobProgress steps", () => {
       .getByText("User film scrape")
       .closest("li") as HTMLElement;
     expect(active.className).not.toContain("opacity-60");
+  });
+});
+
+describe("JobProgress phases", () => {
+  const stepNames = () =>
+    screen.getAllByRole("heading", { level: 3 }).map((h) => h.firstChild?.textContent);
+
+  it("shows the three per-user phases", () => {
+    render(<JobProgress job={makeJob()} phases={USER_SCRAPE_PHASES} />);
+    expect(stepNames()).toEqual(["User film scrape", "Find missing films", "Letterboxd ratings"]);
+  });
+
+  it("shows the six bulk refresh phases in run order", () => {
+    render(<JobProgress job={makeJob()} phases={REFRESH_PHASES} />);
+    expect(stepNames()).toEqual([
+      "User film scrape",
+      "Diary sync",
+      "Find missing films",
+      "Letterboxd ratings",
+      "Release years",
+      "TMDB details",
+    ]);
+  });
+
+  it("renders diary_sync progress", () => {
+    render(
+      <JobProgress
+        phases={REFRESH_PHASES}
+        job={makeJob({
+          status: "running",
+          phase: "diary_sync",
+          progress: {
+            user_scrape: { processed: 45, total: 45 },
+            diary_sync: { processed: 12, total: 94, current: "alice/2026", entries: 340, deleted: 2, failed: 1 },
+          },
+        })}
+      />,
+    );
+    const bar = screen.getByRole("progressbar", { name: /member-years/i });
+    expect(bar).toHaveAttribute("aria-valuenow", "12");
+    expect(bar).toHaveAttribute("aria-valuemax", "94");
+    expect(screen.getByText("Current: alice/2026")).toBeInTheDocument();
+    expect(screen.getByText("340 entries, 2 removed, 1 failed")).toBeInTheDocument();
+  });
+
+  it("renders release_years and tmdb_enrich progress", () => {
+    render(
+      <JobProgress
+        phases={REFRESH_PHASES}
+        job={makeJob({
+          status: "running",
+          phase: "tmdb_enrich",
+          progress: {
+            release_years: { filled: 7 },
+            tmdb_enrich: { year: 2026, step: "dates", remaining: 30, processed: 120, not_on_tmdb: 2, failed: 1 },
+          },
+        })}
+      />,
+    );
+    expect(screen.getByText("7 release years filled")).toBeInTheDocument();
+    expect(screen.getByText("120 films handled, 2 not on TMDB, 1 failed")).toBeInTheDocument();
+    expect(screen.getByText("2026: US dates, 30 left")).toBeInTheDocument();
+  });
+
+  it("says when TMDB enrichment was skipped", () => {
+    render(
+      <JobProgress
+        phases={REFRESH_PHASES}
+        job={makeJob({ status: "completed", progress: { tmdb_enrich: { step: "skipped" } } })}
+      />,
+    );
+    expect(screen.getByText("Skipped: the worker has no BPDISCORD_URL")).toBeInTheDocument();
+  });
+});
+
+describe("JobProgress live status", () => {
+  const rowOf = (label: string) => screen.getByText(label).closest("li") as HTMLElement;
+  const headingOf = (label: string) => screen.getByText(label).closest("h3") as HTMLElement;
+
+  it("marks the phase a failed job stopped in, and later phases as not run", () => {
+    render(
+      <JobProgress
+        phases={REFRESH_PHASES}
+        job={makeJob({
+          status: "failed",
+          phase: null,
+          progress: {
+            user_scrape: { processed: 55, total: 55 },
+            diary_sync: { processed: 12, total: 94 },
+          },
+        })}
+      />,
+    );
+    expect(headingOf("User film scrape")).toHaveTextContent("completed");
+    expect(headingOf("Diary sync")).toHaveTextContent("failed");
+    expect(rowOf("Diary sync")).toHaveTextContent("Stopped here");
+    expect(rowOf("Find missing films")).toHaveTextContent("Not run");
+  });
+
+  it("marks the phase a cancelled job stopped in as cancelled", () => {
+    render(
+      <JobProgress
+        phases={REFRESH_PHASES}
+        job={makeJob({ status: "cancelled", phase: null, progress: { user_scrape: { processed: 3, total: 55 } } })}
+      />,
+    );
+    expect(headingOf("User film scrape")).toHaveTextContent("cancelled");
+  });
+
+  it("shows TMDB's year as starting before its first batch returns", () => {
+    render(
+      <JobProgress
+        phases={REFRESH_PHASES}
+        job={makeJob({
+          status: "running",
+          phase: "tmdb_enrich",
+          progress: { tmdb_enrich: { year: 2026, step: null, remaining: null, processed: 0, not_on_tmdb: 0, failed: 0 } },
+        })}
+      />,
+    );
+    expect(screen.getByText("2026: starting")).toBeInTheDocument();
+  });
+
+  describe("last update", () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    const running = (updatedAt: string) =>
+      makeJob({ status: "running", finishedAt: null, phase: "user_scrape", updatedAt, progress: {} });
+
+    it("shows how long ago the worker last wrote, while running", () => {
+      vi.setSystemTime(new Date("2026-06-25T00:00:40Z"));
+      render(<JobProgress phases={REFRESH_PHASES} job={running("2026-06-25T00:00:30Z")} />);
+      expect(screen.getByText("10s ago")).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("warns when the worker has been quiet for over two minutes", () => {
+      vi.setSystemTime(new Date("2026-06-25T00:03:30Z"));
+      render(<JobProgress phases={REFRESH_PHASES} job={running("2026-06-25T00:00:30Z")} />);
+      expect(screen.getByText("3m ago")).toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent(/no update from the worker for 3m/i);
+    });
+
+    it("hides the last update once the job ends", () => {
+      render(<JobProgress phases={REFRESH_PHASES} job={makeJob({ status: "completed" })} />);
+      expect(screen.queryByText("Last update")).not.toBeInTheDocument();
+    });
   });
 });

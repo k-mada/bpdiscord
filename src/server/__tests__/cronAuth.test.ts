@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 
-import { verifyCronSecret } from "../middleware/cronAuth";
+import { verifyCronSecret, verifyWorkerSecret } from "../middleware/cronAuth";
 import { mockReqRes } from "./helpers/mockReqRes";
 
 const run = (authorization?: string) => {
@@ -40,5 +40,28 @@ describe("verifyCronSecret", () => {
     const { statusCalls, next } = run("Bearer a-sufficiently-long-secret");
     expect(statusCalls).toEqual([]);
     expect(next).toHaveBeenCalledOnce();
+  });
+});
+
+describe("verifyWorkerSecret", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  const runWorker = (authorization?: string) => {
+    const m = mockReqRes({ headers: authorization ? { authorization } : {} });
+    const next = vi.fn();
+    verifyWorkerSecret(m.req, m.res, next);
+    return { ...m, next };
+  };
+
+  it("accepts the worker secret and rejects the cron secret", () => {
+    vi.stubEnv("WORKER_SHARED_SECRET", "worker-secret-value");
+    vi.stubEnv("CRON_SECRET", "cron-secret-value");
+    expect(runWorker("Bearer worker-secret-value").next).toHaveBeenCalledOnce();
+    expect(runWorker("Bearer cron-secret-value").statusCalls).toEqual([401]);
+  });
+
+  it("rejects everything when WORKER_SHARED_SECRET is unset", () => {
+    vi.stubEnv("WORKER_SHARED_SECRET", undefined);
+    expect(runWorker("Bearer ").statusCalls).toEqual([401]);
   });
 });

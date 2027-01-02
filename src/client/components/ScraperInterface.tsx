@@ -4,7 +4,7 @@ import { useState } from "react";
 import apiService from "../services/api";
 import { useComparison } from "../hooks/useComparison";
 import { useScrapeJob } from "../hooks/useScrapeJob";
-import JobProgress from "./JobProgress";
+import JobProgress, { USER_SCRAPE_PHASES } from "./JobProgress";
 import RatingDistributionHistogram from "./RatingDistributionHistogram";
 import CompatibilityExtremes from "./CompatibilityExtremes";
 import { Button } from "./ui/Button";
@@ -171,7 +171,7 @@ const ScraperInterface = () => {
       </Card>
       <Notification status={errorBanner} />
       {/* Live scrape job — same 3-phase progress as the admin bulk refresh. */}
-      {job && <JobProgress job={job} />}
+      {job && <JobProgress job={job} phases={USER_SCRAPE_PHASES} />}
       {/* Snapshot of the user's current ratings, read from the database. */}
       {userRatings && (
         <>

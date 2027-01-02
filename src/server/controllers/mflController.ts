@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { ApiResponse } from "../../shared/types";
-import { NO_LBUSERNAME_MESSAGE } from "../../shared/utilities";
+import { NO_LBUSERNAME_MESSAGE, isPositiveInt } from "../../shared/utilities";
 import { normalizeLbusername } from "../lib/lbusername";
 import {
   dbGetMFLScoringMetrics,
@@ -191,10 +191,6 @@ export async function getMflMovieScore(
       .status(500)
       .json({ error: dbResult.error || "Failed to get MFL movies" });
   }
-}
-
-function isPositiveInt(value: unknown): value is number {
-  return Number.isInteger(value) && (value as number) > 0;
 }
 
 export async function upsertMflMovieScore(

@@ -1,15 +1,24 @@
 import Card from "./Card";
+import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useRefreshJob } from "../hooks/useRefreshJob";
-import JobProgress from "./JobProgress";
+import JobProgress, { REFRESH_PHASES } from "./JobProgress";
 import { Button, buttonVariants } from "./ui/Button";
 import { Notification } from "./ui/Notification";
 import { cn } from "../lib/utils";
+import { FIRST_DIARY_YEAR } from "../../shared/utilities";
 
 const AdminRefresh = () => {
   const { job, error, isTriggering, isCancelling, trigger, cancel } =
     useRefreshJob();
+  const [backfillYear, setBackfillYear] = useState("");
+  const backfillId = useId();
+  const lastYear = new Date().getFullYear() - 1;
+  const pastYears = Array.from(
+    { length: lastYear - FIRST_DIARY_YEAR + 1 },
+    (_, i) => lastYear - i,
+  );
 
   const isRunning = job?.status === "running";
 
@@ -27,14 +36,42 @@ const AdminRefresh = () => {
             Refresh user film data
           </h1>
           <p className="text-letterboxd-text-secondary type-body-sm mt-1">
-            Re-scrape every user's Letterboxd film grid, then refresh Letterboxd
-            average ratings for any newly-seen films.
+            Re-scrape every user's film grid and sync Discord members' diaries
+            for this year (and last year in January), then refresh Letterboxd
+            ratings, release years and TMDB details. Pick a backfill year to
+            also sync one past diary year.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex items-end gap-2">
+          <div>
+            <label
+              htmlFor={backfillId}
+              className="block type-label text-letterboxd-text-secondary mb-1"
+            >
+              Backfill diary year
+            </label>
+            <div className="select-wrapper">
+              <select
+                id={backfillId}
+                value={backfillYear}
+                onChange={(e) => setBackfillYear(e.target.value)}
+                disabled={isRunning}
+                className="input-field"
+              >
+                <option value="">None</option>
+                {pastYears.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
           <Button
             type="button"
-            onClick={() => void trigger()}
+            onClick={() =>
+              void trigger(backfillYear ? [Number(backfillYear)] : undefined)
+            }
             disabled={isRunning}
             loading={isTriggering}
           >
@@ -65,7 +102,7 @@ const AdminRefresh = () => {
         </Card>
       )}
 
-      {job && <JobProgress job={job} />}
+      {job && <JobProgress job={job} phases={REFRESH_PHASES} />}
     </div>
   );
 };

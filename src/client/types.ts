@@ -265,7 +265,13 @@ export type RefreshJobStatus =
   | "failed"
   | "cancelled";
 
-export type RefreshJobPhase = "user_scrape" | "missing_films" | "film_ratings";
+export type RefreshJobPhase =
+  | "user_scrape"
+  | "diary_sync"
+  | "missing_films"
+  | "film_ratings"
+  | "release_years"
+  | "tmdb_enrich";
 
 export interface RefreshJobProgress {
   user_scrape?: {
@@ -281,6 +287,25 @@ export interface RefreshJobProgress {
     processed: number;
     total: number;
     current?: string | null;
+  };
+  diary_sync?: {
+    processed: number;
+    total: number;
+    current?: string | null;
+    entries?: number;
+    deleted?: number;
+    failed?: number;
+  };
+  release_years?: {
+    filled: number;
+  };
+  tmdb_enrich?: {
+    step: "details" | "dates" | "done" | "skipped" | null;
+    year?: number | null;
+    remaining?: number | null;
+    processed?: number;
+    not_on_tmdb?: number;
+    failed?: number;
   };
 }
 
@@ -311,7 +336,7 @@ export interface RefreshJob {
   updatedAt: string;
 }
 
-// Same 3-phase pipeline as refresh_jobs, scoped to one Letterboxd user.
+// refresh_jobs' first three phases (no diary or TMDB), scoped to one Letterboxd user.
 export interface UserScrapeJob extends RefreshJob {
   lbusername: string;
 }
