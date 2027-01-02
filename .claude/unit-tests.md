@@ -23,7 +23,7 @@ Hooks that follow the fetch-on-mount shape (`loading`, `error`, `data`, `refetch
 
 The factory assumes the data field starts and stays `[]` when nothing arrives; a hook whose empty value is something else (e.g. `null` for a single object) passes `emptyValue`. `refetch` may return `void` — a hook that refetches by bumping an effect key, so the request stays abortable, still fits.
 
-Individual test files should only add hook-specific cases on top of the factory. Current consumers: `useMflMovies`, `useMflScoringMetrics`, `useAwardShows`, `useHaterRankings`, `useComparison`, `useMflNewStandings`.
+Individual test files should only add hook-specific cases on top of the factory. Current consumers: `useFetchResource`, `useMflMovies`, `useMflScoringMetrics`, `useAwardShows`, `useHaterRankings`, `useComparison`, `useMflNewStandings`.
 
 ## 3. Extract `renderLoadedHook()` for post-load assertions
 

@@ -40,6 +40,7 @@ function renderPage(
     data,
     loading: false,
     error: null,
+    notFound: false,
     refetch: vi.fn(),
     ...over,
   });

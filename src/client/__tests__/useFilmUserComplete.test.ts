@@ -31,7 +31,7 @@ describe("useFilmUserComplete", () => {
   it("skips the request for a null username", () => {
     const { result } = renderHook(() => useFilmUserComplete(null));
 
-    expect(result.current).toEqual({ data: null, error: null, loading: false });
+    expect(result.current).toMatchObject({ data: null, error: null, loading: false });
     expect(apiService.getFilmUserComplete).not.toHaveBeenCalled();
   });
 
@@ -57,7 +57,7 @@ describe("useFilmUserComplete", () => {
 
     rerender({ username: "bob" });
 
-    expect(result.current).toEqual({ data: null, error: null, loading: true });
+    expect(result.current).toMatchObject({ data: null, error: null, loading: true });
     await waitFor(() => expect(result.current.data?.username).toBe("bob"));
   });
 

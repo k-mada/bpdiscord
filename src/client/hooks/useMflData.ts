@@ -1,34 +1,28 @@
 import { apiService } from "../services/api";
 import { MFLScoringMetric, MFLMovieScore, MFLCatalogueFilm } from "../types";
-import { useMflNewDetail } from "./useMflNewDetail";
+import { useFetchResource } from "./useFetchResource";
 
 // One array per hook, so `?? []` does not hand consumers a new one every render.
 const NO_MOVIES: MFLCatalogueFilm[] = [];
 const NO_METRICS: MFLScoringMetric[] = [];
 
-const moviesRequest = {
-  valid: true,
-  fetch: (signal: AbortSignal) => apiService.getMflMovies(signal),
-  notFound: "Failed to load movies",
-  failed: "Failed to load movies",
-};
-
-const metricsRequest = {
-  valid: true,
-  fetch: (signal: AbortSignal) => apiService.getMflScoringMetrics(signal),
-  notFound: "Failed to load scoring metrics",
-  failed: "Failed to load scoring metrics",
-};
-
 /** The season catalogue alone, for pages that never read the scoring metrics. */
 export const useMflMovies = () => {
-  const { data, ...rest } = useMflNewDetail("mfl-movies", moviesRequest);
+  const { data, ...rest } = useFetchResource(
+    "mfl-movies",
+    (signal) => apiService.getMflMovies(signal),
+    { failed: "Failed to load movies" },
+  );
   return { movies: data ?? NO_MOVIES, ...rest };
 };
 
 /** The scoring metrics alone, for pages that never read the catalogue. */
 export const useMflScoringMetrics = () => {
-  const { data, ...rest } = useMflNewDetail("mfl-metrics", metricsRequest);
+  const { data, ...rest } = useFetchResource(
+    "mfl-metrics",
+    (signal) => apiService.getMflScoringMetrics(signal),
+    { failed: "Failed to load scoring metrics" },
+  );
   return { scoringMetrics: data ?? NO_METRICS, ...rest };
 };
 
