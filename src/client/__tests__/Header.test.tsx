@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useNavigate } from "react-router-dom";
 import Header from "../components/Header";
 import { AuthProvider } from "../contexts/AuthContext";
 import { installFakeLocalStorage } from "./helpers/localStorage";
@@ -11,14 +11,31 @@ vi.mock("../components/Subheading", () => ({
   Subheading: () => <div data-testid="subheading" />,
 }));
 
-const renderHeader = (initial = "/") =>
-  render(
+const History = () => {
+  const navigate = useNavigate();
+  return (
+    <>
+      <button onClick={() => navigate(-1)}>back</button>
+      <button onClick={() => navigate(1)}>forward</button>
+    </>
+  );
+};
+
+/** Starts on the last entry; `extra` renders inside the router. */
+const renderHeader = (entries: string | string[] = "/", extra?: React.ReactNode) => {
+  const initialEntries = Array.isArray(entries) ? entries : [entries];
+  return render(
     <AuthProvider>
-      <MemoryRouter initialEntries={[initial]}>
+      <MemoryRouter
+        initialEntries={initialEntries}
+        initialIndex={initialEntries.length - 1}
+      >
         <Header />
+        {extra}
       </MemoryRouter>
     </AuthProvider>,
   );
+};
 
 describe("Header", () => {
   beforeEach(() => {
@@ -74,5 +91,30 @@ describe("Header", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     const menuId = toggle.getAttribute("aria-controls")!;
     expect(document.getElementById(menuId)).not.toBeNull();
+  });
+
+  it("closes the mobile menu when a menu link changes the route, and reopens there", async () => {
+    renderHeader("/");
+    const toggle = screen.getByRole("button", { name: "Toggle menu" });
+    await userEvent.click(toggle);
+
+    const menu = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+    await userEvent.click(within(menu).getByRole("link", { name: "Compare" }));
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("closes the menu on history back, and keeps it closed on returning forward", async () => {
+    renderHeader(["/compare", "/mfl"], <History />);
+    const toggle = screen.getByRole("button", { name: "Toggle menu" });
+    await userEvent.click(toggle);
+
+    await userEvent.click(screen.getByRole("button", { name: "back" }));
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    await userEvent.click(screen.getByRole("button", { name: "forward" }));
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 });

@@ -73,4 +73,36 @@ describe("useMflNewMember", () => {
       expect(apiService.getMflNewMember).not.toHaveBeenCalled();
     },
   );
+
+  it("never shows the previous member while the next one loads", async () => {
+    vi.mocked(apiService.getMflNewMember)
+      .mockResolvedValueOnce({ data: mockRoster })
+      .mockReturnValueOnce(new Promise(() => {}));
+    const { result, rerender } = renderHook(
+      ({ playerId }) => useMflNewMember(playerId),
+      { initialProps: { playerId: "7" } },
+    );
+    await waitFor(() => expect(result.current.data).toEqual(mockRoster));
+
+    rerender({ playerId: "8" });
+
+    expect(result.current).toMatchObject({ data: null, loading: true, error: null });
+  });
+
+  it("drops the previous member's data when the id turns invalid", async () => {
+    vi.mocked(apiService.getMflNewMember).mockResolvedValue({ data: mockRoster });
+    const { result, rerender } = renderHook(
+      ({ playerId }) => useMflNewMember(playerId),
+      { initialProps: { playerId: "7" } },
+    );
+    await waitFor(() => expect(result.current.data).toEqual(mockRoster));
+
+    rerender({ playerId: "abc" });
+
+    expect(result.current).toMatchObject({
+      data: null,
+      loading: false,
+      error: "Member not found.",
+    });
+  });
 });

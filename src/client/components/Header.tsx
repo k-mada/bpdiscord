@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Subheading } from "./Subheading";
 import { useAuth } from "../contexts/AuthContext";
@@ -12,15 +12,16 @@ const Header = () => {
   const location = useLocation();
   const { token, user, logout } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
+  // Any route change closes the menu, adjusted during render rather than in an effect.
+  const [menuPath, setMenuPath] = useState(location.pathname);
+  if (menuPath !== location.pathname) {
+    setMenuPath(location.pathname);
+    setIsMobileMenuOpen(false);
+  }
 
   const isAuthenticated = !!token;
   const profilePath = user?.lbusername ? `/user/${user.lbusername}` : null;
   const isDevMode = import.meta.env.DEV;
-
-  // Close mobile menu when route changes
-  useEffect(() => {
-    setIsMobileMenuOpen(false);
-  }, [location.pathname]);
 
   const handleLogout = () => {
     logout();
