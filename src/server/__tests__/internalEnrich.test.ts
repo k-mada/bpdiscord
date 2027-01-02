@@ -2,11 +2,11 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 import { enrichFilmsBatch, parseEnrichBody } from "../controllers/internalEnrichController";
 import internalRoutes from "../routes/internalRoutes";
-import { enrichBatch } from "../scripts/enrichFilms";
+import { enrichBatch } from "../lib/filmEnrichment";
 import { mockReqRes } from "./helpers/mockReqRes";
 import { routeStacks } from "./helpers/routerStack";
 
-vi.mock("../scripts/enrichFilms", () => ({ enrichBatch: vi.fn() }));
+vi.mock("../lib/filmEnrichment", () => ({ enrichBatch: vi.fn() }));
 
 const NOW = new Date("2027-01-02T00:00:00Z");
 
@@ -40,14 +40,13 @@ describe("parseEnrichBody", () => {
 });
 
 describe("enrichFilmsBatch", () => {
-  const savedToken = process.env.TMDB_READ_API_TOKEN;
   beforeEach(() => {
-    process.env.TMDB_READ_API_TOKEN = "token";
+    vi.stubEnv("TMDB_READ_API_TOKEN", "token");
     vi.mocked(enrichBatch).mockReset();
   });
   afterEach(() => {
-    if (savedToken === undefined) delete process.env.TMDB_READ_API_TOKEN;
-    else process.env.TMDB_READ_API_TOKEN = savedToken;
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
 
   it("answers the batch in snake_case", async () => {
@@ -75,7 +74,7 @@ describe("enrichFilmsBatch", () => {
   });
 
   it("answers 500 without a TMDB token", async () => {
-    delete process.env.TMDB_READ_API_TOKEN;
+    vi.stubEnv("TMDB_READ_API_TOKEN", undefined);
     const m = mockReqRes({ body: { year: 2026 } });
     await enrichFilmsBatch(m.req, m.res);
     expect(m.statusCalls).toEqual([500]);

@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 
-import JobProgress, { Elapsed, REFRESH_PHASES } from "../components/JobProgress";
+import JobProgress, { Elapsed, REFRESH_PHASES, USER_SCRAPE_PHASES } from "../components/JobProgress";
 import type { RefreshJob, RefreshJobErrorEntry } from "../types";
 
 function makeJob(overrides: Partial<RefreshJob> = {}): RefreshJob {
@@ -36,7 +36,7 @@ const genericError: RefreshJobErrorEntry = {
 
 describe("JobProgress block handling", () => {
   it("shows the Blocked badge and banner for a letterboxd_blocked failure", () => {
-    render(<JobProgress job={makeJob({ errors: [blockedError] })} />);
+    render(<JobProgress phases={USER_SCRAPE_PHASES} job={makeJob({ errors: [blockedError] })} />);
 
     expect(screen.getByText("Blocked")).toBeInTheDocument();
     expect(screen.queryByText("Failed")).not.toBeInTheDocument();
@@ -46,7 +46,7 @@ describe("JobProgress block handling", () => {
   });
 
   it("renders a generic failure (no banner, Failed badge) for an untagged error", () => {
-    render(<JobProgress job={makeJob({ errors: [genericError] })} />);
+    render(<JobProgress phases={USER_SCRAPE_PHASES} job={makeJob({ errors: [genericError] })} />);
 
     expect(screen.getByText("Failed")).toBeInTheDocument();
     expect(screen.queryByText("Blocked")).not.toBeInTheDocument();
@@ -57,7 +57,7 @@ describe("JobProgress block handling", () => {
 
   it("treats a job with both a block and a generic error as blocked", () => {
     render(
-      <JobProgress job={makeJob({ errors: [genericError, blockedError] })} />,
+      <JobProgress phases={USER_SCRAPE_PHASES} job={makeJob({ errors: [genericError, blockedError] })} />,
     );
 
     expect(screen.getByText("Blocked")).toBeInTheDocument();
@@ -70,7 +70,7 @@ describe("JobProgress block handling", () => {
   });
 
   it("hides the block entry from the errors panel", () => {
-    render(<JobProgress job={makeJob({ errors: [blockedError] })} />);
+    render(<JobProgress phases={USER_SCRAPE_PHASES} job={makeJob({ errors: [blockedError] })} />);
     // Only the block error exists, and it's surfaced by the banner — so the
     // collapsible errors panel renders nothing.
     expect(screen.queryByText(/Errors \(/)).not.toBeInTheDocument();
@@ -79,6 +79,7 @@ describe("JobProgress block handling", () => {
   it("does not treat a completed job with a stale block error as blocked", () => {
     render(
       <JobProgress
+        phases={USER_SCRAPE_PHASES}
         job={makeJob({ status: "completed", errors: [blockedError] })}
       />,
     );
@@ -93,7 +94,7 @@ describe("JobProgress block handling", () => {
 
 describe("JobProgress header", () => {
   it("does not render the job id", () => {
-    render(<JobProgress job={makeJob({ id: "job-xyz" })} />);
+    render(<JobProgress phases={USER_SCRAPE_PHASES} job={makeJob({ id: "job-xyz" })} />);
     expect(screen.queryByText("Job id")).not.toBeInTheDocument();
     expect(screen.queryByText("job-xyz")).not.toBeInTheDocument();
   });
@@ -101,6 +102,7 @@ describe("JobProgress header", () => {
   it("shows an elapsed time for a terminal job (finished − started)", () => {
     render(
       <JobProgress
+        phases={USER_SCRAPE_PHASES}
         job={makeJob({
           status: "completed",
           startedAt: "2026-06-25T00:00:00Z",
@@ -152,6 +154,7 @@ describe("JobProgress steps", () => {
   it("renders a users progress bar with aria values for the user_scrape step", () => {
     render(
       <JobProgress
+        phases={USER_SCRAPE_PHASES}
         job={makeJob({
           status: "running",
           phase: "user_scrape",
@@ -177,6 +180,7 @@ describe("JobProgress steps", () => {
   it("renders a films progress bar for the film_ratings step", () => {
     render(
       <JobProgress
+        phases={USER_SCRAPE_PHASES}
         job={makeJob({
           status: "running",
           phase: "film_ratings",
@@ -198,6 +202,7 @@ describe("JobProgress steps", () => {
   it("renders an indeterminate progress bar (no aria-valuenow) before counts are known", () => {
     render(
       <JobProgress
+        phases={USER_SCRAPE_PHASES}
         job={makeJob({
           status: "running",
           phase: "user_scrape",
@@ -214,6 +219,7 @@ describe("JobProgress steps", () => {
   it("announces each step's status to screen readers", () => {
     render(
       <JobProgress
+        phases={USER_SCRAPE_PHASES}
         job={makeJob({
           status: "running",
           phase: "user_scrape",
@@ -233,6 +239,7 @@ describe("JobProgress steps", () => {
   it("styles a not-yet-started step as inactive", () => {
     render(
       <JobProgress
+        phases={USER_SCRAPE_PHASES}
         job={makeJob({
           status: "running",
           phase: "user_scrape",
@@ -257,8 +264,8 @@ describe("JobProgress phases", () => {
   const stepNames = () =>
     screen.getAllByRole("heading", { level: 3 }).map((h) => h.firstChild?.textContent);
 
-  it("shows the three per-user phases by default", () => {
-    render(<JobProgress job={makeJob()} />);
+  it("shows the three per-user phases", () => {
+    render(<JobProgress job={makeJob()} phases={USER_SCRAPE_PHASES} />);
     expect(stepNames()).toEqual(["User film scrape", "Find missing films", "Letterboxd ratings"]);
   });
 

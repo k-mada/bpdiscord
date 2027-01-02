@@ -11,6 +11,7 @@ import {
   insertRunningJob,
   markJobFailed,
 } from "./jobHelpers";
+import { FIRST_DIARY_YEAR, isDiaryYear } from "../../shared/utilities";
 
 export type { InsertResult, CancelOutcome };
 
@@ -30,7 +31,6 @@ export async function dbMarkJobFailed(jobId: string, message: string): Promise<v
   return markJobFailed("refresh_jobs", jobId, message);
 }
 
-const FIRST_DIARY_YEAR = 2011;
 const MAX_BACKFILL_YEARS = 5;
 
 /**
@@ -45,7 +45,7 @@ export function parseBackfillYears(body: unknown, now: Date): number[] | undefin
     Array.isArray(years) &&
     years.length <= MAX_BACKFILL_YEARS &&
     new Set(years).size === years.length &&
-    years.every((y) => Number.isInteger(y) && y >= FIRST_DIARY_YEAR && y <= last);
+    years.every((y) => isDiaryYear(y, now));
   if (!valid) {
     return {
       error: `backfill_years must be at most ${MAX_BACKFILL_YEARS} unique years from ${FIRST_DIARY_YEAR} to ${last}`,

@@ -259,10 +259,13 @@ describe("triggerRefresh", () => {
   const okFetch = () =>
     vi.fn().mockResolvedValue(new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }));
   beforeEach(() => {
-    process.env.WORKER_URL = "http://worker.test";
-    process.env.WORKER_SHARED_SECRET = "secret";
+    vi.stubEnv("WORKER_URL", "http://worker.test");
+    vi.stubEnv("WORKER_SHARED_SECRET", "secret");
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
 
   const trigger = async (body: Record<string, unknown>) => {
     const m = mockReqRes({ body, user: { id: ALICE } });

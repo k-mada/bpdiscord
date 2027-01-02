@@ -15,14 +15,8 @@ import {
 } from "../db/schema";
 import { ensureActor, ensureMovieWithCast, setTmdbTimeout } from "../controllers/graphController";
 import { usReleaseDates } from "../lib/usReleaseDates";
-import {
-  enrichBatch,
-  enrichOne,
-  parseArgs,
-  planEnrichment,
-  planReleaseDates,
-  refreshDatesOne,
-} from "../scripts/enrichFilms";
+import { enrichBatch, enrichOne, planEnrichment, planReleaseDates, refreshDatesOne } from "../lib/filmEnrichment";
+import { parseArgs } from "../scripts/enrichFilms";
 import { assertTestEnvironment, cleanDatabase, closeDatabase } from "./setup";
 
 const FILM = 920001;

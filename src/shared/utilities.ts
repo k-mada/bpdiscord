@@ -53,6 +53,15 @@ export const NO_LBUSERNAME_MESSAGE =
 export const MFL_SEASON_START = "2026-10-02";
 export const MFL_SEASON = "2026-27";
 
+/** Letterboxd launched in 2011: the first diary year the refresh can sync. */
+export const FIRST_DIARY_YEAR = 2011;
+
+export const isDiaryYear = (value: unknown, now: Date): value is number =>
+  Number.isInteger(value) && (value as number) >= FIRST_DIARY_YEAR && (value as number) <= now.getUTCFullYear();
+
+export const isPositiveInt = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) > 0;
+
 /** The form both Vulture's category labels and Wikipedia's category names reduce to. */
 export const normCategory = (s: string): string =>
   s

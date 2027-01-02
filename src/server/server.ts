@@ -106,7 +106,7 @@ const limiter = rateLimit({
   legacyHeaders: false,
 });
 
-// Before the limiter: the local worker shares 127.0.0.1 with the admin page's 2s job poll.
+// Before the per-IP limiter: secret-gated machine traffic, and the worker shares an IP with the admin's job poll.
 app.use("/api/internal", express.json(), internalRoutes);
 app.use("/api/", limiter);
 app.use(express.json({ limit: "10mb" }));

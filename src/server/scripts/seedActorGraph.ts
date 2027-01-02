@@ -2,11 +2,12 @@ import "dotenv/config";
 import * as fs from "fs";
 import * as path from "path";
 import * as readline from "readline";
-import axios, { AxiosError } from "axios";
+import axios from "axios";
 import { and, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "../db";
 import { describeError } from "../db/utils";
 import { agActedIn, agActors, agFilms } from "../db/schema";
+import { runWithConcurrency, withTmdbRetry } from "../lib/tmdbBatch";
 import {
   ensureActor,
   ensureMovieWithCast,
@@ -36,10 +37,11 @@ export function getDbHost(): string {
   }
 }
 
+export { runWithConcurrency, withTmdbRetry };
+
 const DEFAULT_LIMIT = 5000;
 const DEFAULT_CONCURRENCY = 10;
 const DEFAULT_START_PAGE = 1;
-const TMDB_RETRY_ATTEMPTS = 4;
 
 type Args = {
   limit: number;
@@ -97,49 +99,6 @@ type PopularResult = {
 /** TMDB timeout for batch scripts; the site's request path keeps its shorter default. */
 export const BATCH_TMDB_TIMEOUT_MS = 20_000;
 
-const TRANSPORT_ERROR_CODES = new Set<string>([
-  AxiosError.ECONNABORTED,
-  AxiosError.ETIMEDOUT,
-  AxiosError.ERR_NETWORK,
-  "ECONNRESET",
-  "ECONNREFUSED",
-  "EAI_AGAIN",
-]);
-
-// Retries 429/5xx and transport failures (timeouts, resets), honoring
-// `Retry-After` when present. Everything else propagates immediately.
-export async function withTmdbRetry<T>(
-  fn: () => Promise<T>,
-  attempts = TMDB_RETRY_ATTEMPTS,
-): Promise<T> {
-  let lastErr: unknown;
-  for (let attempt = 0; attempt < attempts; attempt++) {
-    try {
-      return await fn();
-    } catch (err) {
-      lastErr = err;
-      if (err instanceof AxiosError) {
-        const status = err.response?.status;
-        const retryable =
-          status === undefined
-            ? TRANSPORT_ERROR_CODES.has(err.code ?? "")
-            : status === 429 || status >= 500;
-        if (retryable && attempt < attempts - 1) {
-          const retryAfterRaw = err.response?.headers?.["retry-after"];
-          const retryAfter = Number(retryAfterRaw);
-          const waitSec =
-            Number.isFinite(retryAfter) && retryAfter > 0
-              ? Math.min(30, retryAfter)
-              : Math.min(30, 2 ** attempt);
-          await new Promise((r) => setTimeout(r, waitSec * 1000));
-          continue;
-        }
-      }
-      throw err;
-    }
-  }
-  throw lastErr;
-}
 
 async function fetchPopularActorIds(
   limit: number,
@@ -258,24 +217,6 @@ export class LiveRenderer {
   }
 }
 
-export async function runWithConcurrency<T>(
-  items: T[],
-  concurrency: number,
-  worker: (item: T) => Promise<void>,
-): Promise<void> {
-  let cursor = 0;
-  const workerCount = Math.min(concurrency, items.length);
-  const tasks = Array.from({ length: workerCount }, async () => {
-    while (true) {
-      const idx = cursor++;
-      if (idx >= items.length) return;
-      const item = items[idx];
-      if (item === undefined) return;
-      await worker(item);
-    }
-  });
-  await Promise.all(tasks);
-}
 
 // `attempts` accumulates across runs; the retry script drops entries past a
 // cap so a "retry until gone" loop can't spin on an unrecoverable failure.

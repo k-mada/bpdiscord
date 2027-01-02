@@ -1,29 +1,27 @@
 import type { Request, Response } from "express";
 import { describeError } from "../db/utils";
-import { enrichBatch } from "../scripts/enrichFilms";
+import { enrichBatch } from "../lib/filmEnrichment";
+import { FIRST_DIARY_YEAR, isDiaryYear, isPositiveInt } from "../../shared/utilities";
 
-const FIRST_DIARY_YEAR = 2011;
 const DEFAULT_LIMIT = 25;
 const MAX_LIMIT = 50;
 const MAX_SKIP_IDS = 5000;
 
 export type EnrichBody = { year: number; limit: number; skipIds: number[] };
 
-const isPosInt = (v: unknown): v is number => Number.isInteger(v) && (v as number) > 0;
-
 /** Validates the worker's batch request; `now` bounds the year. */
 export function parseEnrichBody(body: unknown, now: Date): EnrichBody | { error: string } {
   const { year, limit = DEFAULT_LIMIT, skip_ids: skipIds = [] } = (body ?? {}) as Record<string, unknown>;
-  if (!Number.isInteger(year) || (year as number) < FIRST_DIARY_YEAR || (year as number) > now.getUTCFullYear()) {
+  if (!isDiaryYear(year, now)) {
     return { error: `year must be an integer from ${FIRST_DIARY_YEAR} to ${now.getUTCFullYear()}` };
   }
-  if (!isPosInt(limit) || limit > MAX_LIMIT) {
+  if (!isPositiveInt(limit) || limit > MAX_LIMIT) {
     return { error: `limit must be an integer from 1 to ${MAX_LIMIT}` };
   }
-  if (!Array.isArray(skipIds) || skipIds.length > MAX_SKIP_IDS || !skipIds.every(isPosInt)) {
+  if (!Array.isArray(skipIds) || skipIds.length > MAX_SKIP_IDS || !skipIds.every(isPositiveInt)) {
     return { error: `skip_ids must be at most ${MAX_SKIP_IDS} positive integers` };
   }
-  return { year: year as number, limit, skipIds };
+  return { year, limit, skipIds };
 }
 
 /** POST /api/internal/enrich-films: one TMDB enrichment batch for the refresh worker. */

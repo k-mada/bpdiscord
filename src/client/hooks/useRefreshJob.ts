@@ -1,5 +1,3 @@
-import { useCallback } from "react";
-
 import { apiService } from "../services/api";
 import type { RefreshJob } from "../types";
 import { useAuth } from "../contexts/AuthContext";
@@ -16,11 +14,11 @@ export const useRefreshJob = () => {
   const { token } = useAuth();
   const { job, error, isTriggering, isCancelling, trigger, cancel } = useJob<
     RefreshJob,
-    number[] | undefined
+    number[] | void
   >({
     trigger: async (backfillYears) => {
       if (!token) throw new Error("Not authenticated");
-      const res = await apiService.triggerRefresh(token, backfillYears);
+      const res = await apiService.triggerRefresh(token, backfillYears || undefined);
       const jobId = res.data?.job_id;
       if (!jobId) throw new Error("Server did not return a job id");
       return jobId;
@@ -52,10 +50,5 @@ export const useRefreshJob = () => {
     },
   });
 
-  const triggerOptional = useCallback(
-    (backfillYears?: number[]) => trigger(backfillYears),
-    [trigger],
-  );
-
-  return { job, error, isTriggering, isCancelling, trigger: triggerOptional, cancel };
+  return { job, error, isTriggering, isCancelling, trigger, cancel };
 };

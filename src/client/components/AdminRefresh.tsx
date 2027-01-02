@@ -7,8 +7,7 @@ import JobProgress, { REFRESH_PHASES } from "./JobProgress";
 import { Button, buttonVariants } from "./ui/Button";
 import { Notification } from "./ui/Notification";
 import { cn } from "../lib/utils";
-
-const FIRST_DIARY_YEAR = 2011;
+import { FIRST_DIARY_YEAR } from "../../shared/utilities";
 
 const AdminRefresh = () => {
   const { job, error, isTriggering, isCancelling, trigger, cancel } =

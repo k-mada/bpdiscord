@@ -15,10 +15,14 @@ function verifyBearerSecret(envVar: "CRON_SECRET" | "WORKER_SHARED_SECRET") {
   };
 }
 
+const cronSecret = verifyBearerSecret("CRON_SECRET");
+const workerSecret = verifyBearerSecret("WORKER_SHARED_SECRET");
+
+// Declared functions, not the closures: route wiring tests match middleware by name.
 export function verifyCronSecret(req: Request, res: Response, next: NextFunction): void {
-  verifyBearerSecret("CRON_SECRET")(req, res, next);
+  cronSecret(req, res, next);
 }
 
 export function verifyWorkerSecret(req: Request, res: Response, next: NextFunction): void {
-  verifyBearerSecret("WORKER_SHARED_SECRET")(req, res, next);
+  workerSecret(req, res, next);
 }

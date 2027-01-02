@@ -10,12 +10,6 @@ import {
 
 type PhaseList = ReadonlyArray<{ key: RefreshJobPhase; label: string }>;
 
-const USER_SCRAPE_PHASES: PhaseList = [
-  { key: "user_scrape", label: "User film scrape" },
-  { key: "missing_films", label: "Find missing films" },
-  { key: "film_ratings", label: "Letterboxd ratings" },
-];
-
 /** The bulk refresh's phases, in the order moviemaestro runs them. */
 export const REFRESH_PHASES: PhaseList = [
   { key: "user_scrape", label: "User film scrape" },
@@ -26,7 +20,12 @@ export const REFRESH_PHASES: PhaseList = [
   { key: "tmdb_enrich", label: "TMDB details" },
 ];
 
-const ENRICH_STEP_LABEL = { details: "details", dates: "US dates", done: "done" } as const;
+/** A per-user scrape: the refresh without the diary and TMDB phases. */
+export const USER_SCRAPE_PHASES: PhaseList = REFRESH_PHASES.filter((p) =>
+  ["user_scrape", "missing_films", "film_ratings"].includes(p.key),
+);
+
+const count = (n: number | undefined) => (n ?? 0).toLocaleString();
 
 type PhaseRowStatus = "pending" | "running" | "done";
 
@@ -249,19 +248,14 @@ function StepBody({
     const p = job.progress.diary_sync;
     return (
       <div className="mt-2 space-y-1 type-body-sm">
-        <ProgressBar
-          processed={p.processed ?? 0}
-          total={p.total ?? 0}
-          label="member-years"
-        />
+        <ProgressBar processed={p.processed} total={p.total} label="member-years" />
         {p.current && (
           <div className="text-letterboxd-text-secondary">
             Current: {p.current}
           </div>
         )}
         <div className="text-letterboxd-text-secondary">
-          {(p.entries ?? 0).toLocaleString()} entries, {(p.deleted ?? 0).toLocaleString()} removed,{" "}
-          {(p.failed ?? 0).toLocaleString()} failed
+          {count(p.entries)} entries, {count(p.deleted)} removed, {count(p.failed)} failed
         </div>
       </div>
     );
@@ -287,12 +281,11 @@ function StepBody({
     return (
       <div className="mt-2 space-y-1 type-body-sm">
         <div className="text-letterboxd-text-primary">
-          {(p.processed ?? 0).toLocaleString()} films handled, {(p.not_on_tmdb ?? 0).toLocaleString()} not on TMDB,{" "}
-          {(p.failed ?? 0).toLocaleString()} failed
+          {count(p.processed)} films handled, {count(p.not_on_tmdb)} not on TMDB, {count(p.failed)} failed
         </div>
         {p.year && p.step && (
           <div className="text-letterboxd-text-secondary">
-            {p.year}: {ENRICH_STEP_LABEL[p.step]}, {(p.remaining ?? 0).toLocaleString()} left
+            {p.year}: {p.step === "dates" ? "US dates" : p.step}, {count(p.remaining)} left
           </div>
         )}
       </div>
@@ -384,8 +377,7 @@ function ErrorsPanel({ errors }: { errors: RefreshJob["errors"] }) {
 
 /**
  * Renders the body of a refresh-job view: one "Current job" card holding the
- * status badge, timestamps + elapsed time, and the numbered phase steps (three by
- * default, `REFRESH_PHASES` for the bulk refresh);
+ * status badge, timestamps + elapsed time, and the numbered `phases` steps;
  * followed by the collapsible errors panel and the log tail in their own cards.
  *
  * Used by both /dashboard/refresh-films (bulk Hater Rankings refresh) and
@@ -395,10 +387,10 @@ function ErrorsPanel({ errors }: { errors: RefreshJob["errors"] }) {
  */
 const JobProgress = ({
   job,
-  phases = USER_SCRAPE_PHASES,
+  phases,
 }: {
   job: RefreshJob;
-  phases?: PhaseList;
+  phases: PhaseList;
 }) => {
   const blocked = isLetterboxdBlocked(job);
   const badge = blocked
