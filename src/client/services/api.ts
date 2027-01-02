@@ -179,12 +179,22 @@ class ApiService {
     );
   }
 
-  async getHaterRankings(): Promise<ApiResponse<HaterRanking[]>> {
-    return this.request<HaterRanking[]>("/comparison/hater-rankings");
+  async getHaterRankings(
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<HaterRanking[]>> {
+    return this.request<HaterRanking[]>(
+      "/comparison/hater-rankings",
+      signal ? { signal } : {},
+    );
   }
 
-  async getHaterRankings2(): Promise<ApiResponse<HaterRanking2[]>> {
-    return this.request<HaterRanking2[]>("/comparison/v2/hater-rankings");
+  async getHaterRankings2(
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<HaterRanking2[]>> {
+    return this.request<HaterRanking2[]>(
+      "/comparison/v2/hater-rankings",
+      signal ? { signal } : {},
+    );
   }
 
   async getFilmUserRatings(username: string): Promise<ApiResponse<unknown>> {
@@ -217,11 +227,12 @@ class ApiService {
     );
   }
 
-  async getFilmUsers(): Promise<
-    ApiResponse<Array<{ username: string; displayName?: string }>>
-  > {
+  async getFilmUsers(
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<Array<{ username: string; displayName?: string }>>> {
     return this.request<Array<{ username: string; displayName?: string }>>(
       "/film-users",
+      signal ? { signal } : {},
     );
   }
 
@@ -245,8 +256,11 @@ class ApiService {
     );
   }
 
-  async getUserFilmsCount(): Promise<ApiResponse<number>> {
-    return this.request<number>("/stats/user-films-count");
+  async getUserFilmsCount(signal?: AbortSignal): Promise<ApiResponse<number>> {
+    return this.request<number>(
+      "/stats/user-films-count",
+      signal ? { signal } : {},
+    );
   }
 
   // Top films for a release year. Omit `year` for all-time (server returns
@@ -530,8 +544,11 @@ class ApiService {
     });
   }
 
-  async getAwardShows(): Promise<ApiResponse<AwardShow[]>> {
-    return this.request<AwardShow[]>("/events/award-shows");
+  async getAwardShows(signal?: AbortSignal): Promise<ApiResponse<AwardShow[]>> {
+    return this.request<AwardShow[]>(
+      "/events/award-shows",
+      signal ? { signal } : {},
+    );
   }
 
   async createAwardShow(

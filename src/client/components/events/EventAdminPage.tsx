@@ -32,7 +32,9 @@ const EventAdminPage = () => {
   const { token } = useAuth();
   const getToken = () => token ?? "";
 
-  const loading = eventsLoading || awardShowsLoading;
+  // A reload after a create keeps the current shows; only a first load blanks the page.
+  const loading =
+    eventsLoading || (awardShowsLoading && awardShows.length === 0);
 
   const fetchEvents = async (signal?: AbortSignal) => {
     try {

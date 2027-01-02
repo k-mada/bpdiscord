@@ -1,34 +1,13 @@
-import { useState, useEffect, useCallback } from "react";
 import { apiService } from "../services/api";
+import { useFetchResource } from "./useFetchResource";
+
+const NO_USERS: Array<{ username: string; displayName?: string }> = [];
 
 export const useComparison = () => {
-  const [usernames, setUsernames] = useState<
-    Array<{ username: string; displayName?: string }>
-  >([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchUsernames = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await apiService.getFilmUsers();
-      if (response.data) setUsernames(response.data);
-    } catch {
-      setError("Failed to load users");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchUsernames();
-  }, [fetchUsernames]);
-
-  return {
-    usernames,
-    loading,
-    error,
-    refetch: fetchUsernames,
-  };
+  const { data, loading, error, refetch } = useFetchResource(
+    "film-users",
+    (signal) => apiService.getFilmUsers(signal),
+    { failed: "Failed to load users" },
+  );
+  return { usernames: data ?? NO_USERS, loading, error, refetch };
 };
