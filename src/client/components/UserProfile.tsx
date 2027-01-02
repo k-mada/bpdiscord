@@ -25,7 +25,10 @@ const UserProfile = () => {
 
     async function fetchProfile() {
       try {
-        const completeRes = await apiService.getFilmUserComplete(username);
+        const completeRes = await apiService.getFilmUserComplete(
+          username,
+          ac.signal,
+        );
         if (ac.signal.aborted) return;
         if (!completeRes.data) {
           setNotFound(true);

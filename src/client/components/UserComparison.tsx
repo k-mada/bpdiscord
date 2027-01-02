@@ -1,14 +1,15 @@
 import Card from "./Card";
-import { useId, useState, useEffect, useRef } from "react";
+import { useId, useMemo, useState, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import RatingDistributionHistogram from "./RatingDistributionHistogram";
 import TasteCompatibility from "./TasteCompatibility";
 import { useComparison } from "../hooks/useComparison";
+import { useFilmUserComplete } from "../hooks/useFilmUserComplete";
 import { useMoviesInCommon } from "../hooks/useMoviesInCommon";
 import StarRating from "./StarRating";
 import { DataTable } from "./DataTable/DataTable";
 import { moviesInCommonColumns } from "./DataTable/columns";
-import { MovieInCommon } from "../types";
+import type { FilmUserComplete, MovieInCommon } from "../types";
 import { Notification } from "./ui/Notification";
 
 interface Rating {
@@ -26,23 +27,40 @@ interface UserData {
   ratings: Rating[];
 }
 
+const toUserData = (data: FilmUserComplete | null): UserData | null =>
+  data && {
+    username: data.username,
+    followers: data.followers,
+    following: data.following,
+    numberOfLists: data.numberOfLists,
+    totalFilms: data.totalRatings,
+    ratings: data.ratings,
+    ...(data.displayName ? { displayName: data.displayName } : {}),
+  };
+
 const UserComparison = () => {
-  const {
-    usernames,
-    loading: usernamesLoading,
-    getUserComplete,
-  } = useComparison();
+  const { usernames, loading: usernamesLoading } = useComparison();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlHydrated = useRef(false);
   const [selectedUser1, setSelectedUser1] = useState<string>("");
   const [selectedUser2, setSelectedUser2] = useState<string>("");
   const user1Id = useId();
   const user2Id = useId();
-  const [user1Data, setUser1Data] = useState<UserData | null>(null);
-  const [user2Data, setUser2Data] = useState<UserData | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [filterNonRated, setFilterNonRated] = useState(false);
+
+  // Each side fetches on its own key, so changing one never refetches the other.
+  const user1 = useFilmUserComplete(selectedUser1 || null);
+  const user2 = useFilmUserComplete(selectedUser2 || null);
+  const pairSelected =
+    Boolean(selectedUser1 && selectedUser2) && selectedUser1 !== selectedUser2;
+  const user1Data = useMemo(
+    () => (pairSelected ? toUserData(user1.data) : null),
+    [pairSelected, user1.data],
+  );
+  const user2Data = useMemo(
+    () => (pairSelected ? toUserData(user2.data) : null),
+    [pairSelected, user2.data],
+  );
 
   const {
     data: moviesInCommonData,
@@ -50,8 +68,10 @@ const UserComparison = () => {
     error: moviesError,
   } = useMoviesInCommon(selectedUser1 || null, selectedUser2 || null);
 
-  const displayError = error || moviesError;
-  const isLoading = loading || loadingMovies;
+  const displayError =
+    (pairSelected && (user1.error || user2.error)) || moviesError;
+  const isLoading =
+    (pairSelected && (user1.loading || user2.loading)) || loadingMovies;
 
   // The URL only ever holds a complete pair; anything less clears both.
   const writeUserParams = (user1: string, user2: string) => {
@@ -105,62 +125,6 @@ const UserComparison = () => {
     setSelectedUser2(username);
     writeUserParams(selectedUser1, username);
   };
-
-  // Load user data for both users when both are selected
-  useEffect(() => {
-    if (!selectedUser1 || !selectedUser2 || selectedUser1 === selectedUser2) {
-      setUser1Data(null);
-      setUser2Data(null);
-      setError(null);
-      setLoading(false);
-      return;
-    }
-
-    let cancelled = false;
-
-    const loadUser = async (username: string, isUser1: boolean) => {
-      const data = await getUserComplete(username);
-      if (cancelled || !data) return;
-
-      const userData: UserData = {
-        username: data.username,
-        followers: data.followers,
-        following: data.following,
-        numberOfLists: data.numberOfLists,
-        totalFilms: data.totalRatings,
-        ratings: data.ratings,
-        ...(data.displayName ? { displayName: data.displayName } : {}),
-      };
-      if (isUser1) setUser1Data(userData);
-      else setUser2Data(userData);
-    };
-
-    // Await both before clearing loading (no drop while one is in flight); a
-    // cancelled/stale run leaves the spinner to the newer run, never clears it.
-    const loadBoth = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        await Promise.all([
-          loadUser(selectedUser1, true),
-          loadUser(selectedUser2, false),
-        ]);
-      } catch (err) {
-        if (cancelled) return;
-        setError(
-          err instanceof Error ? err.message : "Failed to load user ratings",
-        );
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-
-    loadBoth();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [getUserComplete, selectedUser1, selectedUser2]);
 
   const getTotalRatings = (userData: UserData | null): number => {
     if (!userData) return 0;
