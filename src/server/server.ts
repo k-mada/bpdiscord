@@ -106,8 +106,9 @@ const limiter = rateLimit({
   legacyHeaders: false,
 });
 
-// Before the per-IP limiter: secret-gated machine traffic, and the worker shares an IP with the admin's job poll.
-app.use("/api/internal", express.json(), internalRoutes);
+// Own limiter, ahead of the shared one: the local worker shares an IP with the admin's 2s job poll.
+const internalLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 1000, standardHeaders: true, legacyHeaders: false });
+app.use("/api/internal", internalLimiter, express.json(), internalRoutes);
 app.use("/api/", limiter);
 app.use(express.json({ limit: "10mb" }));
 

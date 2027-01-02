@@ -507,6 +507,11 @@ describe("film enrichment", () => {
       expect(await missingIds()).toEqual([]);
     });
 
+    it("throws when TMDB answers with another movie id, so the caller skips it", async () => {
+      tmdbGet.mockResolvedValueOnce({ data: movieResponse({ id: OTHER_FILM }) });
+      await expect(enrichOne(FILM)).rejects.toThrow(`TMDB answered ${FILM} with ${OTHER_FILM}`);
+    });
+
     it("still throws other errors", async () => {
       tmdbGet.mockRejectedValueOnce(new Error("TMDB down"));
       await expect(enrichOne(FILM)).rejects.toThrow("TMDB down");
@@ -567,6 +572,11 @@ describe("film enrichment", () => {
       const result = await enrichBatch(2026, { limit: 10, skipIds: [FILM, OTHER_FILM] });
       expect(result).toMatchObject({ step: "details", processed: 1, remaining: 0 });
       expect((await filmRow(FILM))?.detailsFetched ?? false).toBe(false);
+    });
+
+    it("starts no new id after the time budget, and counts the rest as remaining", async () => {
+      const result = await enrichBatch(2026, { limit: 10, skipIds: [], concurrency: 1, budgetMs: 0 });
+      expect(result).toMatchObject({ step: "details", processed: 1, failures: [], remaining: 2 });
     });
 
     it("reports a failing id without throwing, and counts a 404 as handled", async () => {

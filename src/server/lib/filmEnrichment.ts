@@ -6,6 +6,8 @@ import { TmdbNotFoundError, ensureMovieWithCast, refreshUsReleaseDates } from ".
 import { runWithConcurrency, withTmdbRetry } from "./tmdbBatch";
 
 const DEFAULT_CONCURRENCY = 5;
+// moviemaestro times a batch out at 120s; ids already started may still retry past this.
+const DEFAULT_BUDGET_MS = 45_000;
 
 /** Diary logs by Discord members as `de`, with their `Films` row, if any, as `f`. */
 const MEMBER_LOGS = sql`
@@ -114,14 +116,18 @@ export async function enrichOne(
   tmdbId: number,
   { retryMissing = false }: { retryMissing?: boolean } = {},
 ): Promise<"enriched" | "not_on_tmdb"> {
+  let movie;
   try {
-    await withTmdbRetry(() =>
+    movie = await withTmdbRetry(() =>
       ensureMovieWithCast(tmdbId, { fallbackToCache: false }),
     );
   } catch (err) {
     if (!(err instanceof TmdbNotFoundError)) throw err;
     await recordMissing(tmdbId);
     return "not_on_tmdb";
+  }
+  if (movie?.tmdbId !== tmdbId) {
+    throw new Error(`TMDB answered ${tmdbId} with ${movie?.tmdbId ?? "nothing"}`);
   }
   if (retryMissing) {
     await db.delete(tmdbMissingMovies).where(eq(tmdbMissingMovies.tmdbId, tmdbId));
@@ -145,7 +151,12 @@ export type EnrichBatchResult = {
  */
 export async function enrichBatch(
   year: number,
-  { limit, skipIds, concurrency = DEFAULT_CONCURRENCY }: { limit: number; skipIds: number[]; concurrency?: number },
+  {
+    limit,
+    skipIds,
+    concurrency = DEFAULT_CONCURRENCY,
+    budgetMs = DEFAULT_BUDGET_MS,
+  }: { limit: number; skipIds: number[]; concurrency?: number; budgetMs?: number },
 ): Promise<EnrichBatchResult> {
   const skip = new Set(skipIds);
   const pending = (ids: number[]) => ids.filter((id) => !skip.has(id));
@@ -157,9 +168,12 @@ export async function enrichBatch(
       : (["dates", pending(await planReleaseDates(year)), refreshDatesOne] as const);
   if (ids.length === 0) return { step: "done", processed: 0, notOnTmdb: 0, failures: [], remaining: 0 };
 
-  const batch = ids.slice(0, limit);
-  const result: EnrichBatchResult = { step, processed: 0, notOnTmdb: 0, failures: [], remaining: ids.length - batch.length };
-  await runWithConcurrency(batch, concurrency, async (tmdbId) => {
+  const deadline = Date.now() + budgetMs;
+  let started = 0;
+  const result: EnrichBatchResult = { step, processed: 0, notOnTmdb: 0, failures: [], remaining: 0 };
+  await runWithConcurrency(ids.slice(0, limit), concurrency, async (tmdbId) => {
+    if (started > 0 && Date.now() >= deadline) return;
+    started++;
     try {
       if ((await one(tmdbId)) === "not_on_tmdb") result.notOnTmdb++;
       result.processed++;
@@ -168,5 +182,6 @@ export async function enrichBatch(
     }
   });
   result.failures.sort((a, b) => a.tmdbId - b.tmdbId);
+  result.remaining = ids.length - started;
   return result;
 }
